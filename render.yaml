@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: golden-hour-hoops
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
