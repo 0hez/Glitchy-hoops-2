@@ -34,6 +34,7 @@ const DATA={
   sizeUp:{cross:{name:'Double Cross',moves:['cross','cross']},rhythm:{name:'Legs to Cross',moves:['between','cross']},showtime:{name:'Showtime',moves:['hesi','behind','between','cross']}},
   dunk:{one:{name:'Cock-Back Hammer'},two:{name:'Backscratcher'},tomahawk:{name:'Tomahawk Flight'},cradle:{name:'Rock the Cradle'},windmill:{name:'Windmill'}},
   celebration:{auto:{name:'Random'},fist:{name:'Fist Pump'},goggles:{name:'3-Point Goggles'},turn:{name:'Turn Away'}},
+  meter:{bar:{name:'Vertical Bar'},arc:{name:'Curve'},ring:{name:'Ring'},flat:{name:'Overhead Bar'}},
   greenFx:{ring:{name:'Neon Shockwave'},flame:{name:'Flame Trail'},bolt:{name:'Lightning'}}},
  // hide = body regions masked while the item is worn (see REGION in character.js)
  clothing:{

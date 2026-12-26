@@ -56,10 +56,11 @@ const overlay=document.getElementById('meter'),ctx=overlay.getContext('2d');
 function drawMeter(info){
  const dpr=min(devicePixelRatio,2),w=innerWidth*dpr|0,h=innerHeight*dpr|0;if(overlay.width!=w||overlay.height!=h){overlay.width=w;overlay.height=h}
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);if(!info||!info.at)return;
- const{at,u,set,window:win,result,contest}=info,R=62,x=clamp(at[0]+34,10,innerWidth-R-20),y=clamp(at[1],R+10,innerHeight-R-10);
- const a0=PI*.36,a1=-PI*.36,ang=f=>mix(a0,a1,clamp(f/.76,0,1)),arc=(f0,f1,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.arc(x,y,R,ang(f0),ang(f1),true);ctx.stroke()};
- ctx.lineCap='round';arc(0,.76,'#1b1430',16);arc(0,.76,'#ffffff30',10);arc(set-win,set+win,'#3ddc6e',10);
- ctx.lineCap='butt';const green=result=='green';if(green){ctx.shadowColor='#2bff88';ctx.shadowBlur=24}
- arc(0,u,green?'#20f07a':result?'#ff5d4a':'#fff4e0',green?12:6);ctx.shadowBlur=0;
+ const{at,u,window:win,result,contest,style}=info,R=62,x=clamp(at[0]+56,70,innerWidth-80),y=clamp(at[1],130,innerHeight-90),green=result=='green';
+ const P=f=>style=='arc'?[x-40+cos(PI*.36-f*PI*.72)*R,y+sin(PI*.36-f*PI*.72)*R]:style=='ring'?[x+cos(PI/2+f*PI*1.8)*34,y+sin(PI/2+f*PI*1.8)*34]:style=='flat'?[at[0]-60+f*120,y-100]:[x,y+60-f*120];
+ const line=(f0,f1,color,width)=>{if(f1<=f0)return;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();for(let i=0;i<=30;i++){const p=P(f0+(f1-f0)*i/30);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}ctx.stroke()};
+ ctx.lineCap='butt';line(0,1,'#1b1430',16);line(0,1,'#ffffff30',10);line(1-win,1,'#3ddc6e',10);
+ if(green){ctx.shadowColor='#2bff88';ctx.shadowBlur=24}line(0,u,green?'#20f07a':result?'#ff5d4a':'#fff4e0',green?12:6);
+ const k=P(u);ctx.fillStyle=green?'#20f07a':'#fff';ctx.beginPath();ctx.arc(k[0],k[1],6,0,PI*2);ctx.fill();ctx.shadowBlur=0;
  ctx.font='800 16px "Big Shoulders Display",Impact,sans-serif';ctx.fillStyle='#fff4e0';ctx.textAlign='left';ctx.shadowColor='#1b1430';ctx.shadowBlur=5;
  if(contest>.02)ctx.fillText(`${Math.round(contest*100)}% contested`,clamp(x+4,4,innerWidth-110),y+R+16);ctx.shadowBlur=0}

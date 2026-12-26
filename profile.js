@@ -6,7 +6,7 @@ function defaultProfile(){
  for(const slot in d.clothing)for(const id in d.clothing[slot]){const it=d.clothing[slot][id];if(it.colors){colors[id]=[...it.colors];fabrics[id]=it.fabric}}
  return{version:1,name:'ROOKIE',number:7,body,face:{jaw:0,nose:0,brow:0,cheek:0},look:{skin:'#8a5433',hair:1,hairColor:'#17110e'},
   attributes:{close:75,mid:72,three:72,handle:75,speed:74,dunk:72,stamina:75},
-  animations:{jumpBase:'set',release1:'classic',release2:'high',releaseBlend:.3,dribbleStyle:'basic',sizeUp:'rhythm',dunk:'one',celebration:'auto',greenFx:'ring'},
+  animations:{jumpBase:'set',release1:'classic',release2:'high',releaseBlend:.3,dribbleStyle:'basic',sizeUp:'rhythm',dunk:'one',celebration:'auto',greenFx:'ring',meter:'bar'},
   equipped,colors,fabrics,owned:[],vc:3000,grant:1,court:'city',stats:{makes:0,greens:0,careerWins:0}}}
 // Never trust a payload: copy only known keys with the right type and range.
 function sanitize(raw){
@@ -22,7 +22,7 @@ function sanitize(raw){
  p.look.hair=Math.round(num(raw.look?.hair,0,DATA.hair.length-1,p.look.hair));
  for(const k in p.attributes)p.attributes[k]=Math.round(num(raw.attributes?.[k],40,99,p.attributes[k]));
  const A=raw.animations||{},a=p.animations,T=DATA.anims;
- for(const[k,t]of[['jumpBase','jumpBase'],['release1','release'],['release2','release'],['dribbleStyle','dribbleStyle'],['sizeUp','sizeUp'],['dunk','dunk'],['celebration','celebration'],['greenFx','greenFx']])a[k]=pick(A[k],T[t],a[k]);
+ for(const[k,t]of[['jumpBase','jumpBase'],['release1','release'],['release2','release'],['dribbleStyle','dribbleStyle'],['sizeUp','sizeUp'],['dunk','dunk'],['celebration','celebration'],['meter','meter'],['greenFx','greenFx']])a[k]=pick(A[k],T[t],a[k]);
  a.releaseBlend=num(A.releaseBlend,0,1,a.releaseBlend);
  for(const slot in p.equipped)p.equipped[slot]=pick(raw.equipped?.[slot],DATA.clothing[slot],p.equipped[slot]);
  for(const id in p.colors){p.colors[id]=p.colors[id].map((d,i)=>color(raw.colors?.[id]?.[i],d));p.fabrics[id]=Math.round(num(raw.fabrics?.[id],0,DATA.fabrics.length-1,p.fabrics[id]))}

@@ -55,7 +55,7 @@ function renderTab(){
   add_(pick('Jumpshot base','jumpBase',T.jumpBase,'shot'),pick('Upper release 1','release1',T.release,'shot'),pick('Upper release 2','release2',T.release,'shot'),
    slider('Release blend',an.releaseBlend,0,1,.05,v=>`${Math.round(v*100)}% #2`,v=>{an.releaseBlend=v;changed();if(game.preview.kind!='shot')setPreview('shot')}),
    pick('Dribble style','dribbleStyle',T.dribbleStyle,'dribble'),pick('Signature size-up','sizeUp',T.sizeUp,'sizeup'),pick('Dunk package','dunk',T.dunk,'dunk'),
-   pick('Green celebration','celebration',T.celebration,'celebrate'),pick('Green effect','greenFx',T.greenFx,'shot'))}
+   pick('Green celebration','celebration',T.celebration,'celebrate'),pick('Green effect','greenFx',T.greenFx,'shot'),pick('Shot meter','meter',T.meter,'shot'))}
  const slotsFor={Tops:['top'],Bottoms:['bottom','socks'],Kicks:['shoes'],Extras:['sleeve','head']}[ui.tab];
  if(slotsFor)for(const slot of slotsFor){
   const owned=(id,it)=>!it.price||p.owned.includes(id),cur=p.equipped[slot];

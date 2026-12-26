@@ -142,10 +142,12 @@ const DUNK_R=[[0,[.17,0,0]],[.09,[.17,.2,.22]],[.17,[.17,0,.38]],[.27,[.17,0,-.2
 const DUNK_L=[[0,[-.17,0,0]],[.09,[-.17,0,-.3]],[.18,[-.17,.18,-.34]],[.27,[-.17,.18,.14]],[.34,[-.17,0,.3]],[.45,[-.17,.1,-.3]],[.57,[-.18,.3,-.4]],[.64,[-.18,.24,-.34]],[.73,[-.18,.12,.3]],[.82,[-.2,.08,.1]],[.94,[-.24,0,-.06]]];
 // x, height (x body scale), z of the ball in flight; legs are the airborne left/right ankle shape
 const DUNKS={
- one:{path:[[.42,[.28,1.45,.38]],[.49,[.3,2.12,.1]],[.55,[.28,2.14,-.1]]],arch:-.2,twist:-.12},
- two:{two:true,path:[[.42,[0,1.55,.4]],[.49,[0,2.22,.08]],[.55,[0,2.08,-.24]]],arch:-.24,twist:0},
- tomahawk:{two:true,path:[[.42,[0,1.5,.42]],[.49,[0,2.08,.28]],[.55,[0,2.3,.06]]],arch:-.14,twist:0}};
-const TWO_FOOT=[1,-1].map(s=>[[0,[s*.18,0,s*.15]],[.1,[s*.19,s<0?.18:0,.05]],[.24,[s*.22,0,.2]],[.34,[s*.2,0,.14]],[.42,[s*.18,.02,-.16]],[.5,[s*.2,.42,-.4]],[.57,[s*.2,.36,-.22]],[.63,[s*.19,.16,.16]],[.76,[s*.18,.07,.04]],[.9,[s*.24,0,.06]],[1,[s*.23,0,.04]]]);
+ one:{path:[[.42,[.38,1.45,.36]],[.49,[.46,2.02,.16]],[.55,[.38,2.24,.02]]],arch:-.12,twist:-.18},
+ tomahawk:{path:[[.42,[.42,1.4,.3]],[.49,[.48,2.05,-.08]],[.55,[.4,2.18,-.24]]],arch:-.24,twist:-.3},
+ two:{two:true,path:[[.42,[0,1.52,.42]],[.49,[0,2.08,.28]],[.55,[0,2.28,.08]]],arch:-.16,twist:0}};
+// right knee drives up and forward, left leg trails behind, then both come down to land
+const RUN_R=[[0,[.17,0,0]],[.12,[.17,.18,.28]],[.22,[.17,0,.3]],[.34,[.17,.04,-.12]],[.42,[.17,.42,.24]],[.5,[.18,.6,.38]],[.58,[.19,.46,.34]],[.66,[.2,.2,.2]],[.76,[.2,.1,.1]],[.9,[.24,0,.06]],[1,[.23,0,.04]]];
+const RUN_L=[[0,[-.17,0,0]],[.12,[-.17,0,-.26]],[.22,[-.17,.2,.02]],[.32,[-.16,0,.24]],[.4,[-.17,.02,-.08]],[.48,[-.19,.22,-.46]],[.56,[-.2,.3,-.48]],[.66,[-.2,.18,-.18]],[.76,[-.2,.08,0]],[.9,[-.24,0,.02]],[1,[-.23,0,.04]]];
 function dunkFrame(kind,D,u,from,blocked,boost){const k=D.k,st=DUNKS[kind]||DUNKS.one,two=!!st.two;
  const J=clamp(3.27-(D.top-.055)-D.upper-D.fore,.75,1.35),sq=x=>x*x;
  const s=clamp((u-.34)/(SLAM-.34),0,1),H=boost==null?.4:boost;
@@ -158,12 +160,12 @@ function dunkFrame(kind,D,u,from,blocked,boost){const k=D.k,st=DUNKS[kind]||DUNK
  const up=norm(mix3([0,.6,.8],[0,1,.15],smooth((u-.4)/.08))),main=grip(ball,n(1),1,up);main.pole=[.4,-.3,1];
  let other;if(two){other=grip(ball,n(-1),-1,up);other.pole=[-.4,-.3,1]}
  else if(u<.33){other=grip(ball,[-.8,.2,.1],-1,[0,0,1]);other.pole=[-1,-.5,-.3]}
- else other={w:keyedV([[.33,[-.2,1.1*k,.3]],[.47,[-.44,1.6*k+lift,.34]],[.57,[-.52,1.35*k+lift,.12]],[.75,[-.45,1.15*k+lift,.1]],[1,[-.34,.95*k,.05]]],u),f:norm([-.8,.2,.4]),n:[0,-1,0],pole:[-1,-.3,-.3]};
+ else other={w:keyedV([[.33,[-.2,1.1*k,.3]],[.47,[-.72,1.55*k+lift,.14]],[.57,[-.74,1.38*k+lift,-.06]],[.75,[-.45,1.15*k+lift,.1]],[1,[-.34,.95*k,.05]]],u),f:norm([-.8,.2,.4]),n:[0,-1,0],pole:[-1,-.3,-.3]};
  const sag=rimState.pitch*.4,hang=s=>({w:[s*(two?.15:.1),hoop[1]-.03-sag,.17],f:norm(mix3([0,1,.25],[0,-.55,1],smooth((u-SLAM)/.08))),n:[0,-1,0],pole:[s,-.1,.2]});
  const w=blocked?0:smooth((u-SLAM)/.05),down=smooth((u-.79)/.13);
  const h0=mixHand(mixHand(main,hang(1),w),restHand(1,k,hip),down),h1=mixHand(two?mixHand(other,hang(-1),w):other,restHand(-1,k,hip),two?down:smooth((u-.82)/.18));
  const lean=keyed([[0,.2],[.17,.3],[.34,.2],[.42,-.02],[.52,st.arch],[.58,-.02],[.63,.26],[.74,.05],[.9,.1],[.93,.42],[1,.18]],u);
-  const legs=legsAt(TWO_FOOT,u).map(q=>[q[0],q[1],q[2]+sw*.28]);
+  const legs=legsAt([RUN_R,RUN_L],u).map(q=>[q[0],q[1],q[2]+sw*.28]);
  const twist=keyed([[0,0],[.45,st.twist],[.55,st.twist*.8],[.63,-st.twist*.35],[.8,0]],u);
  return{pose:{b:[hip,0,0,lean-sw*.2,0,twist,-twist*.6,keyed([[0,0],[.34,-.05],[.5,-.3],[.6,-.2],[.68,.2],[1,0]],u)],h:[h0,h1]},ball,jump,legs}}
 // Layup: gather to the hip, step right-left, jump off the left foot with the right knee up, finger roll

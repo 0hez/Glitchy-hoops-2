@@ -178,7 +178,9 @@
      "enum": [
       "one",
       "two",
-      "tomahawk", "cradle", "windmill"
+      "tomahawk",
+      "cradle",
+      "windmill"
      ]
     },
     "celebration": {
@@ -194,6 +196,14 @@
       "ring",
       "flame",
       "bolt"
+     ]
+    },
+    "meter": {
+     "enum": [
+      "bar",
+      "arc",
+      "ring",
+      "flat"
      ]
     }
    }
@@ -299,7 +309,10 @@
   },
   "court": {
    "enum": [
-    "city", "night", "brick", "north"
+    "city",
+    "night",
+    "brick",
+    "north"
    ]
   }
  }
