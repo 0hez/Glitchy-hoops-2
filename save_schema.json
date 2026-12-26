@@ -299,7 +299,7 @@
   },
   "court": {
    "enum": [
-    "city"
+    "city", "dawn", "sunset", "dusk", "night"
    ]
   }
  }

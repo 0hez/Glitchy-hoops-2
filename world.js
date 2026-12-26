@@ -226,12 +226,14 @@ const cityProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec4 nn;la
 void main(){p=a/400.;n=nn.xyz;t=uv;gl_Position=VP*vec4(p,1);}`,
 lit+`in vec3 p,n;in vec2 t;out vec4 o;uniform sampler2D map;uniform vec4 tint;uniform float cut,glow;
 void main(){vec4 s=texture(map,t)*tint;if(cut>.5&&s.a<.5)discard;vec3 N=normalize(n);if(cut>.5&&!gl_FrontFacing)N=-N;
- vec3 c=s.rgb*(.62+.2*N.y+.42*max(dot(N,SUN),0.)*SUNCOL)+s.rgb*glow;o=vec4(haze(c,p),0);}`);
+ vec3 amb=NIGHT>.5?vec3(.17,.21,.36):mix(SUNCOL,vec3(.62,.66,.74),.7)*(.72+.28*SUN.y);
+ vec3 c=s.rgb*(amb*(.85+.25*N.y)+.55*max(dot(N,SUN),0.)*SUNCOL)+s.rgb*glow*(NIGHT>.5?2.2:1.);
+ if(NIGHT>.5)c+=s.rgb*vec3(1.,.82,.55)*.95*exp(-dot(p.xz,p.xz)/150.)*(.6+.4*max(N.y,0.));o=vec4(haze(c,p),0);}`);
 let city=[];
 async function loadCity(){
- const buf=await(await fetch('city.pak')).arrayBuffer(),hl=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),base=4+hl;
+ const buf=await new Blob(await Promise.all([1,2,3].map(async i=>{const r=await fetch(`city${i}.pak`);if(!r.ok)throw Error('missing city'+i+'.pak');return r.blob()}))).arrayBuffer(),hl=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),base=4+hl;
  const make=(source)=>{const x=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,x);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.activeTexture(gl.TEXTURE0);return x};
- const images=await Promise.all(h.tex.map(([o,n])=>createImageBitmap(new Blob([new Uint8Array(buf,base+o,n)],{type:'image/webp'}),{premultiplyAlpha:'none'})));
+ const images=await Promise.all(h.tex.map(([o,n,type])=>createImageBitmap(new Blob([new Uint8Array(buf,base+o,n)],{type}),{premultiplyAlpha:'none'})));
  const tex=images.map(make),white=make(new ImageData(new Uint8ClampedArray([255,255,255,255]),1,1));
  city=h.meshes.map(m=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(buf,base+m.v,m.vn*16),gl.STATIC_DRAW);
   [[3,gl.SHORT,false,0],[4,gl.BYTE,true,8],[2,gl.HALF_FLOAT,false,12]].forEach(([n,type,norm_,off],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,type,norm_,16,off)});
