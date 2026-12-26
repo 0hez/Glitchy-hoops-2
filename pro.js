@@ -1,4 +1,6 @@
 'use strict';
+// wrapped so none of these names can clash with the game's other files
+(()=>{
 // Defence (block, steal, auto lock), possession cutscene, scoreboard, smarter CPU, "None" green effects, new select screen.
 DATA.anims.greenFx.none={name:'None'};DATA.anims.celebration.none={name:'None'};
 const oldSave=saveProfile;saveProfile=(...x)=>{try{const a=profile.animations;localStorage.setItem('ghh-none',JSON.stringify([a.greenFx=='none',a.celebration=='none']))}catch(e){}return oldSave(...x)};
@@ -58,7 +60,7 @@ think=dt=>{const I=ai.in=pad();if(game.over)return;
  if(attack&&(!ai.drive||d<3.2||ai.t>ai.go+1.5)){if(ai.drive&&d<3.6&&!ai.tried&&random()<.5){I.dunk=true;ai.tried=true}else I.shoot=true}};
 // ---------- Screen: scoreboard, buttons, cutscene
 document.head.insertAdjacentHTML('beforeend',`<style>#score{display:none!important}
-#sb{position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;display:flex;background:linear-gradient(#4a4d50,#1d1f21);color:#fff;font:900 8px sans-serif;text-align:center;pointer-events:none;box-shadow:0 2px 8px #0008}
+#sb{display:none;position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;display:flex;background:linear-gradient(#4a4d50,#1d1f21);color:#fff;font:900 8px sans-serif;text-align:center;pointer-events:none;box-shadow:0 2px 8px #0008}
 #sb div{padding:2px 9px}#sb b{display:block;font:300 22px sans-serif}#sb .me{background:linear-gradient(120deg,#2f7d32,#56b04a)}#sb .sc{background:#eee;color:#d22;display:flex;align-items:center;font-size:15px}
 #hud.def #pad{display:none}#dpad{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:flex-end;z-index:30;touch-action:none}
 #dpad button{width:74px;height:74px;border-radius:50%;border:2px solid #fff;background:#000a;color:#fff;font:800 13px sans-serif;user-select:none;-webkit-user-select:none}#dpad [data-d=auto]{width:60px;height:60px}#dpad .on{background:#e8791a}
@@ -86,7 +88,7 @@ const oldPoss=endPossession;
 endPossession=()=>{const was=cpu,title=why||(game.ball.scored?'BUCKET':'STOP');why='';oldPoss();clock=24;rival.act=me.act=null;if(cpu!=was&&!game.over)playCut(title)};
 const oldStart=startMode;startMode=m=>{clock=24;cut=0;why='';rival.act=me.act=null;cutEl.style.display='none';oldStart(m)};
 const oldUpdate=update;
-update=dt=>{const live=game.mode!='menu';sb.style.display=live&&!selecting?'':'none';dpad.style.display=cpu?'':'none';$('hud').classList.toggle('def',cpu);
+update=dt=>{const live=game.mode!='menu';sb.style.display=live&&!selecting?'flex':'none';dpad.style.display=cpu?'':'none';$('hud').classList.toggle('def',cpu);
  const n=sb.querySelectorAll('b'),two=v=>String(v).padStart(2,'0');n[0].textContent=two(game.oppScore);n[1].textContent=two(game.score);sb.lastChild.textContent=Math.ceil(clock);
  if(cut>0){cut-=dt;if(cut<=0)cutEl.style.display='none';return}
  oldUpdate(dt);cool=max(0,cool-dt);
@@ -94,3 +96,4 @@ update=dt=>{const live=game.mode!='menu';sb.style.display=live&&!selecting?'':'n
 // ---------- A random one of your characters in the main menu
 const showRandom=()=>{const ids=Object.keys(CHARS),id=ids[random()*ids.length|0];me.character.model=id;loadModel(id)};
 const oldMenu=enterMenu;enterMenu=()=>{cut=0;cutEl.style.display='none';oldMenu();showRandom()};showRandom();
+})();
