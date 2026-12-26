@@ -163,7 +163,7 @@ function updatePlayer(dt){
   if(game.sb>0){const F=actorFwd(me.yaw),v=9.5*game.sb/.4*dt;game.sb-=dt;me.x=clamp(me.x-F[0]*v,-7,7);me.z=clamp(me.z-F[2]*v,-5,5.2)}
   if(r.push){const F=actorFwd(me.yaw),R=actorRight(me.yaw),burst=.8+attr('speed')/400+(badge(me.profile,'step')+1)*.035;
    me.vx+=(R[0]*r.push.side+F[0]*r.push.fwd)*burst*.75;me.vz+=(R[2]*r.push.side+F[2]*r.push.fwd)*burst*.75;
-   if(hasDefender()&&hypot(rival.x-me.x,rival.z-me.z)<2.2&&random()<(attr('handle')-60)/110+(badge(me.profile,'ankles')+1)*.05){if(!rival.ankle&&!rival.rag&&rival.J){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}}}}
+   if(hasDefender()&&hypot(rival.x-me.x,rival.z-me.z)<2.2&&random()<AK.chance){if(!rival.ankle&&!rival.rag&&rival.J){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}}}}
  else{pose=relaxedPose(k,hypot(me.vx,me.vz),game.clock);key='idle';
   if(game.phase=='pass'){const w=game.pass.t;pose=mixPose(pose,{b:[.12,0,0,.18,0,0,0,0],h:[grip([.2,1.05*k,.42],[1,.2,0],1,[0,.2,1]),grip([.2,1.05*k,.42],[-1,.2,0],-1,[0,.2,1])]},smooth(w*1.6))}}
  if(game.phase=='flight'){const ev=[];stepBall(game.ball,dt,ev);onBallEvents(ev);
