@@ -15,14 +15,15 @@ function render(dt){
  const dpr=min(devicePixelRatio,1.5),w=innerWidth*dpr|0,h=innerHeight*dpr|0;if(w!=cw||h!=ch)resizeTargets(w,h);
  const g=cameraGoal(),goal=[...g.eye,...g.look];if(cam.mode!=game.mode&&game.mode!='menu'){cam.s.v=[...goal];cam.s.d.fill(0)}cam.mode=game.mode;
  springVec(cam.s,goal,g.stiff,dt);springVec(cam.shift,g.shift,7,dt);
- const eye=cam.s.v.slice(0,3),look=cam.s.v.slice(3),as=w/h;
+ const eye=cam.s.v.slice(0,3),j=HoopFX.shake*.035;eye[0]+=(random()-.5)*j;eye[1]+=(random()-.5)*j;
+ const look=cam.s.v.slice(3),as=w/h;
  const tn=(game.mode=='menu'?max(.4,.25/as):max(.55,.42/as))*(1-.1*sin(PI*min(1,game.pulse)));
  const view=makeCamera(eye,look,tn,as,cam.shift.v),menu=game.mode=='menu',defending=hasDefender();
  drawWorld(view,{ball:game.ball.p,a:[me.x,0,me.z],b:defending?[rival.x,0,rival.z]:[99,0,99]});
  // rim on its hinge, then the ball, players, net and effects
  const M=rimMatrix(),flat9=M.flat();
  obj.use({VP:view.VP,eye,ball:game.ball.p,pl:[me.x,0,me.z],pl2:[99,0,99]});
- drawObj(rim,rimPoint(M,hoop),[1,1,1],1,flat9);drawObj(cube,[hoop[0],hoop[1]-.03,hoop[2]-RR-.07],[.16,.08,.16],5);
+ drawObj(rim,rimPoint(M,hoop),[1,1,1],1,flat9);drawObj(cube,[hoop[0],hoop[1]-.03+rimState.board*.3,hoop[2]-RR-.07],[.16,.08,.16],5);
  drawObj(sphere,game.ball.p,[BR,BR,BR],2,game.ball.spin.flat());
  if(me.J)me.character.draw(view,me.J.bones);
  if(defending&&rival.J)rival.character.draw(view,rival.J.bones);

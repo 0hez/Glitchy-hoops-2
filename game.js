@@ -157,7 +157,10 @@ function updatePlayer(dt){
   const f=dunk?dunkFrame(d.style,D,d.u,d.from,d.blocked,d.boost):layupFrame(D,d.u,d.from,d.side);pose=f.pose;jump=f.jump;d.jump=jump;key=d.kind;legs=f.legs;
   posterize();if(d.t<.03)flash(d.style,'#ffb347');
   if(!d.done){game.ball.p=toWorld(me,f.ball);if(dunk&&d.u>=SLAM)slam();else if(!dunk&&d.u>=LAYUP_RELEASE)layupRelease()}
-  if(d.u>=1){me.vx=me.vz=0;if(d.stumble)me.vx=(me.x<0?-1:1)*1.2,me.vz=-2;me.feet.forEach(f=>{f.t=1;f.local=null})}}
+  if(!dunk&&d.done&&d.u>=.92){d.u=1; // feet down: hand control straight back, keeping momentum
+   const m=d.drift,n=norm([d.start[0]-hoop[0],0,max(.35,d.start[1]-hoop[2])]),steer=hypot(m[2],m[3])>.3;
+   me.vx=steer?m[2]:-n[0]*1.8;me.vz=steer?m[3]:-n[2]*1.8;me.feet.forEach(f=>{f.t=1;f.local=null})}
+  else if(d.u>=1){me.vx=me.vz=0;if(d.stumble)me.vx=(me.x<0?-1:1)*1.2,me.vz=-2;me.feet.forEach(f=>{f.t=1;f.local=null})}}
  else if(game.shot&&game.shot.u<1){const s=game.shot,len=s.st.len;s.u=min(s.released?1:SET,s.u+dt/len);if(!s.released)s.mt=(s.mt||0)+dt;
   const f=shotFrame(s.st,D,s.u,s.from);pose=f.pose;jump=f.jump;key='shot';if(s.u>.36&&s.u<.88)air=jump;
   if(!s.released){game.ball.p=toWorld(me,f.ball);if((!input.shoot&&s.mt>.12)||s.mt>METER_T*1.7)release()}}

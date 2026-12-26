@@ -1,60 +1,101 @@
 'use strict';
-// Ball flight, breakaway rim (ring of capsule colliders on a spring hinge) and spring-chain net.
-const TUNE={glassMin:.72,glassMax:.84,rimStiffness:26,rimDamping:.11,netDamping:.965,subSteps:6};
-const GRAVITY=9.81,SUB=TUNE.subSteps,SEGMENTS=20,TUBE=.018,MAGNUS=.011;
-const rimState={pitch:0,vp:0,roll:0,vr:0};
+// Hoop physics: fixed 1/120 s step with 6 sweeps, SDF torus rim on a damped hinge, Verlet net.
+const TUNE={
+ rimW:26,rimZ:.11,      // main flex: natural frequency (rad/s), damping ratio
+ buzzW:95,buzzZ:.06,    // high-frequency snap-back
+ boardW:70,boardZ:.08,  // support bracket
+ eSoft:.45,eHard:.72,   // rim restitution: steep arc -> flat shot
+ spinSoft:.1,           // restitution removed by full backspin
+ lip:.75,rimMu:.45,     // inner-lip damping, spin friction
+ glassMin:.72,glassMax:.84,
+ netDrag:.975,netShape:.012,netIters:4};
+// Sound and camera hooks. force is 0..1.
+const HoopFX={onSwish(){},onRimHit(force){},onBackboardHit(force){},onNetWhip(force){},shake:0};
+const GRAVITY=9.81,FIXED=1/120,SUB=6,H=FIXED/SUB,TUBE=.022,MAGNUS=.011;
+const rimState={pitch:0,roll:0,a:0,va:0,b:0,vb:0,r:0,vr:0,board:0,vboard:0,acc:0};
 const HINGE=[hoop[0],hoop[1],hoop[2]-RR];
 const rimMatrix=()=>mmul(axisAngle([1,0,0],rimState.pitch),axisAngle([0,0,1],rimState.roll));
 const rimPoint=(M,p)=>add(HINGE,rot(M,sub(p,HINGE)));
-function hitRim(down,side=0){rimState.vp+=down;rimState.vr+=side}
-function stepRim(dt){const w=TUNE.rimStiffness,z=TUNE.rimDamping;for(const[a,v]of[['pitch','vp'],['roll','vr']]){rimState[v]+=(-w*w*rimState[a]-2*z*w*rimState[v])*dt;rimState[a]=clamp(rimState[a]+rimState[v]*dt,-.2,.2)}}
-const createBall=()=>({p:[.4,.9,.5],v:[0,0,0],w:[0,0,0],spin:[[1,0,0],[0,1,0],[0,0,1]],locked:false,stage:0,grazed:0,scored:false,age:0});
-function integrate(p,v,w,dt){const m=cross(w,v);v[0]+=m[0]*MAGNUS*dt;v[1]+=(m[1]*MAGNUS-GRAVITY)*dt;v[2]+=m[2]*MAGNUS*dt;p[0]+=v[0]*dt;p[1]+=v[1]*dt;p[2]+=v[2]*dt}
-// Find the launch velocity that lands on target after T seconds, using the same integrator the game runs.
-function solveShot(from,target,T,w){let v=[(target[0]-from[0])/T,(target[1]-from[1])/T+GRAVITY*T/2,(target[2]-from[2])/T];const n=round480(T),h=T/n;
- for(let i=0;i<5;i++){const p=[...from],u=[...v];for(let j=0;j<n;j++)integrate(p,u,w,h);v=add(v,sub(target,p),1/T)}return v}
-const round480=T=>max(1,Math.round(T*120*SUB));
-function bounce(b,n,e,mu){const vn=dot(b.v,n);if(vn>=0)return 0;b.v=add(b.v,n,-(1+e)*vn);
- const contact=add(b.v,cross(b.w,mul(n,-BR))),vt=sub(contact,mul(n,dot(contact,n))),s=len(vt);
- if(s>1e-4){const dv=mul(vt,-min(.4,mu*(1+e)*-vn/s));b.v=add(b.v,dv);b.w=add(b.w,cross(mul(n,-1),dv),1.5/BR)}return -vn}
-function stepBall(b,dt,events){
- const h=dt/SUB;b.age+=dt;
- for(let s=0;s<SUB;s++){const y0=b.p[1];integrate(b.p,b.v,b.w,h);
-  if(!b.locked){
-   // backboard box and pole
-   for(const[c,half]of[[[0,3.45,-6.45],[.9,.55,.05]],[[0,1.6,-6.9],[.09,1.6,.09]]]){const q=[0,1,2].map(i=>clamp(b.p[i],c[i]-half[i],c[i]+half[i])),d=sub(b.p,q),l=len(d);
-    if(l<BR&&l>1e-6){const n=mul(d,1/l);b.p=add(q,n,BR);const glass=half[0]>.5,e=glass?TUNE.glassMax-(TUNE.glassMax-TUNE.glassMin)*clamp(-dot(b.v,n)/9,0,1):.6;const v=bounce(b,n,e,glass?.18:.35);if(v>.6){events.push({type:'board',v});if(glass)hitRim(v*.18)}}}
-   // rim: closest point on each angled capsule segment
-   const M=rimMatrix();let best=null;
-   if(abs(b.p[1]-hoop[1])<.4&&hypot(b.p[0]-hoop[0],b.p[2]-hoop[2])<RR+BR+.15)for(let i=0;i<SEGMENTS;i++){
-    const P=j=>{const a=j/SEGMENTS*2*PI;return rimPoint(M,[hoop[0]+cos(a)*RR,hoop[1],hoop[2]+sin(a)*RR])},a=P(i),ab=sub(P(i+1),a),t=clamp(dot(sub(b.p,a),ab)/dot(ab,ab),0,1),c=add(a,ab,t),d=sub(b.p,c),l=len(d);
-    if(l<BR+TUBE&&(!best||l<best.l))best={l,c,n:mul(d,1/(l||1))}}
-   if(best){b.p=add(best.c,best.n,BR+TUBE);const v=bounce(b,best.n,best.c[2]>hoop[2]?.55:.66,.4);if(v>.35){b.grazed++;const J=mul(best.n,-v);hitRim(max(-2,-J[1]*(best.c[2]-HINGE[2])*3.2),J[1]*(best.c[0]-hoop[0])*4);events.push({type:'rim',v,at:best.c});b.hit=best.c;if(v>.6)net.splash(min(v,6),best.c)}}}
-  if(b.p[1]<BR){b.p[1]=BR;const v=bounce(b,UP,.76,.35);if(v>.5)events.push({type:'floor',v})}
-  if(b.locked&&b.stage==1){b.p[0]+=(hoop[0]-b.p[0])*min(1,30*h);b.p[2]+=(hoop[2]-b.p[2])*min(1,30*h);b.v[0]*=1-20*h;b.v[2]*=1-20*h}
-  // two-stage hoop trigger: top rim plane, then net exit plane
-  const r=hypot(b.p[0]-hoop[0],b.p[2]-hoop[2]);
-  if(y0>=hoop[1]&&b.p[1]<hoop[1]&&r<RR-.03&&b.v[1]<0){b.stage=1;events.push({type:'enter'})}
-  if(b.stage==1&&y0>=hoop[1]-.36&&b.p[1]<hoop[1]-.36&&r<RR){b.stage=2;b.scored=true;b.locked=false;events.push({type:'score',clean:!b.grazed,v:[...b.v]});net.whip(b.v,!b.grazed,b.grazed?b.hit:null)}
-  // net drag: light on a swish, heavy on a rim-grazer
-  if(b.stage==1&&b.p[1]<hoop[1]&&b.p[1]>hoop[1]-.45&&r<RR){const k=b.grazed?7:2.2;b.v[0]*=1-(k+4)*h;b.v[2]*=1-(k+4)*h;b.v[1]*=1-k*h}}
- b.w=mul(b.w,1-.15*dt);const s=len(b.w);if(s>.01)b.spin=mmul(axisAngle(b.w,s*dt),b.spin)}
+function hitRim(down,side=0){const s=rimState;s.va+=down;s.vb+=down*.9;s.vr+=side;
+ if(down>1.5){s.vboard+=down*.12;HoopFX.shake=max(HoopFX.shake,clamp((down-1.5)/5,0,1))}}
+function spring(k,v,w,z){const s=rimState;s[v]+=(-w*w*s[k]-2*z*w*s[v])*FIXED;s[k]+=s[v]*FIXED}
+function stepRim(dt){const s=rimState;s.acc=min(s.acc+dt,.1);
+ while(s.acc>=FIXED){s.acc-=FIXED;
+  spring('a','va',TUNE.rimW,TUNE.rimZ);spring('b','vb',TUNE.buzzW,TUNE.buzzZ);spring('r','vr',TUNE.rimW,TUNE.rimZ);spring('board','vboard',TUNE.boardW,TUNE.boardZ);
+  s.pitch=clamp(s.a+s.b*.25,-.2,.2);s.roll=clamp(s.r,-.2,.2);HoopFX.shake*=.95}}
+const createBall=()=>({p:[.4,.9,.5],v:[0,0,0],w:[0,0,0],spin:[[1,0,0],[0,1,0],[0,0,1]],locked:false,stage:0,grazed:0,scored:false,age:0,acc:0});
+function integrate(p,v,w,dt){const mx=w[1]*v[2]-w[2]*v[1],my=w[2]*v[0]-w[0]*v[2],mz=w[0]*v[1]-w[1]*v[0];
+ v[0]+=mx*MAGNUS*dt;v[1]+=(my*MAGNUS-GRAVITY)*dt;v[2]+=mz*MAGNUS*dt;p[0]+=v[0]*dt;p[1]+=v[1]*dt;p[2]+=v[2]*dt}
+// Launch velocity that lands on target after T seconds, using the game's own integrator.
+function solveShot(from,target,T,w){let v=[(target[0]-from[0])/T,(target[1]-from[1])/T+GRAVITY*T/2,(target[2]-from[2])/T];const n=max(1,Math.round(T/H));
+ for(let i=0;i<5;i++){const p=[...from],u=[...v];for(let j=0;j<n;j++)integrate(p,u,w,H);v=add(v,sub(target,p),1/T)}return v}
+// Impulse along contact normal n, plus friction from spin. Returns impact speed.
+function bounce(b,nx,ny,nz,e,mu){const v=b.v,w=b.w,vn=v[0]*nx+v[1]*ny+v[2]*nz;if(vn>=0)return 0;
+ const j=-(1+e)*vn;v[0]+=nx*j;v[1]+=ny*j;v[2]+=nz*j;
+ let tx=v[0]-(w[1]*nz-w[2]*ny)*BR,ty=v[1]-(w[2]*nx-w[0]*nz)*BR,tz=v[2]-(w[0]*ny-w[1]*nx)*BR;
+ const tn=tx*nx+ty*ny+tz*nz;tx-=nx*tn;ty-=ny*tn;tz-=nz*tn;const s=hypot(tx,ty,tz);
+ if(s>1e-4){const k=-min(.4,mu*j/s),dx=tx*k,dy=ty*k,dz=tz*k,q=1.5/BR;v[0]+=dx;v[1]+=dy;v[2]+=dz;
+  w[0]-=(ny*dz-nz*dy)*q;w[1]-=(nz*dx-nx*dz)*q;w[2]-=(nx*dy-ny*dx)*q}
+ return -vn}
+const BOXES=[[[0,3.45,-6.45],[.9,.55,.05]],[[0,1.6,-6.9],[.09,1.6,.09]]];
+function hitBoxes(b,events){const p=b.p;for(let k=0;k<2;k++){const c=BOXES[k][0],h=BOXES[k][1];
+  const qx=clamp(p[0],c[0]-h[0],c[0]+h[0]),qy=clamp(p[1],c[1]-h[1],c[1]+h[1]),qz=clamp(p[2],c[2]-h[2],c[2]+h[2]),dx=p[0]-qx,dy=p[1]-qy,dz=p[2]-qz,l=hypot(dx,dy,dz);
+  if(l>=BR||l<1e-6)continue;const nx=dx/l,ny=dy/l,nz=dz/l;p[0]=qx+nx*BR;p[1]=qy+ny*BR;p[2]=qz+nz*BR;
+  const e=k?.6:TUNE.glassMax-(TUNE.glassMax-TUNE.glassMin)*clamp(abs(b.v[2])/9,0,1),v=bounce(b,nx,ny,nz,e,k?.35:.18);
+  if(v>.6){events.push({type:'board',v});HoopFX.onBackboardHit(clamp(v/8,0,1));if(!k)hitRim(v*.18);rimState.vboard+=v*.15}}}
+// Exact signed distance to the tilted torus (small-angle hinge frame).
+function hitTorus(b,events){const p=b.p,x=p[0]-hoop[0],z=p[2]-hoop[2],dz=p[2]-HINGE[2];
+ const y=p[1]-hoop[1]+rimState.pitch*dz-rimState.roll*x;if(abs(y)>BR+TUBE)return;
+ const r=hypot(x,z)||1e-6,out=r-RR,d=hypot(out,y),reach=BR+TUBE;if(d>=reach||d<1e-6)return;
+ const nx=x/r*out/d,ny=y/d,nz=z/r*out/d,push=reach-d;p[0]+=nx*push;p[1]+=ny*push;p[2]+=nz*push;
+ const speed=hypot(b.v[0],b.v[1],b.v[2])||1,arc=clamp(-b.v[1]/speed,0,1);
+ const back=clamp((b.w[2]*b.v[0]-b.w[0]*b.v[2])/(-14*(hypot(b.v[0],b.v[2])||1)),0,1);
+ let e=mix(TUNE.eHard,TUNE.eSoft,arc)-TUNE.spinSoft*back;if(out<0)e*=TUNE.lip;
+ const v=bounce(b,nx,ny,nz,e,TUNE.rimMu);if(v<=.35)return;
+ const at=[hoop[0]+x/r*RR,hoop[1],hoop[2]+z/r*RR];b.grazed++;b.hit=at;
+ hitRim(clamp(v*ny*dz*2.2,-2,6),-v*ny*x*3);events.push({type:'rim',v,at});HoopFX.onRimHit(clamp(v/8,0,1));
+ if(v>.6)net.splash(min(v,6),at)}
+function substep(b,events){const p=b.p,v=b.v,y0=p[1];integrate(p,v,b.w,H);
+ if(!b.locked){hitBoxes(b,events);hitTorus(b,events)}
+ if(p[1]<BR){p[1]=BR;const s=bounce(b,0,1,0,.76,.35);if(s>.5)events.push({type:'floor',v:s})}
+ if(b.locked&&b.stage==1){const k=min(1,30*H);p[0]+=(hoop[0]-p[0])*k;p[2]+=(hoop[2]-p[2])*k;v[0]*=1-20*H;v[2]*=1-20*H}
+ const r=hypot(p[0]-hoop[0],p[2]-hoop[2]);
+ if(y0>=hoop[1]&&p[1]<hoop[1]&&r<RR-.03&&v[1]<0){b.stage=1;events.push({type:'enter'})}
+ if(b.stage==1&&p[1]>hoop[1]+.1)b.stage=0; // rattled back out
+ if(b.stage==1&&y0>=hoop[1]-.36&&p[1]<hoop[1]-.36&&r<RR){b.stage=2;b.scored=true;b.locked=false;const clean=!b.grazed;
+  events.push({type:'score',clean,v:[...v]});if(clean)HoopFX.onSwish();net.whip(v,clean,clean?null:b.hit)}
+ if(b.stage==1&&p[1]<hoop[1]&&r<RR){const k=b.grazed?7:2.2;v[0]*=1-(k+4)*H;v[2]*=1-(k+4)*H;v[1]*=1-k*H}}
+function stepBall(b,dt,events){b.age+=dt;b.acc=min((b.acc||0)+dt,.1);
+ while(b.acc>=FIXED){b.acc-=FIXED;for(let i=0;i<SUB;i++)substep(b,events);
+  b.w[0]*=1-.15*FIXED;b.w[1]*=1-.15*FIXED;b.w[2]*=1-.15*FIXED}
+ const s=len(b.w);if(s>.01)b.spin=mmul(axisAngle(b.w,s*dt),b.spin)}
+// ---------- Net: 12 around x 5 rings, all state preallocated
 function createNet(){
- const COLS=14,ROWS=12,pts=[],links=[],lines=[];
- const rest=(i,j,M)=>{const a=(i+(j%2)*.5)/COLS*2*PI,f=j/(ROWS-1),r=RR*(1-.5*f);return rimPoint(M,[hoop[0]+cos(a)*r,hoop[1]-.44*f,hoop[2]+sin(a)*r])};
- for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){const p=rest(i,j,rimMatrix());pts.push({p,q:[...p]})}
- const at=(i,j)=>j*COLS+(i+COLS)%COLS,link=(a,b,draw)=>{links.push([a,b,len(sub(pts[a].p,pts[b].p))]);if(draw)lines.push([a,b])};
- for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){if(j<ROWS-1){link(at(i,j),at(i,j+1),true);link(at(i,j),at(i+(j%2?1:-1),j+1),true)}if(j)link(at(i,j),at(i+1,j),j==ROWS-1)}
+ const N=12,R=5,pos=new Float32Array(N*R*3),old=new Float32Array(N*R*3),home=new Float32Array(N*R*3),links=[],lines=[],pts=[];
+ for(let j=0;j<R;j++)for(let i=0;i<N;i++){const k=j*N+i,a=(i+(j%2)*.5)/N*2*PI,f=j/(R-1),r=RR*(1-.5*f);
+  home.set([cos(a)*r,-.44*f,sin(a)*r],k*3);pos.set([hoop[0]+home[k*3],hoop[1]+home[k*3+1],hoop[2]+home[k*3+2]],k*3);pts.push({p:pos.subarray(k*3,k*3+3)})}
+ old.set(pos);
+ const link=(a,b,draw)=>{links.push([a,b,hypot(pos[a*3]-pos[b*3],pos[a*3+1]-pos[b*3+1],pos[a*3+2]-pos[b*3+2])]);if(draw)lines.push([a,b])};
+ for(let j=0;j<R;j++)for(let i=0;i<N;i++){const k=j*N+i;if(j<R-1){link(k,k+N,true);link(k,(j+1)*N+(i+(j%2?1:N-1))%N,true)}if(j)link(k,j*N+(i+1)%N,j==R-1)}
+ let acc=0;
+ // add velocity (m/s) to particle k
+ const kick=(k,x,y,z)=>{old[k*3]-=x*FIXED;old[k*3+1]-=y*FIXED;old[k*3+2]-=z*FIXED};
+ function collide(ball){const c=ball.p,min_=BR+.008;for(let k=N*3;k<N*R*3;k+=3){const dx=pos[k]-c[0],dy=pos[k+1]-c[1],dz=pos[k+2]-c[2],d2=dx*dx+dy*dy+dz*dz;
+   if(d2<min_*min_&&d2>1e-8){const q=min_/Math.sqrt(d2);pos[k]=c[0]+dx*q;pos[k+1]=c[1]+dy*q;pos[k+2]=c[2]+dz*q}}}
+ function tick(ball){const s=rimState;
+  for(let k=0;k<N*R;k++){const i=k*3,hx=home[i],hy=home[i+1],hz=home[i+2],tx=hoop[0]+hx,tz=hoop[2]+hz,ty=hoop[1]+hy-s.pitch*(tz-HINGE[2])+s.roll*hx;
+   if(k<N){pos[i]=old[i]=tx;pos[i+1]=old[i+1]=ty;pos[i+2]=old[i+2]=tz;continue}
+   for(let a=0;a<3;a++){const c=pos[i+a],t=a==0?tx:a==1?ty:tz;pos[i+a]=c+(c-old[i+a])*TUNE.netDrag+(t-c)*TUNE.netShape-(a==1?GRAVITY*.4*FIXED*FIXED:0);old[i+a]=c}}
+  collide(ball);
+  for(let it=0;it<TUNE.netIters;it++)for(let n=0;n<links.length;n++){const L=links[n],a=L[0]*3,b=L[1]*3,dx=pos[b]-pos[a],dy=pos[b+1]-pos[a+1],dz=pos[b+2]-pos[a+2],d=hypot(dx,dy,dz)||1;
+   if(d<L[2]*.9)continue;const c=(d-L[2])/d*.5,fa=L[0]<N?0:L[1]<N?2:1,fb=L[1]<N?0:L[0]<N?2:1;
+   pos[a]+=dx*c*fa;pos[a+1]+=dy*c*fa;pos[a+2]+=dz*c*fa;pos[b]-=dx*c*fb;pos[b+1]-=dy*c*fb;pos[b+2]-=dz*c*fb}
+  collide(ball)}
  return{pts,lines,
-  splash(v,at){for(let k=COLS;k<pts.length;k++){const n=pts[k],d=hypot(n.p[0]-at[0],n.p[2]-at[2]);if(d<.27){const f=v*(1-d/.27)*.004;n.q=add(n.q,[(hoop[0]-n.p[0])*f*2,-f,(hoop[2]-n.p[2])*f*2])}}},
-  whip(v,clean,hit){for(let k=COLS*2;k<pts.length;k++){const n=pts[k],row=k/COLS|0,out=norm([n.p[0]-hoop[0],0,n.p[2]-hoop[2]]),s=row/(ROWS-1),up=clean?min(3.4,abs(v[1])*.55):.6,o=clean?1.1:.25;
-    const snag=hit&&dot(out,norm([hit[0]-hoop[0],0,hit[2]-hoop[2]]))>.3?.35:1;
-    n.q=add(n.q,[out[0]*o+v[0]*.3,up,out[2]*o+v[2]*.3],-s*s*snag/120)}},
-  step(dt,ball){const M=rimMatrix();
-   for(let k=0;k<pts.length;k++){const n=pts[k],home=rest(k%COLS,k/COLS|0,M);if(k<COLS){n.p=home;n.q=[...home];continue}
-    const vel=mul(sub(n.p,n.q),TUNE.netDamping);n.q=[...n.p];n.p=add(add(n.p,vel),[0,-4,0],dt*dt);n.p=add(n.p,sub(home,n.p),.028-.022*(k/COLS|0)/(ROWS-1));
-    const d=sub(n.p,ball.p),l=len(d);if(l<BR+.012&&l>1e-5){const push=add(ball.p,d,(BR+.012)/l),spinV=cross(ball.w,mul(d,BR/l));n.p=push;n.q=add(n.q,add(ball.v,spinV,.6),-dt*.3)}}
-   for(let it=0;it<6;it++)for(const[a,b,L]of links){const A=pts[a],B=pts[b],d=sub(B.p,A.p),l=len(d)||1,c=(l-L)/l*.5;if(l<L*.9)continue;
-    if(a>=COLS)A.p=add(A.p,d,c);if(b>=COLS)B.p=add(B.p,d,a>=COLS?-c:-2*c)}
-   for(let k=COLS;k<pts.length;k++){const n=pts[k],d=sub(n.p,ball.p),l=len(d);if(l<BR+.008&&l>1e-5)n.p=add(ball.p,d,(BR+.008)/l)}}}}
+  splash(v,at){for(let k=N;k<N*R;k++){const dx=pos[k*3]-at[0],dz=pos[k*3+2]-at[2],d=hypot(dx,dz);if(d<.27){const f=v*(1-d/.27)*.25;kick(k,(hoop[0]-pos[k*3])*f*3,-f,(hoop[2]-pos[k*3+2])*f*3)}}},
+  whip(v,clean,hit){const power=clamp(abs(v[1])/7,0,1);HoopFX.onNetWhip(power);
+   for(let k=N*2;k<N*R;k++){const s=(k/N|0)/(R-1),x=pos[k*3]-hoop[0],z=pos[k*3+2]-hoop[2],r=hypot(x,z)||1,out=(clean?1.6:.5)*s*power;
+    const snag=hit&&(x*(hit[0]-hoop[0])+z*(hit[2]-hoop[2]))/(r*RR)>.3?.35:1;
+    kick(k,x/r*out+v[0]*.2,(clean?3.2:.8)*s*s*power*snag,z/r*out+v[2]*.2)}},
+  step(dt,ball){acc=min(acc+dt,.1);while(acc>=FIXED){acc-=FIXED;tick(ball)}}}}
 const net=createNet();
