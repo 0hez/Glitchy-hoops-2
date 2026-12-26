@@ -3,34 +3,35 @@
 // "x" in move tables is measured toward the hand that STARTS with the ball.
 const UP=[0,1,0];
 // Ball segments: d=seconds, to=ball position at the end, who=1 starting hand / -1 other hand / 0 in flight, n=where the hand sits on the ball
+// Wide, low handle: deep knees, ball carried outside the body, free arm spread for balance.
 const MOVES={
- cross:{end:-1,segs:[{d:.16,to:[.52,.80,.22],who:1,n:[.85,.5,-.1],ease:'io'},{d:.09,to:[.33,.62,.42],who:1,n:[.8,.6,-.1],ease:'in'},
-   {d:.10,to:[0,BR,.50],who:0},{d:.11,to:[-.42,.60,.36],who:0,n:[-.85,.5,0]},{d:.12,to:[-.50,.70,.14],who:-1,n:[-.7,.7,.1],ease:'out'},{d:.14,to:[-.40,.86,.22],who:-1,n:[-.2,1,0],ease:'io'}],
-  hip:[[0,.11],[.16,.19],[.36,.29],[.52,.24],[.72,.11]],shift:[[0,0],[.17,.13],[.36,-.01],[.54,-.13],[.72,0]],lean:[[0,.2],[.16,.24],[.36,.4],[.72,.18]],
-  roll:[[0,0],[.17,.15],[.36,-.03],[.52,-.15],[.72,0]],turn:[[0,0],[.16,.24],[.36,-.04],[.52,-.24],[.72,0]],
-  steps:[{t:.02,foot:1,to:[.47,.14],d:.15},{t:.36,foot:-1,to:[.54,.08],d:.17}],push:{t:.36,side:-2.7,fwd:.4}},
- between:{end:-1,segs:[{d:.16,to:[.47,.76,.10],who:1,n:[.8,.6,.1],ease:'io'},{d:.09,to:[.30,.58,.08],who:1,n:[.85,.5,.1],ease:'in'},
-   {d:.10,to:[0,BR,.04],who:0},{d:.12,to:[-.40,.62,-.04],who:0,n:[-.8,.55,-.2]},{d:.13,to:[-.50,.72,.05],who:-1,n:[-.7,.7,0],ease:'out'},{d:.13,to:[-.40,.86,.22],who:-1,n:[-.2,1,0],ease:'io'}],
-  hip:[[0,.12],[.2,.26],[.36,.34],[.55,.25],[.73,.11]],shift:[[0,0],[.18,.07],[.45,-.07],[.73,0]],lean:[[0,.2],[.3,.36],[.73,.18]],
-  roll:[[0,0],[.2,.08],[.5,-.08],[.73,0]],turn:[[0,0],[.18,.2],[.5,-.2],[.73,0]],
-  steps:[{t:0,foot:-1,to:[.29,.38],d:.18},{t:.02,foot:1,to:[.31,-.26],d:.18},{t:.52,foot:-1,to:[.3,.08],d:.18}],push:{t:.45,side:-1.8,fwd:.7}},
- behind:{end:-1,segs:[{d:.17,to:[.48,.82,-.04],who:1,n:[.8,.55,.2],ease:'io'},{d:.11,to:[.36,.74,-.29],who:1,n:[.55,.55,.62],ease:'in'},
-   {d:.11,to:[-.02,BR,-.42],who:0},{d:.13,to:[-.44,.70,-.12],who:0,n:[-.6,.65,-.45]},{d:.12,to:[-.50,.74,.10],who:-1,n:[-.8,.6,-.1],ease:'out'},{d:.13,to:[-.40,.86,.22],who:-1,n:[-.2,1,0],ease:'io'}],
-  hip:[[0,.11],[.28,.2],[.5,.24],[.77,.11]],shift:[[0,0],[.2,.09],[.55,-.1],[.77,0]],lean:[[0,.18],[.3,.2],[.77,.18]],
-  roll:[[0,0],[.25,.08],[.55,-.1],[.77,0]],turn:[[0,0],[.22,.28],[.55,-.28],[.77,0]],
-  steps:[{t:.04,foot:1,to:[.36,.22],d:.18},{t:.4,foot:-1,to:[.46,.16],d:.2}],push:{t:.44,side:-2.2,fwd:1.1}},
- hesi:{end:1,segs:[{d:.2,to:[.47,1.0,.24],who:1,n:[.35,.93,-.1],ease:'out'},{d:.18,to:[.47,1.04,.20],who:1,n:[.3,.95,-.1],ease:'io'},{d:.09,to:[.43,.76,.36],who:1,n:[.3,.9,-.3],ease:'in'},
-   {d:.10,to:[.40,BR,.52],who:0},{d:.13,to:[.40,.68,.36],who:0,n:[.3,.93,-.2]},{d:.12,to:[.40,.86,.22],who:1,n:[.2,1,0],ease:'out'}],
-  hip:[[0,.11],[.22,.03],[.38,.03],[.55,.27],[.82,.11]],shift:[[0,0],[.82,0]],lean:[[0,.18],[.25,.02],[.4,.04],[.56,.42],[.82,.18]],
-  roll:[[0,0],[.82,0]],turn:[[0,0],[.25,.06],[.6,-.08],[.82,0]],steps:[{t:.42,foot:-1,to:[.24,.4],d:.18}],push:{t:.48,side:0,fwd:3.4},hold:[.05,.42]},
- snatch:{end:1,segs:[{d:.1,to:[.40,.85,.32],who:1,n:[.2,1,-.2],ease:'io'},{d:.09,to:[.36,.70,.50],who:1,n:[.2,.85,-.5],ease:'in'},{d:.09,to:[.34,BR,.64],who:0},
-   {d:.13,to:[.38,.68,.42],who:0,n:[.25,.6,.75]},{d:.17,to:[.46,.88,.03],who:1,n:[.35,.75,.55],ease:'out'},{d:.14,to:[.40,.86,.22],who:1,n:[.2,1,0],ease:'io'}],
-  hip:[[0,.11],[.2,.26],[.42,.28],[.72,.12]],shift:[[0,0],[.72,0]],lean:[[0,.2],[.22,.44],[.45,.14],[.72,.18]],
-  roll:[[0,0],[.72,0]],turn:[[0,0],[.45,.14],[.72,0]],steps:[{t:.06,foot:-1,to:[.25,.38],d:.16},{t:.42,foot:-1,to:[.26,-.06],d:.16},{t:.46,foot:1,to:[.3,-.22],d:.16}],push:{t:.38,side:0,fwd:-3.8}}
+ cross:{end:-1,segs:[{d:.2,to:[.66,.82,.2],who:1,n:[.85,.5,-.1],ease:'out'},{d:.1,to:[.46,.56,.44],who:1,n:[.8,.6,-.1],ease:'in'},
+   {d:.11,to:[0,BR,.56],who:0},{d:.12,to:[-.5,.56,.38],who:0,n:[-.85,.5,0]},{d:.13,to:[-.66,.68,.16],who:-1,n:[-.7,.7,.1],ease:'out'},{d:.16,to:[-.56,.86,.2],who:-1,n:[-.25,1,0],ease:'io'}],
+  hip:[[0,.2],[.2,.28],[.4,.42],[.6,.34],[.82,.21]],shift:[[0,0],[.2,.17],[.42,-.02],[.62,-.17],[.82,0]],lean:[[0,.32],[.2,.38],[.42,.54],[.82,.32]],
+  roll:[[0,0],[.2,.18],[.42,-.04],[.6,-.18],[.82,0]],turn:[[0,0],[.2,.26],[.42,-.05],[.6,-.26],[.82,0]],
+  steps:[{t:.02,foot:1,to:[.56,.12],d:.18},{t:.38,foot:-1,to:[.64,.08],d:.18}],push:{t:.4,side:-2.7,fwd:.4}},
+ between:{end:-1,segs:[{d:.2,to:[.62,.76,.06],who:1,n:[.8,.6,.1],ease:'out'},{d:.1,to:[.4,.52,.06],who:1,n:[.85,.5,.1],ease:'in'},
+   {d:.11,to:[0,BR,.03],who:0},{d:.13,to:[-.48,.58,-.05],who:0,n:[-.8,.55,-.2]},{d:.14,to:[-.64,.7,.02],who:-1,n:[-.7,.7,0],ease:'out'},{d:.15,to:[-.56,.86,.2],who:-1,n:[-.25,1,0],ease:'io'}],
+  hip:[[0,.21],[.22,.4],[.42,.47],[.62,.34],[.83,.21]],shift:[[0,0],[.22,.09],[.52,-.09],[.83,0]],lean:[[0,.32],[.34,.48],[.83,.32]],
+  roll:[[0,0],[.22,.1],[.56,-.1],[.83,0]],turn:[[0,0],[.2,.22],[.56,-.22],[.83,0]],
+  steps:[{t:0,foot:-1,to:[.34,.5],d:.2},{t:.02,foot:1,to:[.36,-.42],d:.2},{t:.6,foot:-1,to:[.4,.14],d:.2}],push:{t:.5,side:-1.8,fwd:.7}},
+ behind:{end:-1,segs:[{d:.2,to:[.64,.84,-.06],who:1,n:[.8,.55,.2],ease:'out'},{d:.12,to:[.48,.74,-.32],who:1,n:[.55,.55,.62],ease:'in'},
+   {d:.12,to:[-.02,BR,-.46],who:0},{d:.14,to:[-.54,.68,-.16],who:0,n:[-.6,.65,-.45]},{d:.13,to:[-.66,.74,.08],who:-1,n:[-.8,.6,-.1],ease:'out'},{d:.15,to:[-.56,.86,.2],who:-1,n:[-.25,1,0],ease:'io'}],
+  hip:[[0,.2],[.3,.3],[.55,.36],[.86,.21]],shift:[[0,0],[.22,.13],[.62,-.13],[.86,0]],lean:[[0,.3],[.32,.22],[.6,.36],[.86,.32]],
+  roll:[[0,0],[.28,.1],[.62,-.13],[.86,0]],turn:[[0,0],[.24,.34],[.62,-.34],[.86,0]],
+  steps:[{t:.04,foot:1,to:[.46,.3],d:.2},{t:.44,foot:-1,to:[.58,.1],d:.22}],push:{t:.48,side:-2.2,fwd:1.1}},
+ hesi:{end:1,segs:[{d:.22,to:[.62,1.04,.2],who:1,n:[.35,.93,-.1],ease:'out'},{d:.2,to:[.62,1.08,.17],who:1,n:[.3,.95,-.1],ease:'io'},{d:.09,to:[.58,.74,.34],who:1,n:[.3,.9,-.3],ease:'in'},
+   {d:.11,to:[.54,BR,.52],who:0},{d:.14,to:[.54,.64,.36],who:0,n:[.3,.93,-.2]},{d:.14,to:[.56,.86,.2],who:1,n:[.25,1,0],ease:'out'}],
+  hip:[[0,.2],[.24,.07],[.42,.07],[.62,.42],[.9,.21]],shift:[[0,0],[.3,.08],[.9,0]],lean:[[0,.3],[.28,.12],[.44,.14],[.62,.54],[.9,.32]],
+  roll:[[0,0],[.3,.08],[.9,0]],turn:[[0,0],[.28,.1],[.66,-.1],[.9,0]],steps:[{t:.46,foot:-1,to:[.34,.52],d:.2},{t:.48,foot:1,to:[.44,-.3],d:.2}],push:{t:.52,side:0,fwd:3.4},hold:[.05,.45]},
+ snatch:{end:1,segs:[{d:.12,to:[.52,.84,.36],who:1,n:[.2,1,-.2],ease:'io'},{d:.1,to:[.46,.66,.56],who:1,n:[.2,.85,-.5],ease:'in'},{d:.1,to:[.44,BR,.7],who:0},
+   {d:.14,to:[.52,.62,.42],who:0,n:[.25,.6,.75]},{d:.18,to:[.64,.84,.02],who:1,n:[.35,.75,.55],ease:'out'},{d:.15,to:[.56,.86,.2],who:1,n:[.25,1,0],ease:'io'}],
+  hip:[[0,.21],[.22,.42],[.46,.42],[.79,.22]],shift:[[0,0],[.79,0]],lean:[[0,.32],[.24,.56],[.5,.24],[.79,.32]],
+  roll:[[0,0],[.79,0]],turn:[[0,0],[.5,.18],[.79,0]],steps:[{t:.06,foot:-1,to:[.34,.52],d:.18},{t:.44,foot:-1,to:[.42,.02],d:.18},{t:.48,foot:1,to:[.44,-.36],d:.18}],push:{t:.4,side:0,fwd:-3.8}}
 };
-function cycleMove(style,speed){const h=style.height,w=style.wide,run=clamp(speed/3.8,0,1),y=v=>BR+(v-BR)*h*(1-run*.05),x=.41*w,f=.22+run*.16,r=1/style.rate;
- return{end:1,segs:[{d:.13*r,to:[x+.01,y(.95),f+.02],who:1,n:[.25,1,-.05],ease:'out'},{d:.12*r,to:[x,y(.73),f+.08],who:1,n:[.2,1,-.15],ease:'in'},
-  {d:.12*r,to:[x,BR,f+.15],who:0},{d:.17*r,to:[x,y(.86),f],who:0,n:[.25,1,0]}]}}
+function cycleMove(style,speed){const h=style.height,w=style.wide,run=clamp(speed/3.8,0,1),y=v=>BR+(v-BR)*h*(1-run*.05),x=.57*w,f=.18+run*.16,r=1/style.rate;
+ return{end:1,segs:[{d:.16*r,to:[x+.03,y(.98),f],who:1,n:[.3,1,-.05],ease:'out'},{d:.13*r,to:[x,y(.72),f+.09],who:1,n:[.25,1,-.2],ease:'in'},
+  {d:.13*r,to:[x-.02,BR,f+.16],who:0},{d:.2*r,to:[x,y(.86),f],who:0,n:[.3,1,0]}]}}
 const startPoint=m=>[m.segs[m.segs.length-1].to[0]*(m.end>0?1:-1),m.segs[m.segs.length-1].to[1],m.segs[m.segs.length-1].to[2]];
 // Wrist position and hand orientation for a hand resting on the ball at "ball" with contact direction n
 function grip(ball,n,s,fingers){n=norm(n);let f=fingers||(n[2]>.45?[s*.1,-1,.15]:[-s*.22,-.2,1]);f=norm(sub(f,mul(n,dot(f,n))));
@@ -61,7 +62,8 @@ function moveHands(E,t,side,k,hip){
   const before=segs.filter(g=>g.who===rel&&g.b<t).pop(),after=segs.find(g=>g.who===rel&&g.a>t);
   // the receiver's first contact is the end of the last flight segment
   let next=null,nextT=0;if(after){const j=segs.indexOf(after),catchSeg=segs[j-1];nextT=after.a;next=grip(catchSeg.to,catchSeg.n||after.n,s)}
-  const guard=guardHand(s,k,hip);let h=guard;
+  // free arm held out and slightly back (pole is in body space: +x is the player's left)
+  const guard={w:[s*.56*k,1.02*k-hip,.1],f:norm([s*.6,-.35,.75]),n:[-s*.3,-1,0],pole:[-s,-.3,-.7]};let h=guard;
   if(before){const last=gripAt(before,1),q=t-before.b;
    if(next&&nextT-before.b<.4){const u=clamp(q/(nextT-before.b),0,1);h=mixHand(last,next,smooth(u));h.w=[h.w[0],h.w[1]-.06*sin(PI*min(1,u*1.5)),h.w[2]]}
    else{const low={w:add(last.w,[0,-1,0],.08),f:norm([0,-.8,.6]),n:[0,-1,0]};h=q<.1?mixHand(last,low,smooth(q/.1)):mixHand(low,guard,smooth((q-.1)/.24))}}
@@ -89,9 +91,9 @@ function createHandler(){
    if(g.who)this.world=toWorld(A,moveBallLocal(g,u));
    else if(g.to[1]<=BR+1e-6){const l=moveBallLocal(g,u);this.world=[mix(this.release[0],this.floor[0],u),l[1],mix(this.release[2],this.floor[2],u)]}
    else{const l=moveBallLocal(g,u),c=toWorld(A,g.to);this.world=[mix(this.floor[0],c[0],u),l[1],mix(this.floor[2],c[2],u)]}
-   const t=this.t,hipRun=.09+hypot(A.vx,A.vz)*.02,key=(n,d)=>m[n]?keyed(m[n],t):d,s=this.hand;
-   const hip=key('hip',hipRun+(E.i==1?.015:0)),b=[hip*k,key('shift',0)*s,0,key('lean',.14+hypot(A.vx,A.vz)*.04),key('roll',0)*s,-key('turn',0)*s,key('turn',0)*s*.5,.03];
-   out.pose={b,h:moveHands(E,t,s,k,b[0])};out.holdGlide=m.hold&&t>m.hold[0]&&t<m.hold[1];
+   const t=this.t,hipRun=.21+hypot(A.vx,A.vz)*.012,key=(n,d)=>m[n]?keyed(m[n],t):d,s=this.hand;
+   const hip=key('hip',hipRun+.025*sin(PI*clamp(t/E.len,0,1))),b=[hip*k,key('shift',0)*s,0,key('lean',.3+hypot(A.vx,A.vz)*.04),key('roll',0)*s,-key('turn',0)*s,key('turn',0)*s*.5,.03];
+   const run=clamp(hypot(A.vx,A.vz)/3,0,1);A.stanceW=.4-.14*run;A.stanceF=-.17*s*(1-.6*run);out.pose={b,h:moveHands(E,t,s,k,b[0])};out.holdGlide=m.hold&&t>m.hold[0]&&t<m.hold[1];
    out.finished=t>=E.len&&this.name!='cycle'?this.name:null;
    if(t>=E.len){this.hand*=m.end;this.move=null;this.t=0;this.lastSeg=-1}
    return out},
@@ -104,11 +106,12 @@ function stepFeet(feet,A,D,dt,events,airLift){
  for(const e of events)if(e.step){const f=feet[e.step>0?0:1];f.from=[...f.p];f.local=[e.to[0]*k,e.to[1]*k];f.t=0;f.d=e.d;f.hold=.3}
  for(const f of feet){
   if(airLift!==null){const t=toWorld(A,[f.s*.17*k,D.ankle+airLift,.04]);f.p=t;f.t=1;f.pitch=clamp(airLift*1.2,0,.6);f.local=null;continue}
-  const home=add(toWorld(A,f.local?[f.local[0],D.ankle,f.local[1]]:[f.s*(.25-.022*sp)*k,D.ankle,f.s*.045]),[A.vx,0,A.vz],f.local?.04:.17);
+  const home=add(toWorld(A,f.local?[f.local[0],D.ankle,f.local[1]]:[f.s*(A.stanceW||.25-.022*sp)*k,D.ankle,f.s*(A.stanceF||.045)]),[A.vx,0,A.vz],f.local?.04:.17);
   if(f.t<1){f.t=min(1,f.t+dt/f.d);const u=smooth(f.t);f.p=mix3(f.from,home,u);f.p[1]=D.ankle+sin(PI*f.t)*(f.local?.06:.13);f.pitch=sin(PI*f.t)*.35;if(f.t>=1)f.local=null}
   else{f.p[1]=D.ankle;f.pitch=0;f.hold-=dt;const far=hypot(f.p[0]-home[0],f.p[2]-home[2]);
    if((far>(f.hold>0?.55:.22)||far>.7)&&feet.every(o=>o===f||o.t>=.75)){f.from=[...f.p];f.t=0;f.local=null;f.d=.24-.022*min(sp,4)}}
-  const ox=f.p[0]-A.x,oz=f.p[2]-A.z,r=hypot(ox,oz),lim=.4*k;if(r>lim){f.p=[A.x+ox*lim/r,f.p[1],A.z+oz*lim/r]}}}
+  const ox=f.p[0]-A.x,oz=f.p[2]-A.z,r=hypot(ox,oz),lim=(A.stanceW?.64:.42)*k;if(r>lim){f.p=[A.x+ox*lim/r,f.p[1],A.z+oz*lim/r]}}
+ A.stanceW=A.stanceF=0}
 // ---------- Non-dribble poses
 function relaxedPose(k,sp,clock){const sw=sin(clock*9)*min(1,sp/3),hip=.05+sp*.012;return{b:[hip*k,0,0,.08+sp*.04,0,0,0,0],h:[restHand(1,k,hip,sw*.7),restHand(-1,k,hip,-sw*.7)]}}
 function idlePose(k,t){const br=sin(t*1.9),hip=.012+br*.004;
