@@ -13,14 +13,17 @@ const fx={list:[],
  burst(kind,at,follow){this.list.push({kind,at:[...at],follow,t:0,life:kind=='flame'?1.3:.8,seed:random()*9})},
  spark(p,v,color,life=.6,size=1){this.list.push({kind:'spark',p:[...p],v,color,t:0,life})},
  step(dt){for(const e of this.list){e.t+=dt;if(e.kind=='spark'){e.v[1]-=6*dt;e.p=add(e.p,e.v,dt)}
-   if(e.kind=='flame'&&e.follow){const p=e.follow();for(let i=0;i<2;i++)this.spark(add(p,[random()-.5,random()-.5,random()-.5],.16),[random()-.5,.8+random(),random()-.5],random()<.5?[1,.55,.1]:[.25,1,.45],.45)}}
+   if(e.kind=='flame'&&e.follow){const p=e.follow();for(let i=0;i<2;i++)this.spark(add(p,[random()-.5,random()-.5,random()-.5],.16),[random()-.5,.8+random(),random()-.5],random()<.5?[1,.55,.1]:[1,.85,.35],.45)}}
   this.list=this.list.filter(e=>e.t<e.life)},
  draw(cam){const dots=[],tris=[],lines=[],V=(a,p,c,al)=>a.push(...p,...c,al),green=[.2,1,.5];
   for(const e of this.list){const u=e.t/e.life,a=1-u;
-   if(e.kind=='spark')V(dots,e.p,e.color,a);
-   if(e.kind=='ring'||e.kind=='flame'){const r=.25+u*2.4,w=.3*a;for(let i=0;i<48;i++){const q=(j,rr)=>{const t=j/48*2*PI;return[e.at[0]+cos(t)*rr,.02,e.at[2]+sin(t)*rr]};
-      const A=q(i,r),B=q(i+1,r),C=q(i,r-w),D=q(i+1,r-w);for(const[p,al]of[[A,a],[C,0],[B,a],[B,a],[C,0],[D,0]])V(tris,p,green,al*.9)}}
-   if(e.kind=='bolt')for(let k=0;k<7;k++){let p=[e.at[0]+cos(k*.9+e.seed)*.55,0,e.at[2]+sin(k*.9+e.seed)*.55];for(let j=0;j<8;j++){const n=[p[0]+(random()-.5)*.28,p[1]+.3,p[2]+(random()-.5)*.28];V(lines,p,[.55,1,.85],a);V(lines,n,[.55,1,.85],a);p=n}}}
+   if(e.kind=='spark'){V(dots,e.p,e.color,a);continue}
+   const gold=[1,.76,.22],white=[1,.97,.85],blue=[.35,.7,1],[x,,z]=e.at,P=(t,r,y)=>[x+cos(t)*r,y,z+sin(t)*r];
+   const ring=(r,w,col,al)=>{for(let i=0;i<48;i++){const s=i/48*2*PI,t=(i+1)/48*2*PI;for(const[q,o]of[[P(s,r,.02),al],[P(s,r-w,.02),0],[P(t,r,.02),al],[P(t,r,.02),al],[P(s,r-w,.02),0],[P(t,r-w,.02),0]])V(tris,q,col,o)}};
+   const out=1-a*a*a;ring(.25+out*2.2,.35*a,gold,a*.9);ring(.15+out*1.3,.15*a,white,a*.8);
+   if(e.kind=='ring')for(let i=0;i<24;i++){const t=i/24*2*PI+u;V(lines,P(t,.45,0),gold,a);V(lines,P(t,.45+u*.3,.4+out*2*(i%2?1:.6)),white,0)}
+   if(e.kind=='flame')for(let k=0;k<3;k++)for(let j=0;j<30;j++){const q=n=>P(k*2.1+n*.25+u*9,.6-n*.008,n*.075*min(1,u*2.5)),col=k%2?white:gold;V(lines,q(j),col,a);V(lines,q(j+1),col,a)}
+   if(e.kind=='bolt')for(let k=0;k<7;k++){let p=P(k*.9+e.seed,.55,0);for(let j=0;j<8;j++){const n=[p[0]+(random()-.5)*.28,p[1]+.3,p[2]+(random()-.5)*.28];V(lines,p,blue,a);V(lines,n,white,a);p=n}}}
   drawStrips(cam,tris,gl.TRIANGLES,true);drawStrips(cam,lines,gl.LINES,true);drawStrips(cam,dots,gl.POINTS,true,ch*.11)}};
 // ---------- Audio
 let audio=null,muted=false;
@@ -46,8 +49,8 @@ function drawMeter(info){
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);if(!info||!info.at)return;
  const{at,u,set,window:win,result,contest}=info,R=62,x=clamp(at[0]+34,10,innerWidth-R-20),y=clamp(at[1],R+10,innerHeight-R-10);
  const a0=PI*.36,a1=-PI*.36,ang=f=>mix(a0,a1,clamp(f/.76,0,1)),arc=(f0,f1,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.arc(x,y,R,ang(f0),ang(f1),true);ctx.stroke()};
- ctx.lineCap='round';arc(0,.76,'#1b1430',16);arc(0,.76,'#ffffff30',10);arc(set-win,set+win,'#3ddc6e',10);
- ctx.lineCap='butt';const green=result=='green';if(green){ctx.shadowColor='#2bff88';ctx.shadowBlur=24}
- arc(0,u,green?'#20f07a':result?'#ff5d4a':'#fff4e0',green?12:6);ctx.shadowBlur=0;
+ ctx.lineCap='round';arc(0,.76,'#1b1430',16);arc(0,.76,'#ffffff30',10);arc(set-win,set+win,'#ffc23d',10);
+ ctx.lineCap='butt';const green=result=='green';if(green){ctx.shadowColor='#ffd966';ctx.shadowBlur=24}
+ arc(0,u,green?'#fff1b8':result?'#ff5d4a':'#fff4e0',green?12:6);ctx.shadowBlur=0;
  ctx.font='800 16px "Big Shoulders Display",Impact,sans-serif';ctx.fillStyle='#fff4e0';ctx.textAlign='left';ctx.shadowColor='#1b1430';ctx.shadowBlur=5;
  if(contest>.02)ctx.fillText(`${Math.round(contest*100)}% contested`,clamp(x+4,4,innerWidth-110),y+R+16);ctx.shadowBlur=0}

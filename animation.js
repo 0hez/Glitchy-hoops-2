@@ -78,7 +78,7 @@ function createHandler(){
    // queued move starts while the ball is in the hand, so there is never a teleport
    // a new move cancels the current one as soon as the ball touches either hand
    if(this.queue.length&&E.g.who!==0&&(this.name=='cycle'||this.t>.02)){const held=moveBallLocal(E.g,E.u),next=this.queue.shift();if(E.g.who===-1)this.hand*=-1;this.begin(next,held,k);E=evalMove(this.move,0,this.hand,k);this.t=0}
-   const m=this.move;this.t+=dt*(this.name=='cycle'?1:sqrt(style.rate));E=evalMove(m,this.t,this.hand,k);
+   const m=this.move;this.t+=dt*(this.name!='cycle'?sqrt(style.rate)*1.45:this.queue.length?2.4:1);E=evalMove(m,this.t,this.hand,k);
    const out={E,events:[],push:null};
    if(E.i!=this.lastSeg){const g=E.g;
     if(!g.who&&g.to[1]<=BR+1e-6){this.release=toWorld(A,g.from);const l=toWorld(A,g.to);this.floor=[l[0]+A.vx*(g.b-g.a),BR,l[2]+A.vz*(g.b-g.a)]}

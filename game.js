@@ -33,18 +33,18 @@ function greenWindow(){const dist=hypot(me.x,me.z-hoop[2]),rating=dist>6.6?attr(
  if(dist<=6.6&&badge(p,'midrange')>=0)w+=.0022*(badge(p,'midrange')+1);
  return max(.01,w)}
 function ballLocal(){const d=sub(game.ball.p,[me.x,0,me.z]);return[dot(d,actorRight(me.yaw)),game.ball.p[1],dot(d,actorFwd(me.yaw))]}
-const DRIVE_RANGE=3.8;
+const DRIVE_RANGE=5.3;
 function approachSpeed(){const to=norm([-me.x,0,hoop[2]-me.z]);return me.vx*to[0]+me.vz*to[2]}
 function startDrive(kind){
  const away=norm([me.x-hoop[0],0,max(.35,me.z-hoop[2])]),dist=hypot(me.x-hoop[0],me.z-hoop[2]),at=d=>[hoop[0]+away[0]*d,hoop[2]+away[2]*d];
  const dunk=kind=='dunk',end=at(dunk?RR+.2:.8),takeoff=at(clamp(dist*.62,dunk?1.05:1.15,dunk?1.5:1.35));
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.shot=null;game.phase=kind;
- game.drive={kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
+ game.drive={kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1,run:max(0,dist-hypot(takeoff[0]-hoop[0],takeoff[1]-hoop[2]))/5.5,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
 function tryDunk(){const d=hypot(me.x-hoop[0],me.z-hoop[2]);
  if(attr('dunk')<70)flash('Needs 70 Driving Dunk');else if(d>DRIVE_RANGE)flash('Drive closer to dunk');else if(me.stamina<.15)flash('Too tired to dunk');else startDrive('dunk')}
 function startAttack(){
  const dist=hypot(me.x,me.z-hoop[2]);
- if(dist<DRIVE_RANGE&&dist>.6&&approachSpeed()>1.2){startDrive('layup');return}
+ if(dist<DRIVE_RANGE&&dist>.6&&approachSpeed()>1){startDrive('layup');return}
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;
  game.contest=contestAmount();const st=shotStyle(me.profile.animations);
  game.phase='shot';game.shot={u:0,st,from:ballLocal(),released:false,window:greenWindow(),result:null};me.stamina=max(0,me.stamina-.07)}
@@ -59,12 +59,12 @@ function release(){
  if(green){b.v=solveShot(b.p,hoop,T,b.w);b.locked=true;s.result='green';me.profile.stats.greens++;onGreen();return}
  const err=abs(e)-s.window,k=1+Math.sign(e)*clamp(.022+err*.7,0,.14)+(random()-.5)*(contest*.04+hypot(me.vx,me.vz)*.008+.008);
  const v=solveShot(b.p,hoop,T,b.w),side=(random()-.5)*(err*.35+.012);
- b.v=[v[0]*k-v[2]*side,v[1],v[2]*k+v[0]*side];s.result='miss';flash(e<0?'Early':'Late','#fff4e0')}
+ b.v=[v[0]*k-v[2]*side,v[1],v[2]*k+v[0]*side];s.result='miss';game.messageT=0;$('msg').textContent=''}
 function onGreen(){
- flash('GREEN','#2bff88');sfx.green();game.hitstop=.12;game.pulse=1;
+ sfx.green();game.hitstop=.12;game.pulse=1;
  const an=me.profile.animations,at=[me.x,0,me.z];
  fx.burst(an.greenFx,at,an.greenFx=='flame'?()=>game.ball.p:null);
- for(let i=0;i<40;i++){const a=random()*7,s=1+random()*2.5;fx.spark(game.ball.p,[cos(a)*s,random()*3,sin(a)*s],[.2,1,.45],.5)}
+ for(let i=0;i<40;i++){const a=random()*7,s=1+random()*2.5;fx.spark(game.ball.p,[cos(a)*s,random()*3,sin(a)*s],[1,.8,.25],.5)}
  game.celebrate={kind:an.celebration=='auto'?['fist','goggles','turn'][random()*3|0]:an.celebration,t:0,wait:true}}
 function layupRelease(){
  const d=game.drive,b=game.ball,contest=contestAmount();d.done=true;game.phase='flight';
@@ -94,9 +94,9 @@ function endPossession(){
 function movePlayer(dt,locked){
  const back=norm([me.x,0,me.z-hoop[2]]),side=[back[2],0,-back[0]];
  const top=(2.7+attr('speed')/99*1.7)*(.7+.3*me.stamina),move=game.handler.name;
- const slow=locked?0:move=='hesi'&&game.handler.t<.4?.2:1;
+ const slow=locked?0:move=='hesi'&&game.handler.t<.3?.55:1;
  const gx=(side[0]*input.x+back[0]*input.y)*top*slow,gz=(side[2]*input.x+back[2]*input.y)*top*slow;
- const a=locked?2.5:move!='cycle'?3.2:9;me.vx+=clamp((gx-me.vx)*a,-18,18)*dt;me.vz+=clamp((gz-me.vz)*a,-18,18)*dt;
+ const a=locked?2.5:move!='cycle'?7:9;me.vx+=clamp((gx-me.vx)*a,-18,18)*dt;me.vz+=clamp((gz-me.vz)*a,-18,18)*dt;
  me.x=clamp(me.x+me.vx*dt,-7,7);me.z=clamp(me.z+me.vz*dt,-5,5.2);
  const sp=hypot(me.vx,me.vz),drain=1-(badge(me.profile,'tireless')+1)*.1;
  me.stamina=clamp(me.stamina+dt*(sp>3?-.075*drain*(1.4-attr('stamina')/150):.11),0,1);
@@ -116,13 +116,13 @@ function updatePlayer(dt){
  const D=me.character.dims,k=D.k,an=me.profile.animations;let pose,key,jump=0,yawAdd=0,events=[],air=null,legs=null;
  const driving=()=>game.drive&&game.drive.u<1;
  if(input.queue){if(game.phase=='dribble'){const m=input.queue;game.sizeQueue=[];
-   if(game.loop===m)game.loop=null;else{game.loop=m;startMove(m)}}input.queue=null}
+   if(game.loop===m){game.loop=null;game.handler.queue=[]}else{game.loop=m;if(game.handler.queue.length<4){game.handler.queue.push(m);me.stamina=max(0,me.stamina-.035)}}}input.queue=null}
  if(input.sizeUp){if(game.phase=='dribble'&&!game.sizeQueue.length){game.loop=null;game.sizeQueue=[...DATA.anims.sizeUp[an.sizeUp].moves];game.handler.queue=[game.sizeQueue.shift()]}input.sizeUp=false}
  if(input.dunk){if(game.phase=='dribble'&&!game.over)tryDunk();input.dunk=false}
  if(input.shoot&&game.phase=='dribble'&&!game.over)startAttack();
  const busy=game.phase=='shot'||driving()||(game.shot&&game.shot.u<1);
  if(!driving()&&!(game.shot&&game.shot.u>.36&&game.shot.u<.88))movePlayer(dt,busy);
- if(driving()){const d=game.drive,dunk=d.kind=='dunk';d.u=min(1,d.u+dt/(dunk?DUNK_T:LAYUP_T));
+ if(driving()){const d=game.drive,dunk=d.kind=='dunk';const T=dunk?DUNK_T:LAYUP_T,o=dunk?.34:.42;d.u=min(1,d.u+dt*(d.u<o?o/max(o*T,d.run):1/T));
   const off=dunk?.34:.42,top=dunk?.62:1,w=clamp((d.u-off)/(top-off),0,1),q=d.u<off?mix3([d.start[0],0,d.start[1]],[d.takeoff[0],0,d.takeoff[1]],d.u/off):mix3([d.takeoff[0],0,d.takeoff[1]],[d.end[0],0,d.end[1]],1-(1-w)**1.6);
   me.vx=(q[0]-me.x)/dt*.25;me.vz=(q[2]-me.z)/dt*.25;me.x=q[0];me.z=q[2];me.yaw=Math.atan2(hoop[0]-me.x,hoop[2]-me.z);me.vyaw=0;
   const f=dunk?dunkFrame(an.dunk,D,d.u,d.from,d.blocked):layupFrame(D,d.u,d.from,d.side);pose=f.pose;jump=f.jump;key=d.kind;legs=f.legs;
