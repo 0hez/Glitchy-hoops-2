@@ -10,7 +10,7 @@ function cameraGoal(){
   const eye=add(a,mul(sub(V[0],V[1]),cam.zoom)),look=add(a,V[1]),open=ui.screen!='home';
   return{eye:add(eye,V[1]),look,shift:open?(landscape?[-.44,0]:[0,.46]):[0,.12],stiff:6}}
  const back=norm([me.x,0,me.z-hoop[2]]),dunk=game.drive&&game.drive.u<1&&game.drive.kind=='dunk';
- return{eye:[me.x+back[0]*4.4,2.7,me.z+back[2]*4.4],look:[me.x*.35,2.05,(me.z-11.8)/3],shift:[0,landscape?0:.24],stiff:6}}
+ return{eye:[me.x+back[0]*4.4,2.7,me.z+back[2]*4.4],look:[me.x*.35,2.05+(game.drive&&game.drive.jump||0)*.45,(me.z-11.8)/3],shift:[0,landscape?0:.24],stiff:6}}
 function render(dt){
  const dpr=min(devicePixelRatio,1.5),w=innerWidth*dpr|0,h=innerHeight*dpr|0;if(w!=cw||h!=ch)resizeTargets(w,h);
  const g=cameraGoal(),goal=[...g.eye,...g.look];if(cam.mode!=game.mode&&game.mode!='menu'){cam.s.v=[...goal];cam.s.d.fill(0)}cam.mode=game.mode;
@@ -35,7 +35,7 @@ function frame(t){
  const dt=clamp((t-last)/1000,0,.05);last=t;
  // green-release hitstop slows the simulation, not the UI
  game.hitstop=max(0,game.hitstop-dt);game.pulse=max(0,game.pulse-dt*2.6);
- const d=game.drive,slowmo=d&&d.kind=='dunk'&&d.u>.46&&d.u<SLAM?.55:1;
+ const d=game.drive,slowmo=d&&d.kind=='dunk'&&d.u>.55&&d.u<SLAM?.8:1;
  acc+=dt*(game.hitstop>0?.08:slowmo);while(acc>=1/120){update(1/120);acc-=1/120}
  if(game.messageT>0&&(game.messageT-=dt)<=0)$('msg').textContent='';
  if(game.mode!='menu'){$('score').textContent=game.score;

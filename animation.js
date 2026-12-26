@@ -145,10 +145,11 @@ const DUNKS={
  one:{path:[[.42,[.28,1.45,.38]],[.49,[.3,2.12,.1]],[.55,[.28,2.14,-.1]]],arch:-.2,twist:-.12},
  two:{two:true,path:[[.42,[0,1.55,.4]],[.49,[0,2.22,.08]],[.55,[0,2.08,-.24]]],arch:-.24,twist:0},
  tomahawk:{two:true,path:[[.42,[0,1.5,.42]],[.49,[0,2.08,.28]],[.55,[0,2.3,.06]]],arch:-.14,twist:0}};
-const TWO_FOOT=[1,-1].map(s=>[[0,[s*.18,0,s*.15]],[.1,[s*.19,s<0?.18:0,.05]],[.24,[s*.22,0,.18]],[.34,[s*.22,0,.16]],[.43,[s*.2,.03,-.06]],[.52,[s*.22,.36,-.34]],[.61,[s*.21,.24,-.18]],[.74,[s*.2,.08,.1]],[.9,[s*.23,0,.04]],[1,[s*.23,0,.04]]]);
+const TWO_FOOT=[1,-1].map(s=>[[0,[s*.18,0,s*.15]],[.1,[s*.19,s<0?.18:0,.05]],[.24,[s*.22,0,.2]],[.34,[s*.2,0,.14]],[.42,[s*.18,.02,-.16]],[.5,[s*.2,.42,-.4]],[.57,[s*.2,.36,-.22]],[.63,[s*.19,.16,.16]],[.76,[s*.18,.07,.04]],[.9,[s*.24,0,.06]],[1,[s*.23,0,.04]]]);
 function dunkFrame(kind,D,u,from,blocked,boost){const k=D.k,st=DUNKS[kind]||DUNKS.one,two=!!st.two;
  const J=clamp(3.27-(D.top-.055)-D.upper-D.fore,.75,1.35),sq=x=>x*x;
- const jump=J*(u<.34?0:u<.6?1-sq((.6-u)/.26):u<.66?1:max(0,1-sq((u-.66)/.26)))+(boost||0)*sin(PI*clamp((u-.34)/(SLAM-.34),0,1));
+ const s=clamp((u-.34)/(SLAM-.34),0,1),H=boost==null?.4:boost;
+ const jump=u<SLAM?J*s+4*H*s*(1-s):u<.74?J-.07*sin(PI*(u-SLAM)/(.74-SLAM)):u<.9?J*(1-sq((u-.74)/.16)):0;
  const hip=keyed([[0,.08],[.17,.17],[.31,.42],[.37,.02],[.44,0],[.88,0],[.93,.48],[.97,.32],[1,.14]],u)*k,lift=jump-hip;
  const sw=u>SLAM?sin((u-SLAM)*27)*max(0,1-(u-SLAM)/.3):0;
  const ball=keyedV([[0,from],[.17,[two?0:.22,1.02*k-hip,.34]],[.33,[two?0:.26,1.1*k-hip,.28]],
@@ -157,11 +158,11 @@ function dunkFrame(kind,D,u,from,blocked,boost){const k=D.k,st=DUNKS[kind]||DUNK
  const up=norm(mix3([0,.6,.8],[0,1,.15],smooth((u-.4)/.08))),main=grip(ball,n(1),1,up);main.pole=[.4,-.3,1];
  let other;if(two){other=grip(ball,n(-1),-1,up);other.pole=[-.4,-.3,1]}
  else if(u<.33){other=grip(ball,[-.8,.2,.1],-1,[0,0,1]);other.pole=[-1,-.5,-.3]}
- else other={w:keyedV([[.33,[-.2,1.1*k,.3]],[.47,[-.55,1.95*k+lift,.35]],[.57,[-.8,1.6*k+lift,-.15]],[.75,[-.55,1.5*k+lift,.1]],[1,[-.34,.95*k,.05]]],u),f:norm([-.8,.2,.4]),n:[0,-1,0],pole:[-1,-.3,-.3]};
+ else other={w:keyedV([[.33,[-.2,1.1*k,.3]],[.47,[-.44,1.6*k+lift,.34]],[.57,[-.52,1.35*k+lift,.12]],[.75,[-.45,1.15*k+lift,.1]],[1,[-.34,.95*k,.05]]],u),f:norm([-.8,.2,.4]),n:[0,-1,0],pole:[-1,-.3,-.3]};
  const sag=rimState.pitch*.4,hang=s=>({w:[s*(two?.15:.1),hoop[1]-.03-sag,.17],f:norm(mix3([0,1,.25],[0,-.55,1],smooth((u-SLAM)/.08))),n:[0,-1,0],pole:[s,-.1,.2]});
  const w=blocked?0:smooth((u-SLAM)/.05),down=smooth((u-.79)/.13);
  const h0=mixHand(mixHand(main,hang(1),w),restHand(1,k,hip),down),h1=mixHand(two?mixHand(other,hang(-1),w):other,restHand(-1,k,hip),two?down:smooth((u-.82)/.18));
- const lean=keyed([[0,.22],[.17,.34],[.33,.4],[.43,0],[.52,st.arch],[.63,.34],[.72,.02],[.86,.06],[.94,.44],[1,.18]],u);
+ const lean=keyed([[0,.2],[.17,.3],[.34,.2],[.42,-.02],[.52,st.arch],[.58,-.02],[.63,.26],[.74,.05],[.9,.1],[.93,.42],[1,.18]],u);
   const legs=legsAt(TWO_FOOT,u).map(q=>[q[0],q[1],q[2]+sw*.28]);
  const twist=keyed([[0,0],[.45,st.twist],[.55,st.twist*.8],[.63,-st.twist*.35],[.8,0]],u);
  return{pose:{b:[hip,0,0,lean-sw*.2,0,twist,-twist*.6,keyed([[0,0],[.34,-.05],[.5,-.3],[.6,-.2],[.68,.2],[1,0]],u)],h:[h0,h1]},ball,jump,legs}}
