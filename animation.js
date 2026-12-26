@@ -142,8 +142,9 @@ const DUNK_R=[[0,[.17,0,0]],[.09,[.17,.2,.22]],[.17,[.17,0,.38]],[.27,[.17,0,-.2
 const DUNK_L=[[0,[-.17,0,0]],[.09,[-.17,0,-.3]],[.18,[-.17,.18,-.34]],[.27,[-.17,.18,.14]],[.34,[-.17,0,.3]],[.45,[-.17,.1,-.3]],[.57,[-.18,.3,-.4]],[.64,[-.18,.24,-.34]],[.73,[-.18,.12,.3]],[.82,[-.2,.08,.1]],[.94,[-.24,0,-.06]]];
 function dunkFrame(kind,D,u,from,blocked){const k=D.k,two=kind=='two'||kind=='cradle';
  const J=clamp(3.27-(D.top-.055)-D.upper-D.fore,.75,1.35);
- const jump=keyed([[0,0],[.34,0],[.43,J*.6],[.53,J*.95],[.59,J],[.66,J*.96],[.79,J*.9],[.86,J*.45],[.93,0],[1,0]],u);
- const hip=keyed([[0,.08],[.17,.14],[.31,.3],[.4,0],[.86,0],[.94,.34],[1,.12]],u)*k,lift=jump-hip;
+ const sq=x=>x*x,jump=J*(u<.34?0:u<.6?1-sq((.6-u)/.26):u<.66?1:max(0,1-sq((u-.66)/.26)));
+ const hip=keyed([[0,.08],[.17,.15],[.31,.37],[.37,.03],[.44,0],[.88,0],[.93,.44],[.97,.3],[1,.14]],u)*k,lift=jump-hip;
+ const sw=u>SLAM?sin((u-SLAM)*27)*max(0,1-(u-SLAM)/.3):0; // pendulum swing on the rim
  const slam=[two?0:.05,hoop[1]+.16,.45];
  const mid=kind=='cradle'?[0,1.35*k+lift,.42]:kind=='windmill'?[.3,2.2*k+lift,-.32]:kind=='tomahawk'?[.2,2.1*k+lift,-.34]:two?[0,2.28*k+lift,-.16]:[.46,1.8*k+lift,.0];
  const ball=keyedV([[0,from],[.17,[two?0:.22,1.02*k-hip,.34]],[.33,[two?0:.26,1.12*k-hip,.28]],...(kind=='windmill'?[[.39,[.42,1.2*k+lift,.32]],[.44,[.52,1.35*k+lift,-.3]],[.5,mid]]:[[.47,mid]]),[.56,[two?0:.16,D.reach+lift+.04,.14]],[SLAM,slam]],u);
@@ -153,13 +154,14 @@ function dunkFrame(kind,D,u,from,blocked){const k=D.k,two=kind=='two'||kind=='cr
  else if(u<.33){other=grip(ball,[-.8,.2,.1],-1,[0,0,1]);other.pole=[-1,-.5,-.3]}
  else{other={w:keyedV([[.33,[-.2,1.1*k,.3]],[.47,[-.3,1.85*k+lift,.4]],[.57,[-.62,1.55*k+lift,.05]],[.75,[-.55,1.5*k+lift,.1]],[1,[-.34,.95*k,.05]]],u),f:norm([-.6,.2,.6]),n:[0,-1,0],pole:[-1,-.3,-.3]}}
  // hang on the front of the rim, which keeps flexing under the hand
- const sag=rimState.pitch*.4,hang=s=>({w:[s*(two?.15:.1),hoop[1]-.03-sag,.17],f:norm([0,.35,1]),n:[0,-1,0],pole:[s,-.1,.2]});
+ const sag=rimState.pitch*.4,hang=s=>({w:[s*(two?.15:.1),hoop[1]-.03-sag,.17],f:norm(mix3([0,1,.25],[0,-.55,1],smooth((u-SLAM)/.08))),n:[0,-1,0],pole:[s,-.1,.2]});
  const w=blocked?0:smooth((u-SLAM)/.05),down=smooth((u-.79)/.13);
  const h0=mixHand(mixHand(main,hang(1),w),restHand(1,k,hip),down),h1=mixHand(two?mixHand(other,hang(-1),w):other,restHand(-1,k,hip),two?down:smooth((u-.82)/.18));
  const lean=keyed([[0,.22],[.17,.3],[.33,.34],[.45,.02],[.55,-.2],[.63,.24],[.72,.02],[.86,.06],[.94,.4],[1,.18]],u);
  let legs=legsAt([DUNK_R,DUNK_L],u);if(two){const t=smooth((u-.34)/.12)*(1-smooth((u-.66)/.08));legs=[mix3(legs[0],[.2,.34,-.3],t),mix3(legs[1],[-.2,.34,-.3],t)]}
+ legs=legs.map(l=>[l[0],l[1],l[2]+sw*.22]);
  const twist=two?0:keyed([[0,0],[.45,-.3],[.58,-.22],[.64,.14],[.8,0]],u);
- return{pose:{b:[hip,0,0,lean,0,twist,-twist*.6,keyed([[0,0],[.34,-.05],[.5,-.3],[.6,-.2],[.68,.15],[1,0]],u)],h:[h0,h1]},ball,jump,legs}}
+ return{pose:{b:[hip,0,0,lean-sw*.2,0,twist,-twist*.6,keyed([[0,0],[.34,-.05],[.5,-.3],[.6,-.2],[.68,.15],[1,0]],u)],h:[h0,h1]},ball,jump,legs}}
 // Layup: gather to the hip, step right-left, jump off the left foot with the right knee up, finger roll
 const LAY_R=[[0,[.17,0,0]],[.1,[.17,.18,.25]],[.2,[.17,0,.38]],[.32,[.17,0,-.16]],[.43,[.17,.2,-.2]],[.56,[.16,.6,.32]],[.71,[.17,.54,.28]],[.85,[.2,.16,.1]],[.93,[.24,0,.02]]];
 const LAY_L=[[0,[-.17,0,0]],[.1,[-.17,0,-.28]],[.24,[-.17,.22,-.06]],[.36,[-.17,0,.32]],[.45,[-.17,0,.02]],[.56,[-.17,.04,-.16]],[.8,[-.18,.14,-.1]],[.93,[-.24,0,.04]]];

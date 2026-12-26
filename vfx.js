@@ -8,6 +8,14 @@ function drawStrips(cam,data,mode,additive,size=0){if(!data.length)return;
  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,additive?gl.ONE:gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
  fxProg.use({VP:cam.VP,size,dotted:mode==gl.POINTS?1:0});gl.bindVertexArray(fxVao);gl.bindBuffer(gl.ARRAY_BUFFER,fxBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
  gl.drawArrays(mode,0,data.length/7);gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null)}
+const moteProg=prog(`uniform mat4 VP;uniform float time,size;out float al;
+float h(float n){return fract(sin(n)*43758.5453);}
+void main(){float i=float(gl_VertexID);vec3 q=vec3(h(i)*16.-8.,fract(h(i+1.)+time*(.008+.012*h(i+2.)))*5.,h(i+3.)*13.-7.);q.x+=sin(time*.3+i)*.3;
+ gl_Position=VP*vec4(q,1);gl_PointSize=clamp(size/gl_Position.w,1.,5.);al=.3*sin(q.y*.628);}`,
+`in float al;out vec4 o;void main(){o=vec4(1.,.9,.7,al*smoothstep(.5,.1,length(gl_PointCoord-.5)));}`),moteVao=gl.createVertexArray();
+function drawMotes(cam){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);gl.depthMask(false);
+ moteProg.use({VP:cam.VP,time:performance.now()/1000,size:ch*.03});gl.bindVertexArray(moteVao);gl.drawArrays(gl.POINTS,0,500);
+ gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null)}
 const fx={list:[],
  clear(){this.list=[]},
  burst(kind,at,follow){this.list.push({kind,at:[...at],follow,t:0,life:kind=='flame'?1.3:.8,seed:random()*9})},
@@ -24,6 +32,7 @@ const fx={list:[],
    if(e.kind=='ring')for(let i=0;i<24;i++){const t=i/24*2*PI+u;V(lines,P(t,.45,0),gold,a);V(lines,P(t,.45+u*.3,.4+out*2*(i%2?1:.6)),white,0)}
    if(e.kind=='flame')for(let k=0;k<3;k++)for(let j=0;j<30;j++){const q=n=>P(k*2.1+n*.25+u*9,.6-n*.008,n*.075*min(1,u*2.5)),col=k%2?white:gold;V(lines,q(j),col,a);V(lines,q(j+1),col,a)}
    if(e.kind=='bolt')for(let k=0;k<7;k++){let p=P(k*.9+e.seed,.55,0);for(let j=0;j<8;j++){const n=[p[0]+(random()-.5)*.28,p[1]+.3,p[2]+(random()-.5)*.28];V(lines,p,blue,a);V(lines,n,white,a);p=n}}}
+  drawMotes(cam);
   drawStrips(cam,tris,gl.TRIANGLES,true);drawStrips(cam,lines,gl.LINES,true);drawStrips(cam,dots,gl.POINTS,true,ch*.11)}};
 // ---------- Audio
 let audio=null,muted=false;

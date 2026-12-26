@@ -65,6 +65,7 @@ o=vec4(haze(shade(a,N,p,rough,spec),p),0);}`);
 const obj=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 nn;uniform mat4 VP;uniform vec3 P,S;uniform mat3 M;out vec3 p,n,l;
 void main(){l=a;p=P+M*(a*S);n=M*(nn/S);gl_Position=VP*vec4(p,1);}`,
 lit+`in vec3 p,n,l;out vec4 o;uniform float id,style,floorType;uniform vec3 P,S,ball,col,pl,pl2,floorA,floorB,paint;
+float ggx(vec3 n,vec3 V,float r){float a=r*r,a2=a*a,nh=max(dot(n,normalize(V+SUN)),0.),d=nh*nh*(a2-1.)+1.;return min(a2/(3.14159*d*d),12.)*max(dot(n,SUN),0.);}
 float ln(float d){return 1.-smoothstep(.03,.05,abs(d));}
 float sh(vec3 q,vec3 c,float r){vec3 d=c-q;float t=max(dot(d,SUN),0.);return t>0.?1.-smoothstep(.5,1.5,length(d-SUN*t)/(r+t*.04)):0.;}
 vec3 facade(vec3 N){
@@ -108,7 +109,17 @@ if(id<.5){vec2 h=p.xz-vec2(0,-6);vec3 a;
  a=mix(a,vec3(.82),w);a*=.92+.16*no(p.xz*3.);float bp=floorType<.5?.04:.16;N=normalize(N+vec3(no(p.xz*35.)-.5,0.,no(p.xz*35.+11.)-.5)*bp);
  float sd=sh(p,ball,.13);for(int i=0;i<5;i++){float y=.25+float(i)*.36;sd=max(sd,max(sh(p,vec3(pl.x,y,pl.z),.24),sh(p,vec3(pl2.x,y,pl2.z),.24)));}
  float bt=(-6.45-p.z)/(abs(SUN.z)<.01?.01:SUN.z);if(bt>0.){vec3 q=p+SUN*bt;vec2 e=abs(q.xy-vec2(0,3.45))-vec2(.9,.55);sd=max(sd,1.-smoothstep(-.08,.12,max(e.x,e.y)));}
- c=shade(a,N,p,(floorType<.5?.18:.55)+.2*no(p.xz*1.3),.045)*(1.-.45*sd)*(.65+.35*smoothstep(.05,.7,length(p.xz-vec2(0,-6.9))))*(1.-.55*smoothstep(.5,.1,length(p.xz-ball.xz))/(1.+ball.y*.4))*(1.-.5*smoothstep(.8,.2,length(p.xz-pl.xz)))*(1.-.5*smoothstep(.8,.2,length(p.xz-pl2.xz)));}
+ c=shade(a,N,p,(floorType<.5?.18:.55)+.2*no(p.xz*1.3),.045)*(1.-.45*sd)*(.65+.35*smoothstep(.05,.7,length(p.xz-vec2(0,-6.9))))*(1.-.55*smoothstep(.5,.1,length(p.xz-ball.xz))/(1.+ball.y*.4))*(1.-.5*smoothstep(.8,.2,length(p.xz-pl.xz)))*(1.-.5*smoothstep(.8,.2,length(p.xz-pl2.xz)));
+ vec3 V=normalize(eye-p),R=reflect(-V,vec3(0,1,0));float F=.04+.96*pow(1.-max(V.y,0.),5.),rf=floorType<.5?.32:.62;
+ c+=SUNCOL*ggx(N,V,rf)*.04*(1.-sd);
+ vec3 rc=textureLod(env,R,floorType<.5?1.:3.).rgb;
+ float bt2=(-6.45-p.z)/min(R.z,-.001);vec3 q=p+R*bt2;if(R.z<0.&&abs(q.x)<.9&&abs(q.y-3.45)<.55)rc=vec3(.6,.68,.75);
+ for(int i=0;i<2;i++){vec3 o2=i==0?pl:pl2;float t=dot(o2.xz-p.xz,R.xz)/max(dot(R.xz,R.xz),.001);q=p+R*t;if(t>0.&&q.y<1.9)rc=mix(rc,vec3(.05),1.-smoothstep(.2,.34,length(q.xz-o2.xz)));}
+ float bs=dot(ball-p,R);if(bs>0.)rc=mix(rc,vec3(.7,.25,.05),1.-smoothstep(.1,.16,length(ball-p-R*bs)));
+ float coat=floorType<.5?1.:.3;c=mix(c,rc,clamp(F*coat+.05*coat,0.,.6))+SUNCOL*ggx(vec3(0,1,0),V,.12)*F*coat*(1.-sd);
+ vec2 bd=p.xz-ball.xz,d1=p.xz-pl.xz,d2=p.xz-pl2.xz;
+ c*=(1.-.6*exp(-dot(bd,bd)*55.)*max(0.,1.-ball.y*1.6))*(1.-.35*exp(-dot(d1,d1)*14.))*(1.-.35*exp(-dot(d2,d2)*14.));
+ c+=(paint*.8+vec3(.1,.45,.7))*ln(abs(p.x)-7.3)*(NIGHT>.5?1.3:.7);}
 else if(id<1.5)c=shade(vec3(.9,.2,.04),N,p,.35,.1);
 else if(id<2.5){N=normalize(N+(vec3(hs(floor(l.xy*48.)),hs(floor(l.yz*48.)),hs(floor(l.zx*48.)))-.5)*.22);float seam=min(min(abs(l.x),abs(l.y)),abs(abs(l.x)-.62-.2*l.y*l.y));
  c=shade(mix(vec3(.04),vec3(.85,.3,.04)*(.85+.3*no(l.xy*60.+l.z*40.)),smoothstep(.025,.06,seam)),N,p,.6,.04);}
@@ -121,7 +132,7 @@ else if(id<7.5)c=haze(col*(.85+.3*step(.5,fract(p.y*9.))),p);
 else c=haze(shade(col*(.6+.7*no(p.xy*7.+p.z*5.)),N,p,.95,.01),p);
 o=vec4(c,0);}`);
 // Crepuscular rays, depth of field for the menu camera, then exposure and contrast
-const post=prog(quad,`in vec2 v;out vec4 o;uniform sampler2D t,dt;uniform vec2 sp,px;uniform float k,focus,blur,nr,fr,expo;
+const post=prog(quad,`in vec2 v;out vec4 o;uniform sampler2D t,dt;uniform vec2 sp,px,mv;uniform float k,focus,blur,nr,fr,expo;
 float depthAt(vec2 u){float z=texture(dt,u).r*2.-1.;return 2.*nr*fr/(fr+nr-z*(fr-nr));}
 float coc(float d){return clamp((abs(d-focus)-.7)/(d+1.),0.,1.)*blur;}
 void main(){vec2 u=v*.5+.5,d=(sp-u)/32.;vec3 r=vec3(0);float w=1.;vec2 q=u+d*hs(u*913.);
@@ -132,7 +143,8 @@ if(blur>0.){float cd=depthAt(u),c=coc(cd),tot=1.;
   float sd=depthAt(q2),sc=coc(sd);if(sd>cd)sc=min(sc,c);float wt=smoothstep(rad-1.,rad+1.,sc);
   vec3 s=texture(t,q2).rgb;base+=mix(base/tot,s,wt)*1.;tot+=1.;}
  base/=tot;}
-vec3 col=(base+r*SUNCOL*.028*k)*expo;float d0=depthAt(u),ao=0.;vec3 bl=vec3(0);
+vec3 col=(base+r*SUNCOL*.028*k)*expo;if(blur<=0.&&length(mv)>.0015){for(int i=1;i<7;i++)base+=texture(t,u+mv*(float(i)/6.-.5)).rgb;base/=7.;col=(base+r*SUNCOL*.028*k)*expo;}
+float d0=depthAt(u),ao=0.;vec3 bl=vec3(0);
 for(int i=0;i<16;i++){float a=float(i)*2.39996;vec2 o2=vec2(cos(a),sin(a))*px;
  float df=d0-depthAt(u+o2*(4.+float(i)));ao+=step(.04,df)*(1.-smoothstep(.2,.9,df));
  bl+=max(texture(t,u+o2*(3.+float(i)*2.2)).rgb-.72,0.);}
@@ -233,9 +245,11 @@ function drawWorld(cam,shadow){
  drawObj(cube,[0,1.6,-6.9],[.18,3.2,.18],5);drawObj(cube,[0,3.2,-6.68],[.14,.14,.45],5);
  drawObj(cube,[0,3.45,-6.45],[1.8,1.1,.1],3);
  for(const q of props){obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,q.M||identity3,q.col)}}
+let lastRef=null;
 function present(cam,dof){
+ const ref=cam.project([0,1.5,-4]),mv=!dof&&ref&&lastRef?[clamp((ref[0]-lastRef[0])/innerWidth,-.025,.025),clamp((lastRef[1]-ref[1])/innerHeight,-.025,.025)]:[0,0];lastRef=ref;
  const F=cam.F,sv=dot(sun,F),sp=[.5+.5*(dot(sun,cam.R)/sv/cam.tn/cam.as+cam.shift[0]),.5+.5*(dot(sun,cam.U)/sv/cam.tn+cam.shift[1])];
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindVertexArray(null);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,scene);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,depthTex);
- post.use({sp,k:sm(0,.5,sv)*theme.rays,expo:theme.exposure,px:[1/cw,1/ch],focus:dof?.focus||1,blur:dof?dof.blur*ch/900:0,nr:cam.nr,fr:cam.fr});
+ post.use({mv,sp,k:sm(0,.5,sv)*theme.rays,expo:theme.exposure,px:[1/cw,1/ch],focus:dof?.focus||1,blur:dof?dof.blur*ch/900:0,nr:cam.nr,fr:cam.fr});
  gl.uniform1i(post.loc('t'),2);gl.uniform1i(post.loc('dt'),3);gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE0)}
