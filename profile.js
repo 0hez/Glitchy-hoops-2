@@ -7,7 +7,7 @@ function defaultProfile(){
  return{version:1,name:'ROOKIE',number:7,body,face:{jaw:0,nose:0,brow:0,cheek:0},look:{skin:'#8a5433',hair:1,hairColor:'#17110e'},
   attributes:{close:75,mid:72,three:72,handle:75,speed:74,dunk:72,stamina:75},
   animations:{jumpBase:'set',release1:'classic',release2:'high',releaseBlend:.3,dribbleStyle:'basic',sizeUp:'rhythm',dunk:'one',celebration:'auto',greenFx:'ring'},
-  equipped,colors,fabrics,owned:[],vc:3000,grant:1,court:'golden',stats:{makes:0,greens:0,careerWins:0}}}
+  equipped,colors,fabrics,owned:[],vc:3000,grant:1,court:'city',stats:{makes:0,greens:0,careerWins:0}}}
 // Never trust a payload: copy only known keys with the right type and range.
 function sanitize(raw){
  const p=defaultProfile();if(!raw||typeof raw!='object')return p;

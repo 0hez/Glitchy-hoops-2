@@ -221,22 +221,42 @@ function buildScenery(kind){
  if(kind=='mountain'){for(let i=0;i<46;i++){const x=(R()-.5)*76,z=-12-R()*30;if(abs(x)<9&&z>-15)continue;pine(x,z,.8+R()*1.1)}for(const s of[-1,1])for(let z=-8;z<13;z+=4.5)pine(s*(12+R()*7),z+R()*2,.9+R()*.8);
   for(const x of[-17,17]){building(x,-20,4,3,2,0,[.42,.27,.15]);item(cone,[x,4.3,-20],[8.6,2.4,6.6],6,[.24,.12,.09])}}
  props=L}
+// ---------- City map, converted from city.glb into city.pak
+const cityProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec4 nn;layout(location=2)in vec2 uv;uniform mat4 VP;out vec3 p,n;out vec2 t;
+void main(){p=a/400.;n=nn.xyz;t=uv;gl_Position=VP*vec4(p,1);}`,
+lit+`in vec3 p,n;in vec2 t;out vec4 o;uniform sampler2D map;uniform vec4 tint;uniform float cut,glow;
+void main(){vec4 s=texture(map,t)*tint;if(cut>.5&&s.a<.5)discard;vec3 N=normalize(n);if(cut>.5&&!gl_FrontFacing)N=-N;
+ vec3 c=s.rgb*(.62+.2*N.y+.42*max(dot(N,SUN),0.)*SUNCOL)+s.rgb*glow;o=vec4(haze(c,p),0);}`);
+let city=[];
+async function loadCity(){
+ const buf=await(await fetch('city.pak')).arrayBuffer(),hl=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),base=4+hl;
+ const make=(source)=>{const x=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,x);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.activeTexture(gl.TEXTURE0);return x};
+ const images=await Promise.all(h.tex.map(([o,n])=>createImageBitmap(new Blob([new Uint8Array(buf,base+o,n)],{type:'image/webp'}),{premultiplyAlpha:'none'})));
+ const tex=images.map(make),white=make(new ImageData(new Uint8ClampedArray([255,255,255,255]),1,1));
+ city=h.meshes.map(m=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(buf,base+m.v,m.vn*16),gl.STATIC_DRAW);
+  [[3,gl.SHORT,false,0],[4,gl.BYTE,true,8],[2,gl.HALF_FLOAT,false,12]].forEach(([n,type,norm_,off],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,type,norm_,16,off)});
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(buf,base+m.i,m.in),gl.STATIC_DRAW);gl.bindVertexArray(null);
+  return{...m,vao,map:m.t<0?white:tex[m.t]}})}
+loadCity().catch(e=>console.error('City map failed to load',e));
+function drawCity(VP){if(!city.length)return;cityProg.use({VP,eye:cityEye});gl.uniform1i(cityProg.loc('map'),4);gl.activeTexture(gl.TEXTURE4);
+ for(const m of city){cityProg.use({cut:m.cut?1:0,glow:m.e*.6});gl.uniform4fv(cityProg.loc('tint'),m.c);gl.bindTexture(gl.TEXTURE_2D,m.map);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.in,gl.UNSIGNED_INT,0)}
+ gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0)}
+let cityEye=[0,0,0];
 function setCourt(id){
- theme=DATA.courts[id]||DATA.courts.golden;sun.splice(0,3,...norm(theme.sun));sunColor.splice(0,3,...theme.sunColor);night=theme.night;
+ theme=DATA.courts[id]||DATA.courts.city;sun.splice(0,3,...norm(theme.sun));sunColor.splice(0,3,...theme.sunColor);night=theme.night;
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_CUBE_MAP,env);gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,128,128);
  gl.bindTexture(gl.TEXTURE_CUBE_MAP,null);
  for(let f=0;f<6;f++){gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_CUBE_MAP_POSITIVE_X+f,env,0);bake.use({face:f});gl.drawArrays(gl.TRIANGLES,0,3)}
  gl.bindTexture(gl.TEXTURE_CUBE_MAP,env);gl.generateMipmap(gl.TEXTURE_CUBE_MAP);gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
- buildScenery(theme.scenery)}
+ props=[]}
 function drawWorld(cam,shadow){
  const{eye,F,R,U,VP,tn,as,shift}=cam;
  gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,cw,ch);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,null);
  gl.bindVertexArray(null);
  sky.use({F:add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),R:mul(R,tn*as),U:mul(U,tn)});gl.drawArrays(gl.TRIANGLES,0,3);
- const t=theme;ter.use({VP,eye,hill:t.hill,sea:t.sea,urban:t.urban,snowy:t.snowy,g1:t.g1,g2:t.g2,dirt:t.dirt});gl.uniform1i(ter.loc('hm'),1);
- let ic=[0,0],ih=0;for(let L=0;L<5;L++){const cell=.5*2**L,ctr=[floor(eye[0]/cell/2)*cell*2,floor(eye[2]/cell/2)*cell*2];ter.use({ctr,cell,ic,ih});gl.bindVertexArray(flat[0]);gl.drawElements(gl.TRIANGLES,flat[1],gl.UNSIGNED_SHORT,0);ic=ctr;ih=32*cell-cell*.01}
+ const t=theme;cityEye=eye;drawCity(VP);
  obj.use({VP,eye,ball:shadow.ball,pl:shadow.a,pl2:shadow.b,floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType});
  drawObj(cube,[0,-.1,0],[15,.2,16],0);
  drawObj(cube,[0,1.6,-6.9],[.18,3.2,.18],5);drawObj(cube,[0,3.2,-6.68],[.14,.14,.45],5);
