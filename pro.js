@@ -45,7 +45,7 @@ function knockLoose(){const d=norm([rival.x-me.x,0,rival.z-me.z]);Object.assign(
 const flat=a=>hypot(a.x-game.ball.p[0],a.z-game.ball.p[2]);
 function takeBall(thief){if(thief){swapRoles();newPlay()}loose=null;clock=24;plan=null;rival.act=me.act=null;rival.stun=me.stun=0;
  game.phase='dribble';game.sizeQueue=[];game.handler.reset(1);flash(cpu?'CPU ball':'Your ball','#ffd23f')}
-function stepLoose(dt){const b=game.ball;loose.t+=dt;stepBall(b,dt,[]);
+function stepLoose(dt){const b=game.ball;loose.t+=dt;const ev=[];stepBall(b,dt,ev);for(const e of ev)if(e.type=='floor')sfx.bounce(e.v);
  for(const[i,lo,hi]of[[0,-7,7],[2,-5,5.2]])if(b.p[i]<lo||b.p[i]>hi){b.p[i]=clamp(b.p[i],lo,hi);b.v[i]*=-.5}
  if(loose.t<.35||b.p[1]>1.6)return;const t=flat(rival),m=loose.t<.8?9:flat(me);
  if(min(t,m)<.7||loose.t>6)takeBall(t<m)}

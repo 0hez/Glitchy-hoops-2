@@ -43,7 +43,7 @@ const BOXES=[[[0,3.45,-6.45],[.9,.55,.05]],[[0,1.6,-6.9],[.09,1.6,.09]]];
 function hitBoxes(b,events){const p=b.p;for(let k=0;k<2;k++){const c=BOXES[k][0],h=BOXES[k][1];
   const qx=clamp(p[0],c[0]-h[0],c[0]+h[0]),qy=clamp(p[1],c[1]-h[1],c[1]+h[1]),qz=clamp(p[2],c[2]-h[2],c[2]+h[2]),dx=p[0]-qx,dy=p[1]-qy,dz=p[2]-qz,l=hypot(dx,dy,dz);
   if(l>=BR||l<1e-6)continue;const nx=dx/l,ny=dy/l,nz=dz/l;p[0]=qx+nx*BR;p[1]=qy+ny*BR;p[2]=qz+nz*BR;
-  const e=k?.6:TUNE.glassMax-(TUNE.glassMax-TUNE.glassMin)*clamp(abs(b.v[2])/9,0,1),v=bounce(b,nx,ny,nz,e,k?.35:.18);
+  b.grazed++;const e=k?.6:TUNE.glassMax-(TUNE.glassMax-TUNE.glassMin)*clamp(abs(b.v[2])/9,0,1),v=bounce(b,nx,ny,nz,e,k?.35:.18);
   if(v>.6){events.push({type:'board',v});HoopFX.onBackboardHit(clamp(v/8,0,1));if(!k)hitRim(v*.18);rimState.vboard+=v*.15}}}
 // Exact signed distance to the tilted torus (small-angle hinge frame).
 function hitTorus(b,events){const p=b.p,x=p[0]-hoop[0],z=p[2]-hoop[2],dz=p[2]-HINGE[2];

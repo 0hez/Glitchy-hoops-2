@@ -76,11 +76,11 @@ function layupRelease(){
  if(make){b.v=solveShot(b.p,[hoop[0]+(random()-.5)*.16,d.far?hoop[1]:hoop[1]-.15,hoop[2]+(random()-.5)*.16],d.far?clamp(.7+dist*.08,1,1.3):.58,b.w);b.locked=true}else{b.v=d.far?[v[0]+(random()-.5)*.35,v[1],v[2]*(random()<.5?.93:1.07)]:[v[0]+(random()-.5)*1.1,v[1]-.2,v[2]*(1.1+random()*.2)];flash('Rimmed out')}}
 function slam(){
  const d=game.drive,b=game.ball;d.done=true;game.phase='flight';const contest=contestAmount();
- Object.assign(b,{p:[hoop[0],hoop[1]+.09,hoop[2]],v:[0,-6.5,0],w:[3,0,0],age:0,stage:0,grazed:0,scored:false,locked:true});
+ Object.assign(b,{p:[hoop[0],hoop[1]+.09,hoop[2]],v:[0,-6.5,0],w:[3,0,0],age:0,stage:0,grazed:0,scored:false,locked:true});b.grazed=1;
  hitRim(5.5,(random()-.5)*1.2);if(d.poster){flash('POSTERIZED','#ffb347');if(random()<.5)game.celebrate={kind:'fist',t:0};else d.stumble=true}sfx.slam();game.hitstop=.11;fx.burst(me.profile.animations.greenFx=='bolt'?'bolt':'ring',[me.x,0,me.z])}
 function onBallEvents(events){
  for(const e of events){
-  if(e.type=='rim')sfx.rim(e.v);if(e.type=='board')sfx.board(e.v);if(e.type=='floor'&&game.phase=='flight')sfx.floor(e.v);
+  if(e.type=='rim')sfx.rim(e.v);if(e.type=='board')sfx.board(e.v);if(e.type=='floor'&&game.phase=='flight')sfx.bounce(e.v);
   if(e.type=='score'){sfx.swish(e.clean);const three=hypot(me.x,me.z-hoop[2])>6.6,pts=three?3:2;game.streak++;game.score+=pts;
    me.profile.vc+=(game.shot?.result=='green'?15:5);me.profile.stats.makes++;saveProfile();
    for(let i=0;i<24;i++){const a=random()*7;fx.spark(add(hoop,[0,-.3,0]),[cos(a)*1.4,random()*1.5,sin(a)*1.4],e.clean?[1,.9,.5]:[1,.55,.25],.55)}
