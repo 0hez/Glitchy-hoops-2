@@ -55,18 +55,20 @@ function hitTorus(b,events){const p=b.p,x=p[0]-hoop[0],z=p[2]-hoop[2],dz=p[2]-HI
  let e=mix(TUNE.eHard,TUNE.eSoft,arc)-TUNE.spinSoft*back;if(out<0)e*=TUNE.lip;
  const v=bounce(b,nx,ny,nz,e,TUNE.rimMu);if(v<=.35)return;
  const at=[hoop[0]+x/r*RR,hoop[1],hoop[2]+z/r*RR];b.grazed++;b.hit=at;
+ if(b.lucky){b.lucky=false;b.locked=true;b.v=solveShot(b.p,hoop,.32+random()*.25,b.w)} // counted shot: hop off the iron and drop
  hitRim(clamp(v*ny*dz*2.2,-2,6),-v*ny*x*3);events.push({type:'rim',v,at});HoopFX.onRimHit(clamp(v/8,0,1));
  if(v>.6)net.splash(min(v,6),at)}
 function substep(b,events){const p=b.p,v=b.v,y0=p[1];integrate(p,v,b.w,HSTEP);
  if(!b.locked){hitBoxes(b,events);hitTorus(b,events)}
  if(p[1]<BR){p[1]=BR;const s=bounce(b,0,1,0,.76,.35);if(s>.5)events.push({type:'floor',v:s})}
- if(b.locked&&b.stage==1){const k=min(1,30*HSTEP);p[0]+=(hoop[0]-p[0])*k;p[2]+=(hoop[2]-p[2])*k;v[0]*=1-20*HSTEP;v[2]*=1-20*HSTEP}
+ // keep a counted shot inside the ring without flattening its angle of entry
+ if(b.locked&&b.stage==1){const d=hypot(p[0]-hoop[0],p[2]-hoop[2]);if(d>.11){const k=min(1,(d-.11)/d*14*HSTEP);p[0]+=(hoop[0]-p[0])*k;p[2]+=(hoop[2]-p[2])*k;v[0]*=1-6*HSTEP;v[2]*=1-6*HSTEP}}
  const r=hypot(p[0]-hoop[0],p[2]-hoop[2]);
  if(y0>=hoop[1]&&p[1]<hoop[1]&&r<RR-.03&&v[1]<0){b.stage=1;events.push({type:'enter'})}
  if(b.stage==1&&p[1]>hoop[1]+.1)b.stage=0; // rattled back out
  if(b.stage==1&&y0>=hoop[1]-.36&&p[1]<hoop[1]-.36&&r<RR){b.stage=2;b.scored=true;b.locked=false;const clean=!b.grazed;
-  events.push({type:'score',clean,v:[...v]});if(clean)HoopFX.onSwish();net.whip(v,clean,clean?null:b.hit)}
- if(b.stage==1&&p[1]<hoop[1]&&r<RR){const k=b.grazed?7:2.2;v[0]*=1-(k+4)*HSTEP;v[2]*=1-(k+4)*HSTEP;v[1]*=1-k*HSTEP}}
+  events.push({type:'score',clean,v:[...v]});if(clean)HoopFX.onSwish();net.whip(v,clean,clean?null:b.hit,p)}
+ if(b.stage==1&&p[1]<hoop[1]&&r<RR){const k=b.grazed?7:2.2;v[0]*=1-(k+1)*HSTEP;v[2]*=1-(k+1)*HSTEP;v[1]*=1-k*HSTEP}}
 function stepBall(b,dt,events){b.age+=dt;b.acc=min((b.acc||0)+dt,.1);
  while(b.acc>=FIXED){b.acc-=FIXED;for(let i=0;i<SUB;i++)substep(b,events);
   b.w[0]*=1-.15*FIXED;b.w[1]*=1-.15*FIXED;b.w[2]*=1-.15*FIXED}
@@ -89,7 +91,8 @@ function createNet(){
     if(grip)for(let a=0;a<3;a++)old[k+a]+=(pos[k+a]-old[k+a]-v[a]*FIXED)*grip}}}
  function flick(w){for(let k=N*2;k<N*R;k++){const s=(k/N|0)/(R-1),x=pos[k*3]-hoop[0],z=pos[k*3+2]-hoop[2],r=hypot(x,z)||1,out=(w.clean?TUNE.netFlare:.8)*s*w.power;
    const snag=w.hit&&(x*(w.hit[0]-hoop[0])+z*(w.hit[2]-hoop[2]))/(r*RR)>.3?.35:1;
-   kick(k,x/r*out+w.vx*.3,TUNE.netWhip*(w.clean?1:.55)*s*s*w.power*snag,z/r*out+w.vz*.3)}}
+   const side=max(.15,1+1.3*(x*w.sx+z*w.sz)/r);
+   kick(k,(x/r*out*.6+w.sx*1.1*s)*side+w.vx*.35*s,TUNE.netWhip*(w.clean?1:.55)*s*s*w.power*snag*side*.75,(z/r*out*.6+w.sz*1.1*s)*side+w.vz*.35*s)}}
  function tick(ball){const s=rimState;
   for(let k=0;k<N*R;k++){const i=k*3,hx=home[i],hy=home[i+1],hz=home[i+2],tx=hoop[0]+hx,tz=hoop[2]+hz,ty=hoop[1]+hy-s.pitch*(tz-HINGE[2])+s.roll*hx;
    if(k<N){pos[i]=old[i]=tx;pos[i+1]=old[i+1]=ty;pos[i+2]=old[i+2]=tz;continue}
@@ -104,6 +107,15 @@ function createNet(){
  return{pts,lines,
   splash(v,at){for(let k=N;k<N*R;k++){const dx=pos[k*3]-at[0],dz=pos[k*3+2]-at[2],d=hypot(dx,dz);if(d<.27){const f=v*(1-d/.27)*.6;kick(k,(hoop[0]-pos[k*3])*f*3,-f,(hoop[2]-pos[k*3+2])*f*3)}}},
   // fire the snap a beat later, once the ball has cleared the bottom loop
-  whip(v,clean,hit){const power=clamp(abs(v[1])/6,.45,1);HoopFX.onNetWhip(power);pend={vx:v[0],vz:v[2],power,clean,hit};wait=.05},
+  whip(v,clean,hit,p){const power=clamp(abs(v[1])/6,.45,1);HoopFX.onNetWhip(power);// side of the net the ball is leaning into: where it is, plus where it is heading
+   const sx=p[0]-hoop[0]+v[0]*.025,sz=p[2]-hoop[2]+v[2]*.025,l=hypot(sx,sz),lean=clamp(l/.16,0,1);
+   pend={vx:v[0],vz:v[2],power,clean,hit,sx:l?sx/l*lean:0,sz:l?sz/l*lean:0};wait=.05},
   step(dt,ball){acc=min(acc+dt,.1);while(acc>=FIXED){acc-=FIXED;tick(ball)}}}}
 const net=createNet();
+// A counted jumper. Perfect release: near-centre swish. Other greens: some catch front, back or side iron first.
+function makeShot(b,T,perfect){
+ const dx=b.p[0]-hoop[0],dz=b.p[2]-hoop[2],l=hypot(dx,dz)||1,fx=dx/l,fz=dz/l,iron=!perfect&&random()<.55;
+ let along,side;
+ if(iron){const spot=random()*4|0;along=spot==0?.19:spot==1?-.2:0;side=spot==2?.2:spot==3?-.2:0}
+ else{const s=perfect?.05:.1;along=(random()-.5)*2*s;side=(random()-.5)*2*s}
+ b.v=solveShot(b.p,[hoop[0]+fx*along-fz*side,hoop[1],hoop[2]+fz*along+fx*side],T,b.w);b.locked=!iron;b.lucky=iron}

@@ -28,7 +28,7 @@ function doBlock(){if(!cpu||cool>0||rival.ankle)return;cool=.8;ai.jump=0;rival.a
  if(d&&d.kind=='dunk'&&!d.done&&d.u>.2&&near()<2.4){d.swat=random()<.5}}
 function doSteal(){if(!cpu||cool>0||rival.ankle||rival.stun>0)return;cool=1.1;rival.act={type:'steal',t:0,tried:false}}
 const timed=()=>{const a=rival.act;return a&&a.type=='block'&&a.t>.15&&a.t<.45&&near()<1.8&&!rival.ankle&&!(rival.stun>0)};
-function swat(){Object.assign(game.ball,{age:0,stage:0,grazed:0,scored:false,locked:false,v:[(random()-.5)*4,-1,3.5]});game.phase='flight';game.celebrate=null;flash('BLOCKED!','#ff5d4a');sfx.floor(8)}
+function swat(){Object.assign(game.ball,{lucky:false,age:0,stage:0,grazed:0,scored:false,locked:false,v:[(random()-.5)*4,-1,3.5]});game.phase='flight';game.celebrate=null;flash('BLOCKED!','#ff5d4a');sfx.floor(8)}
 // while you defend, shots are only blocked by your timing, never by chance
 function noAuto(fn){const c=contestAmount;contestAmount=()=>min(c(),.72);try{fn()}finally{contestAmount=c}}
 const oldRel=release,oldLay=layupRelease,oldSlam=slam,oldPost=posterize;

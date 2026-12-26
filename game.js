@@ -57,7 +57,7 @@ function release(){
  const T=clamp(.9+dist*.062,1,1.5);
  const blocked=hasDefender()&&contest>.72&&random()<(contest-.6)*(1.05-attr('close')/200);
  if(blocked){b.v=[(random()-.5)*3,-1.5,3.2];s.result='miss';flash('Blocked','#ff5d4a');sfx.floor(6);return}
- if(green){b.v=solveShot(b.p,hoop,T,b.w);b.locked=true;s.result='green';me.profile.stats.greens++;onGreen();return}
+ if(green){makeShot(b,T,meterAt(s.mt)>=1-s.window*.4||m>=1-s.window*.4);s.result='green';me.profile.stats.greens++;onGreen();return}
  const err=abs(e)-s.window,k=1+Math.sign(e)*clamp(.022+err*.7,0,.14)+(random()-.5)*(contest*.04+hypot(me.vx,me.vz)*.008+.008);
  const v=solveShot(b.p,hoop,T,b.w),side=(random()-.5)*(err*.35+.012);
  b.v=[v[0]*k-v[2]*side,v[1],v[2]*k+v[0]*side];s.result='miss';game.messageT=0;$('msg').textContent=''}
@@ -73,7 +73,7 @@ function layupRelease(){
  if(hasDefender()&&contest>.75&&random()<(contest-.6)*.8){b.v=[(random()-.5)*3,0,3];flash('Blocked','#ff5d4a');sfx.board(5);return}
  const make=random()<clamp(.5+attr('close')/190-contest*.5,.1,.98);
  const dist=hypot(me.x,me.z-hoop[2]),v=solveShot(b.p,d.far?hoop:[hoop[0],hoop[1]-.15,hoop[2]],d.far?clamp(.7+dist*.08,1,1.3):.58,b.w);
- if(make){b.v=v;b.locked=true}else{b.v=d.far?[v[0]+(random()-.5)*.35,v[1],v[2]*(random()<.5?.93:1.07)]:[v[0]+(random()-.5)*1.1,v[1]-.2,v[2]*(1.1+random()*.2)];flash('Rimmed out')}}
+ if(make){b.v=solveShot(b.p,[hoop[0]+(random()-.5)*.16,d.far?hoop[1]:hoop[1]-.15,hoop[2]+(random()-.5)*.16],d.far?clamp(.7+dist*.08,1,1.3):.58,b.w);b.locked=true}else{b.v=d.far?[v[0]+(random()-.5)*.35,v[1],v[2]*(random()<.5?.93:1.07)]:[v[0]+(random()-.5)*1.1,v[1]-.2,v[2]*(1.1+random()*.2)];flash('Rimmed out')}}
 function slam(){
  const d=game.drive,b=game.ball;d.done=true;game.phase='flight';const contest=contestAmount();
  Object.assign(b,{p:[hoop[0],hoop[1]+.09,hoop[2]],v:[0,-6.5,0],w:[3,0,0],age:0,stage:0,grazed:0,scored:false,locked:true});
