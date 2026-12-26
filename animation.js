@@ -141,14 +141,55 @@ function placeLegs(A,D,legs,jump){legs.forEach((l,i)=>{const f=A.feet[i];f.p=toW
 const DUNK_R=[[0,[.17,0,0]],[.09,[.17,.2,.22]],[.17,[.17,0,.38]],[.27,[.17,0,-.22]],[.35,[.17,.18,-.3]],[.45,[.17,.56,.3]],[.57,[.18,.34,-.05]],[.64,[.18,.3,-.26]],[.73,[.18,.16,.24]],[.82,[.2,.1,.06]],[.94,[.24,0,.06]]];
 const DUNK_L=[[0,[-.17,0,0]],[.09,[-.17,0,-.3]],[.18,[-.17,.18,-.34]],[.27,[-.17,.18,.14]],[.34,[-.17,0,.3]],[.45,[-.17,.1,-.3]],[.57,[-.18,.3,-.4]],[.64,[-.18,.24,-.34]],[.73,[-.18,.12,.3]],[.82,[-.2,.08,.1]],[.94,[-.24,0,-.06]]];
 // x, height (x body scale), z of the ball in flight; legs are the airborne left/right ankle shape
-const DUNKS={
- one:{path:[[.42,[.38,1.45,.36]],[.49,[.46,2.02,.16]],[.55,[.38,2.24,.02]]],arch:-.12,twist:-.18},
- tomahawk:{path:[[.42,[.42,1.4,.3]],[.49,[.48,2.05,-.08]],[.55,[.4,2.18,-.24]]],arch:-.24,twist:-.3},
- two:{two:true,path:[[.42,[0,1.52,.42]],[.49,[0,2.08,.28]],[.55,[0,2.28,.08]]],arch:-.16,twist:0}};
+const DUNKS={ // from index_3.html
+ "BACK SCRATCHER POWER SLAM":{two:true,hang:1,path:[[.41,[0,1.45,.4]],[.48,[0,1.69,-0.12]],[.55,[0,2.22,-0.05]]],arch:-0.22,twist:0},
+ "BACK SCRATCHER HANG":{two:true,hang:1,path:[[.41,[0,1.45,.4]],[.48,[0,1.58,-0.16]],[.55,[0,2.22,-0.05]]],arch:-0.24,twist:0},
+ "TWO-HAND TOMAHAWK":{two:true,path:[[.41,[0,1.45,.4]],[.48,[0,2.08,-0.09]],[.55,[0,2.22,-0.05]]],arch:-0.3,twist:0},
+ "EXPLOSIVE TWO-HAND SLAM":{two:true,hang:1,path:[[.41,[0,1.45,.4]],[.48,[0,2.16,0.03]],[.55,[0,2.22,-0.05]]],arch:-0.28,twist:0},
+ "TWO-HAND POWER HANG":{two:true,hang:1,path:[[.41,[0,1.45,.4]],[.48,[0,1.93,-0.06]],[.55,[0,2.22,-0.05]]],arch:-0.26,twist:0},
+ "WIND-UP TWO-HAND JAM":{two:true,path:[[.41,[0,1.45,.4]],[.48,[0,1.77,-0.24]],[.55,[0,2.22,-0.05]]],arch:-0.33,twist:0},
+ "ONE-HAND SLEDGEHAMMER":{hang:1,path:[[.41,[0.36,1.45,.4]],[.48,[0.36,2.23,-0.03]],[.55,[0.36,2.22,-0.05]]],arch:-0.3,twist:-0.2},
+ "ONE-HAND TOMAHAWK HANG":{hang:1,path:[[.41,[0.38,1.45,.4]],[.48,[0.38,2.27,-0.09]],[.55,[0.38,2.22,-0.05]]],arch:-0.28,twist:-0.2},
+ "SAVAGE ONE-HAND SLAM":{path:[[.41,[0.48,1.45,.4]],[.48,[0.48,1.96,-0.15]],[.55,[0.48,2.22,-0.05]]],arch:-0.35,twist:-0.2},
+ "REVERSE-ARCH HAMMER":{path:[[.41,[0.3,1.45,.4]],[.48,[0.3,2.08,-0.27]],[.55,[0.3,2.22,-0.05]]],arch:-0.37,twist:-0.2},
+ "ONE-HAND BACK SCRATCHER":{path:[[.41,[0.28,1.45,.4]],[.48,[0.28,1.89,-0.24]],[.55,[0.28,2.22,-0.05]]],arch:-0.3,twist:-0.2},
+ "BACK SCRATCHER, OFF ARM HIGH":{path:[[.41,[0.3,1.45,.4]],[.48,[0.3,1.96,-0.21]],[.55,[0.3,2.22,-0.05]]],arch:-0.32,twist:-0.2},
+ "BACK SCRATCHER, ARM TUCKED":{hang:1,path:[[.41,[0.26,1.45,.4]],[.48,[0.26,1.85,-0.27]],[.55,[0.26,2.22,-0.05]]],arch:-0.29,twist:-0.2},
+ "FLARED BACK SCRATCHER HANG":{hang:1,path:[[.41,[0.32,1.45,.4]],[.48,[0.32,2.0,-0.22]],[.55,[0.32,2.22,-0.05]]],arch:-0.34,twist:-0.2},
+ "WIDE BACK SCRATCHER":{two:true,path:[[.41,[0,1.45,.4]],[.48,[0,1.81,-0.26]],[.55,[0,2.22,-0.05]]],arch:-0.3,twist:0},
+ "HIGH-ARCH BACK SCRATCHER":{two:true,hang:1,path:[[.41,[0,1.45,.4]],[.48,[0,2.0,-0.21]],[.55,[0,2.22,-0.05]]],arch:-0.35,twist:0},
+ "BACK SCRATCHER SLAM HANG":{two:true,hang:1,path:[[.41,[0,1.45,.4]],[.48,[0,1.89,-0.21]],[.55,[0,2.22,-0.05]]],arch:-0.3,twist:0},
+ "VIOLENT BACK SCRATCHER SLAM":{two:true,path:[[.41,[0,1.45,.4]],[.48,[0,2.08,-0.33]],[.55,[0,2.22,-0.05]]],arch:-0.42,twist:0},
+ "BACK SCRATCHER THUNDER":{two:true,hang:1,path:[[.41,[0,1.45,.4]],[.48,[0,2.16,-0.3]],[.55,[0,2.22,-0.05]]],arch:-0.42,twist:0},
+ "EXPLOSIVE BACK SCRATCHER HANG":{two:true,hang:1,path:[[.41,[0,1.45,.4]],[.48,[0,2.0,-0.36]],[.55,[0,2.22,-0.05]]],arch:-0.42,twist:0},
+ "ONE-HAND TOMAHAWK LOCKDOWN":{path:[[.41,[0.38,1.45,.4]],[.48,[0.38,2.3,-0.09]],[.55,[0.38,2.22,-0.05]]],arch:-0.3,twist:-0.2},
+ "ONE-HAND WIND-UP TOMAHAWK":{path:[[.41,[0.34,1.45,.4]],[.48,[0.34,2.3,-0.33]],[.55,[0.34,2.22,-0.05]]],arch:-0.37,twist:-0.2},
+ "SAVAGE TOMAHAWK HOLD":{hang:1,path:[[.41,[0.4,1.45,.4]],[.48,[0.4,2.3,-0.15]],[.55,[0.4,2.22,-0.05]]],arch:-0.34,twist:-0.2},
+ "REVERSE ONE-HAND TOMAHAWK":{path:[[.41,[0.28,1.45,.4]],[.48,[0.28,2.27,-0.39]],[.55,[0.28,2.22,-0.05]]],arch:-0.4,twist:-0.2},
+ "MONSTER BACK SCRATCHER":{two:true,path:[[.41,[0,1.45,.4]],[.48,[0,2.23,-0.36]],[.55,[0,2.22,-0.05]]],arch:-0.42,twist:0},
+ "SAVAGE BACK SCRATCHER SLAM":{two:true,path:[[.41,[0,1.45,.4]],[.48,[0,2.27,-0.33]],[.55,[0,2.22,-0.05]]],arch:-0.42,twist:0},
+ "BACK SCRATCHER RIM HOLD":{two:true,path:[[.41,[0,1.45,.4]],[.48,[0,2.12,-0.39]],[.55,[0,2.22,-0.05]]],arch:-0.42,twist:0},
+ "FURIOUS DEEP BACK SCRATCHER":{two:true,path:[[.41,[0,1.45,.4]],[.48,[0,2.08,-0.42]],[.55,[0,2.22,-0.05]]],arch:-0.42,twist:0},
+ "AGGRESSIVE ONE-HAND BACK SCRATCHER":{path:[[.41,[0.28,1.45,.4]],[.48,[0.28,2.12,-0.3]],[.55,[0.28,2.22,-0.05]]],arch:-0.4,twist:-0.2},
+ "LOW CRADLE SWING DUNK":{path:[[.41,[0.5,1.0,.4]],[.48,[0.5,1.0,0.3]],[.55,[0.5,2.22,0.0]]],arch:-0.11,twist:-0.2},
+ "ONE-HAND THROW-DOWN":{path:[[.41,[0.38,1.45,.4]],[.48,[0.38,2.23,-0.09]],[.55,[0.38,2.22,-0.05]]],arch:-0.31,twist:-0.2},
+ "ONE-HAND TOSS-IN HOLD":{path:[[.41,[0.34,1.45,.4]],[.48,[0.34,2.19,-0.21]],[.55,[0.34,2.22,-0.05]]],arch:-0.3,twist:-0.2},
+ "ONE-HAND POSTER SLAMMER":{path:[[.41,[0.42,1.45,.4]],[.48,[0.42,2.25,-0.12]],[.55,[0.42,2.22,-0.05]]],arch:-0.35,twist:-0.2},
+ "ONE-HAND CHEST-BUMP HAMMER":{path:[[.41,[0.44,1.45,.4]],[.48,[0.44,2.22,-0.06]],[.55,[0.44,2.22,-0.05]]],arch:-0.31,twist:-0.2},
+ "SAVAGE REAR-BACK ONE-HAND SLAM":{path:[[.41,[0.34,1.45,.4]],[.48,[0.34,2.16,-0.36]],[.55,[0.34,2.22,-0.05]]],arch:-0.42,twist:-0.2},
+ "ONE-HAND DEMOLITION JAM":{path:[[.41,[0.38,1.45,.4]],[.48,[0.38,2.27,0.0]],[.55,[0.38,2.22,-0.05]]],arch:-0.28,twist:-0.2},
+ "CLASSIC BACK SCRATCHER CLUTCH":{two:true,path:[[.41,[0,1.45,.4]],[.48,[0,1.69,-0.33]],[.55,[0,2.22,-0.05]]],arch:-0.42,twist:0},
+ "OVER-THE-HEAD BACK SCRATCHER SLAM":{two:true,path:[[.41,[0,1.45,.4]],[.48,[0,1.58,-0.39]],[.55,[0,2.22,-0.05]]],arch:-0.42,twist:0},
+ "DEEP COCK BACK SCRATCHER HANG":{two:true,hang:1,path:[[.41,[0,1.45,.4]],[.48,[0,1.77,-0.36]],[.55,[0,2.22,-0.05]]],arch:-0.42,twist:0},
+ "HIGH COCK BACK SCRATCHER THROWDOWN":{two:true,path:[[.41,[0,1.45,.4]],[.48,[0,1.85,-0.3]],[.55,[0,2.22,-0.05]]],arch:-0.42,twist:0},
+ "ONE-HAND COCK BACK SCRATCHER":{path:[[.41,[0.28,1.45,.4]],[.48,[0.28,1.69,-0.33]],[.55,[0.28,2.22,-0.05]]],arch:-0.42,twist:-0.2},
+ "ONE-HAND COCK BACK SCRATCHER, ARM TUCKED":{path:[[.41,[0.28,1.45,.4]],[.48,[0.28,1.62,-0.36]],[.55,[0.28,2.22,-0.05]]],arch:-0.42,twist:-0.2},
+ "ONE-HAND COCK BACK SCRATCHER HANG":{hang:1,path:[[.41,[0.28,1.45,.4]],[.48,[0.28,1.77,-0.33]],[.55,[0.28,2.22,-0.05]]],arch:-0.42,twist:-0.2},
+ "ONE-HAND REVERSE-ARM BACK SCRATCHER":{path:[[.41,[0.28,1.45,.4]],[.48,[0.28,1.69,-0.36]],[.55,[0.28,2.22,-0.05]]],arch:-0.42,twist:-0.2}};
 // right knee drives up and forward, left leg trails behind, then both come down to land
 const RUN_R=[[0,[.17,0,0]],[.12,[.17,.18,.28]],[.22,[.17,0,.3]],[.34,[.17,.04,-.12]],[.42,[.17,.42,.24]],[.5,[.18,.6,.38]],[.58,[.19,.46,.34]],[.66,[.2,.2,.2]],[.76,[.2,.1,.1]],[.9,[.24,0,.06]],[1,[.23,0,.04]]];
 const RUN_L=[[0,[-.17,0,0]],[.12,[-.17,0,-.26]],[.22,[-.17,.2,.02]],[.32,[-.16,0,.24]],[.4,[-.17,.02,-.08]],[.48,[-.19,.22,-.46]],[.56,[-.2,.3,-.48]],[.66,[-.2,.18,-.18]],[.76,[-.2,.08,0]],[.9,[-.24,0,.02]],[1,[-.23,0,.04]]];
-function dunkFrame(kind,D,u,from,blocked,boost){const k=D.k,st=DUNKS[kind]||DUNKS.one,two=!!st.two;
+function dunkFrame(kind,D,u,from,blocked,boost){const k=D.k,st=DUNKS[kind]||Object.values(DUNKS)[0],two=!!st.two;
  const J=clamp(3.27-(D.top-.055)-D.upper-D.fore,.75,1.35),sq=x=>x*x;
  const s=clamp((u-.34)/(SLAM-.34),0,1),H=boost==null?.4:boost;
  const jump=u<SLAM?J*s+4*H*s*(1-s):u<.74?J-.07*sin(PI*(u-SLAM)/(.74-SLAM)):u<.9?J*(1-sq((u-.74)/.16)):0;

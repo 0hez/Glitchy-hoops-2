@@ -40,7 +40,7 @@ function startDrive(kind){
  const away=norm([me.x-hoop[0],0,max(.35,me.z-hoop[2])]),dist=hypot(me.x-hoop[0],me.z-hoop[2]),at=d=>[hoop[0]+away[0]*d,hoop[2]+away[2]*d];
  const dunk=kind=='dunk',far=!dunk&&dist>3.8,end=at(dunk?RR+.2:far?dist-1.1:.8),td=dunk?max(min(dist,1.2),dist-.9):dist,takeoff=at(td);
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.shot=null;game.phase=kind;
- game.drive={style:['one','two','tomahawk'][random()*3|0],far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):far?.14:max(.14,(dist-3)/5.5),air:dunk?.5+.075*td:far?.2:max(0,min(dist,3)-.8)/5.5,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
+ game.drive={style:Object.keys(DUNKS)[random()*Object.keys(DUNKS).length|0],far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):far?.14:max(.14,(dist-3)/5.5),air:dunk?.5+.075*td:far?.2:max(0,min(dist,3)-.8)/5.5,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
 function tryDunk(){const d=hypot(me.x-hoop[0],me.z-hoop[2]);
  if(attr('dunk')<70)flash('Needs 70 Driving Dunk');else if(me.stamina<.15)flash('Too tired to dunk');else startDrive('dunk')}
 function startAttack(){
@@ -146,11 +146,11 @@ function updatePlayer(dt){
  if(!driving()&&!(game.shot&&game.shot.u>.36&&game.shot.u<.88))movePlayer(dt,busy);
  if(driving()){const d=game.drive,dunk=d.kind=='dunk';const T=dunk?DUNK_T:LAYUP_T,o=dunk?.34:.42;d.t+=dt;const air=max(.34,d.air);
   const span=(t0,len,a,b)=>a+(b-a)*clamp((d.t-t0)/len,0,1),F=d.air,G=.22;
-  d.u=min(1,dunk?(d.t<G?span(0,G,0,.34):d.t<G+F?span(G,F,.34,SLAM+.001):d.t<G+F+.1?span(G+F,.1,SLAM,.74):d.t<G+F+.42?span(G+F+.1,.32,.74,.9):span(G+F+.42,.34,.9,1)):d.t<d.run?.42*d.t/d.run:d.u<LAYUP_RELEASE?.42+(LAYUP_RELEASE-.42)*min(1,(d.t-d.run)/air):d.u+dt/T);
+  d.u=min(1,dunk?(d.t<G?span(0,G,0,.34):d.t<G+F?span(G,F,.34,SLAM+.001):(T=>d.t<G+F+T?span(G+F,T,SLAM,.74):d.t<G+F+T+.32?span(G+F+T,.32,.74,.9):span(G+F+T+.32,.34,.9,1))(DUNKS[d.style].hang?.45:.1)):d.t<d.run?.42*d.t/d.run:d.u<LAYUP_RELEASE?.42+(LAYUP_RELEASE-.42)*min(1,(d.t-d.run)/air):d.u+dt/T);
   const off=dunk?.34:.42,top=dunk?.62:1,w=clamp((d.u-off)/(top-off),0,1),q=!dunk?mix3([d.start[0],0,d.start[1]],[d.end[0],0,d.end[1]],min(1,d.t/(d.run+max(.34,d.air)))):d.u<off?mix3([d.start[0],0,d.start[1]],[d.takeoff[0],0,d.takeoff[1]],d.u/off):mix3([d.takeoff[0],0,d.takeoff[1]],[d.end[0],0,d.end[1]],w);
   me.vx=(q[0]-me.x)/dt*.25;me.vz=(q[2]-me.z)/dt*.25;me.x=q[0];me.z=q[2];me.yaw=Math.atan2(hoop[0]-me.x,hoop[2]-me.z);me.vyaw=0;
   const f=dunk?dunkFrame(d.style,D,d.u,d.from,d.blocked,d.boost):layupFrame(D,d.u,d.from,d.side);pose=f.pose;jump=f.jump;d.jump=jump;key=d.kind;legs=f.legs;
-  posterize();
+  posterize();if(d.t<.03)flash(d.style,'#ffb347');
   if(!d.done){game.ball.p=toWorld(me,f.ball);if(dunk&&d.u>=SLAM)slam();else if(!dunk&&d.u>=LAYUP_RELEASE)layupRelease()}
   if(d.u>=1){me.vx=me.vz=0;if(d.stumble)me.vx=(me.x<0?-1:1)*1.2,me.vz=-2;me.feet.forEach(f=>{f.t=1;f.local=null})}}
  else if(game.shot&&game.shot.u<1){const s=game.shot,len=s.st.len;s.u=min(s.released?1:SET,s.u+dt/len);if(!s.released)s.mt=(s.mt||0)+dt;
@@ -159,6 +159,8 @@ function updatePlayer(dt){
  else if(game.celebrate){const c=game.celebrate;c.t+=dt;const[p,turn]=celebratePose(c.kind,D,c.t,relaxedPose(k,hypot(me.vx,me.vz),game.clock));pose=p;yawAdd=turn;key='celebrate';if(c.t>=CELEBRATE_T)game.celebrate=null}
  else if(game.phase=='dribble'){const r=dribbleStep(dt,me.profile);pose=r.pose;events=r.events;key='dribble'+game.handler.count;
   if(r.finished&&!game.handler.queue.length&&!game.sizeQueue.length&&game.loop)startMove(game.loop);
+  if(r.push&&game.handler.name=='snatch')game.sb=.4;
+  if(game.sb>0){const F=actorFwd(me.yaw),v=9.5*game.sb/.4*dt;game.sb-=dt;me.x=clamp(me.x-F[0]*v,-7,7);me.z=clamp(me.z-F[2]*v,-5,5.2)}
   if(r.push){const F=actorFwd(me.yaw),R=actorRight(me.yaw),burst=.8+attr('speed')/400+(badge(me.profile,'step')+1)*.035;
    me.vx+=(R[0]*r.push.side+F[0]*r.push.fwd)*burst*.75;me.vz+=(R[2]*r.push.side+F[2]*r.push.fwd)*burst*.75;
    if(hasDefender()&&hypot(rival.x-me.x,rival.z-me.z)<2.2&&random()<(attr('handle')-60)/110+(badge(me.profile,'ankles')+1)*.05){game.freeze=.8;flash('Ankle breaker','#ffd23f')}}}
