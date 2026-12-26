@@ -1,28 +1,21 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Golden Hour Hoops</title>
-<meta name="claude:search" content="A 3D basketball shooting game on a rooftop-style city court at sunset. Move, dribble and time your jump shot in a practice shootaround, and watch eroded mountains, lit windows and sun rays around the hoop.">
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--ink:#fff4e0;--shade:#1b1430;--ball:#ff7a2f}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--shade);color:var(--ink);font:800 20px "Big Shoulders Display",Impact,sans-serif}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-div{position:fixed;pointer-events:none;text-shadow:0 2px 6px var(--shade)}
-#s{top:calc(env(safe-area-inset-top,0px) + 10px);left:18px;font-size:64px;line-height:1}
-#k{top:calc(env(safe-area-inset-top,0px) + 16px);right:18px;text-align:right}
-#m{top:24%;width:100%;text-align:center;font-size:44px;color:var(--ball)}
-#h{bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:100%;text-align:center}
-#h{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 84px);font-size:17px}
-nav{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:grid;grid-template-columns:repeat(3,64px);gap:8px}
-button{font:inherit;color:var(--ink);background:#1b1430b0;border:2px solid var(--ink);border-radius:32px;height:56px;touch-action:none;user-select:none;-webkit-user-select:none}
-button[data-a=shoot]{grid-column:2/4;background:var(--ball);color:var(--shade);height:70px}
-#mt_{display:none;left:15%;width:70%;bottom:200px;height:14px;background:#1b1430c0}
-#mt_ i{position:absolute;top:0;bottom:0;left:0}#win{background:#3ddc6e}#fill{border-right:4px solid var(--ink)}
-#ui{inset:0;pointer-events:none;font-size:18px}#ui>*{pointer-events:auto}
-#ui header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;right:14px;display:flex;justify-content:space-between;font-size:26px}
-#ui section{position:fixed;left:0;right:0;bottom:0;max-height:44%;overflow:auto;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 14px);background:#1b1430cc;backdrop-filter:blur(8px)}
-.tiles{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory}.tiles button{flex:0 0 62%;height:130px;border-radius:14px;scroll-snap-align:start;font-size:30px;touch-action:pan-x;transition:transform .15s}.tiles button:active,.tiles button:hover{transform:translateY(-6px)}
-#ui button{padding:0 16px;height:44px;margin:3px}#ui label{display:flex;gap:10px;align-items:center;margin:6px 0}#ui input[type=range]{flex:1;accent-color:var(--ball)}#ui label span{width:120px}
-body.menu #s,body.menu #k,body.menu #h,body.menu nav,body.menu #mt_{display:none}#home{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
-</style></head><body><canvas id="c"></canvas><div id="s">0</div><div id="k"></div><div id="m"></div><div id="h">Drag to move. Hold Shoot, let go in the green.</div><div id="mt_"><i id="win"></i><i id="fill"></i></div><nav><button data-a="cross">Cross</button><button data-a="hesi">Hesi</button><button data-a="snatch">Snatch</button><button data-a="shoot">Shoot</button></nav>
-<div id="ui"></div><script src="engine.js"></script><script src="player.js"></script><script src="menu.js"></script></body></html>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css"></head><body>
+<canvas id="c"></canvas><canvas id="meter"></canvas>
+<header id="top"><div id="ovr"><b></b><span>OVR</span></div><div id="who"></div><div id="vc"></div></header>
+<nav id="carousel"></nav>
+<section id="panel" hidden><div class="bar"><button id="back">Back</button><h2 id="ptitle"></h2></div><div id="tabs"></div><div id="pbody"></div></section>
+<div id="hud" hidden>
+ <div id="score"></div><div id="info"></div><button id="quit">Menu</button>
+ <div id="stam"><i></i></div><div id="hint">Drag to move. Hold Shoot, release in the green.</div>
+ <div id="pad"><button data-a="cross">Cross</button><button data-a="between">Legs</button><button data-a="behind">Behind</button><button data-a="hesi">Hesi</button><button data-a="snatch">Snatch</button><button data-a="size">Size-Up</button><button data-a="shoot">Shoot / Dunk</button></div>
+</div>
+<div id="msg"></div>
+<div id="end" hidden><h2 id="endTitle"></h2><p id="endText"></p><button id="again">Play again</button><button id="leave">Main menu</button></div>
+<script src="util.js"></script><script src="config.js"></script><script src="profile.js"></script>
+<script src="world.js"></script><script src="character.js"></script><script src="animation.js"></script>
+<script src="hoop.js"></script><script src="vfx.js"></script><script src="game.js"></script>
+<script src="ui.js"></script><script src="main.js"></script>
+</body></html>

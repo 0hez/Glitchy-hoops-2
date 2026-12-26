@@ -1,0 +1,298 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Golden Hour Hoops player save",
+ "type": "object",
+ "required": [
+  "version"
+ ],
+ "properties": {
+  "version": {
+   "const": 1
+  },
+  "name": {
+   "type": "string",
+   "maxLength": 12
+  },
+  "number": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 99
+  },
+  "body": {
+   "type": "object",
+   "properties": {
+    "heightCm": {
+     "type": "number",
+     "minimum": 175,
+     "maximum": 221
+    },
+    "weightKg": {
+     "type": "number",
+     "minimum": 70,
+     "maximum": 135
+    },
+    "wingspanCm": {
+     "type": "number",
+     "minimum": 175,
+     "maximum": 235
+    },
+    "shoulder": {
+     "type": "number",
+     "minimum": 0.9,
+     "maximum": 1.15
+    },
+    "muscle": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   }
+  },
+  "face": {
+   "type": "object",
+   "properties": {
+    "jaw": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "nose": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "brow": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "cheek": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    }
+   }
+  },
+  "look": {
+   "type": "object",
+   "properties": {
+    "skin": {
+     "type": "string",
+     "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "hair": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4
+    },
+    "hairColor": {
+     "type": "string",
+     "pattern": "^#[0-9a-fA-F]{6}$"
+    }
+   }
+  },
+  "attributes": {
+   "type": "object",
+   "properties": {
+    "close": {
+     "type": "integer",
+     "minimum": 40,
+     "maximum": 99
+    },
+    "mid": {
+     "type": "integer",
+     "minimum": 40,
+     "maximum": 99
+    },
+    "three": {
+     "type": "integer",
+     "minimum": 40,
+     "maximum": 99
+    },
+    "handle": {
+     "type": "integer",
+     "minimum": 40,
+     "maximum": 99
+    },
+    "speed": {
+     "type": "integer",
+     "minimum": 40,
+     "maximum": 99
+    },
+    "dunk": {
+     "type": "integer",
+     "minimum": 40,
+     "maximum": 99
+    },
+    "stamina": {
+     "type": "integer",
+     "minimum": 40,
+     "maximum": 99
+    }
+   }
+  },
+  "animations": {
+   "type": "object",
+   "properties": {
+    "jumpBase": {
+     "enum": [
+      "set",
+      "quick",
+      "high"
+     ]
+    },
+    "release1": {
+     "enum": [
+      "classic",
+      "high",
+      "push"
+     ]
+    },
+    "release2": {
+     "enum": [
+      "classic",
+      "high",
+      "push"
+     ]
+    },
+    "releaseBlend": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "dribbleStyle": {
+     "enum": [
+      "basic",
+      "tight",
+      "loose"
+     ]
+    },
+    "sizeUp": {
+     "enum": [
+      "cross",
+      "rhythm",
+      "showtime"
+     ]
+    },
+    "dunk": {
+     "enum": [
+      "one",
+      "two",
+      "tomahawk"
+     ]
+    },
+    "celebration": {
+     "enum": [
+      "auto",
+      "fist",
+      "goggles",
+      "turn"
+     ]
+    },
+    "greenFx": {
+     "enum": [
+      "ring",
+      "flame",
+      "bolt"
+     ]
+    }
+   }
+  },
+  "equipped": {
+   "type": "object",
+   "properties": {
+    "top": {
+     "enum": [
+      "tank",
+      "tee",
+      "hoodie"
+     ]
+    },
+    "bottom": {
+     "enum": [
+      "shorts",
+      "joggers",
+      "tights"
+     ]
+    },
+    "shoes": {
+     "enum": [
+      "low",
+      "high",
+      "runner"
+     ]
+    },
+    "socks": {
+     "enum": [
+      "crew"
+     ]
+    },
+    "sleeve": {
+     "enum": [
+      "none",
+      "right",
+      "left"
+     ]
+    },
+    "head": {
+     "enum": [
+      "none",
+      "band"
+     ]
+    }
+   }
+  },
+  "colors": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "string",
+     "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "minItems": 3,
+    "maxItems": 3
+   }
+  },
+  "fabrics": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 3
+   }
+  },
+  "owned": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "maxItems": 64
+  },
+  "vc": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 10000000
+  },
+  "stats": {
+   "type": "object",
+   "properties": {
+    "makes": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000
+    },
+    "greens": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000
+    },
+    "careerWins": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000
+    }
+   }
+  }
+ }
+}

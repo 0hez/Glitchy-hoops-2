@@ -1,0 +1,79 @@
+'use strict';
+// Menu front end: tile carousel, MyPLAYER builder, locker room and save/load.
+function el(tag,props={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(props))k in e?e[k]=v:e.setAttribute(k,v);e.append(...kids);return e}
+const ui={screen:'home',tab:'',view:'hero'};
+const TILES=[['MyCAREER','Rookie Night: 21 points in 90 seconds','#ff7a2f',()=>play('career')],['Park 1v1','Beat your rival to 11','#c4122f',()=>play('park')],
+ ['Practice Court','Free shootaround','#3ddc6e',()=>play('practice')],['MyPLAYER','Body, face, attributes, signatures','#8a5cff',()=>openPanel('builder')],
+ ['Locker Room','Fits, kicks and colorways','#1fb6c9',()=>openPanel('locker')],['Save / Load','Your player as JSON','#ffd23f',()=>openPanel('save')]];
+function header(){$('ovr').firstChild.textContent=overall(profile);$('who').textContent=`${profile.name} #${profile.number}`;$('vc').textContent=`${profile.vc} VC`}
+function show(screen){ui.screen=screen;$('top').hidden=screen=='play';$('carousel').hidden=screen!='home';$('panel').hidden=screen=='home'||screen=='play';$('hud').hidden=screen!='play';$('end').hidden=true;header()}
+function play(mode){unlockAudio();sfx.ui();show('play');startMode(mode)}
+function goHome(){show('home');ui.view='hero';enterMenu()}
+for(const[title,sub,hue,go]of TILES){const t=el('button',{className:'tile',type:'button'},el('b',{textContent:title}),el('span',{textContent:sub}));t.style.setProperty('--hue',hue);
+ t.onpointermove=e=>{const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;t.style.setProperty('--ry',x*14+'deg');t.style.setProperty('--rx',-y*12+'deg');t.style.setProperty('--px',x*30+'px');t.style.setProperty('--py',y*24+'px')};
+ t.onpointerleave=t.onpointercancel=()=>{for(const p of['--ry','--rx','--px','--py'])t.style.removeProperty(p)};
+ t.onclick=()=>{if(!dragged){unlockAudio();sfx.ui();go()}};$('carousel').append(t)}
+// mouse drag scrolling (touch scrolls natively)
+let drag=null,dragged=false;
+$('carousel').onpointerdown=e=>{dragged=false;if(e.pointerType=='mouse')drag={x:e.clientX,s:$('carousel').scrollLeft}};
+addEventListener('pointermove',e=>{if(drag){const d=e.clientX-drag.x;if(abs(d)>6)dragged=true;$('carousel').scrollLeft=drag.s-d}});
+addEventListener('pointerup',()=>drag=null);
+const PANELS={builder:{title:'MyPLAYER',tabs:{Body:['hero','idle'],Face:['face','idle'],Attributes:['hero','dribble'],Animations:['anim','shot']}},
+ locker:{title:'Locker Room',tabs:{Tops:['torso','idle'],Bottoms:['legs','idle'],Kicks:['feet','idle'],Extras:['torso','idle'],Jersey:['back','idle']}},
+ save:{title:'Save / Load',tabs:{Player:['court','idle']}}};
+function openPanel(name){show(name);$('ptitle').textContent=PANELS[name].title;$('tabs').replaceChildren(...Object.keys(PANELS[name].tabs).map(t=>el('button',{type:'button',textContent:t,onclick:()=>openTab(t)})));openTab(Object.keys(PANELS[name].tabs)[0])}
+function openTab(t){ui.tab=t;const[view,pv]=PANELS[ui.screen].tabs[t];ui.view=view;game.turn=view=='back'?PI:0;game.turnV=0;setPreview(pv);
+ for(const b of $('tabs').children)b.className=b.textContent==t?'on':'';$('pbody').scrollTop=0;renderTab()}
+function changed(rebuild){clampAttributes(profile);if(rebuild)me.character.build(profile);saveProfile();header()}
+function slider(label,value,lo,hi,step,fmt,set){const out=el('output',{textContent:fmt(value)}),inp=el('input',{type:'range',min:lo,max:hi,step,value,'aria-label':label});
+ inp.oninput=()=>{const v=set(+inp.value)??+inp.value;inp.value=v;out.textContent=fmt(v)};return el('div',{className:'row'},el('label',{textContent:label}),inp,out)}
+function chips(options,current,pick){return el('div',{className:'chips'},...options.map(([id,text])=>el('button',{type:'button',textContent:text,className:id===current?'on':'',onclick:()=>pick(id)})))}
+function group(title,...kids){return el('div',{},el('div',{className:'row'},el('b',{textContent:title})),...kids)}
+function swatches(list,current,pick){return el('div',{className:'chips'},...list.map(c=>{const b=el('button',{type:'button',className:'sw'+(c==current?' on':''),'aria-label':c,onclick:()=>pick(c)});b.style.background=c;return b}))}
+const feet=cm=>`${floor(cm/2.54/12)}'${Math.round(cm/2.54)%12}"`;
+function renderTab(){
+ const p=profile,body=$('pbody'),top=body.scrollTop,add_=(...n)=>body.append(...n);body.replaceChildren();
+ const redo=rebuild=>{changed(rebuild);renderTab()};
+ if(ui.tab=='Body'){
+  const reach=el('div',{className:'cap'}),note=()=>{const d=me.character.dims;reach.textContent=`Standing reach ${(d.reach*100).toFixed(0)} cm. Mesh: ${Math.round(me.character.triangles)} triangles, ${me.character.drawCalls} draw calls.`};
+  for(const[k,label,fmt]of[['heightCm','Height',v=>feet(v)],['weightKg','Weight',v=>`${Math.round(v*2.2046)} lb`],['wingspanCm','Wingspan',feet],['shoulder','Shoulders',v=>`${Math.round(v*100)}%`],['muscle','Muscle',v=>`${Math.round(v*100)}%`]]){
+   const[lo,hi]=DATA.body[k];add_(slider(label,p.body[k],lo,hi,hi>2?1:.01,fmt,v=>{p.body[k]=v;changed(true);note()}))}
+  add_(reach);note();
+  add_(group('Skin',swatches(DATA.skins,p.look.skin,c=>{p.look.skin=c;redo()})),group('Hair',chips(DATA.hair.map((n,i)=>[i,n]),p.look.hair,i=>{p.look.hair=i;redo(true)}),el('div',{className:'row'},el('label',{textContent:'Hair color'}),el('input',{type:'color',value:p.look.hairColor,'aria-label':'Hair color',oninput:e=>{p.look.hairColor=e.target.value;changed()}}))))}
+ if(ui.tab=='Face')for(const k of DATA.face)add_(slider(k[0].toUpperCase()+k.slice(1),p.face[k],-1,1,.05,v=>v.toFixed(2),v=>{p.face[k]=v;changed()}));
+ if(ui.tab=='Attributes'){
+  add_(el('div',{className:'cap',textContent:'Caps come from height, weight and wingspan. Upgrades cost 25 VC a point.'}));
+  for(const[k,a]of Object.entries(DATA.attributes)){const cap=attrCap(p,k),v=p.attributes[k];
+   add_(el('div',{className:'row'},el('label',{textContent:a.name}),el('b',{textContent:v}),el('span',{className:'cap',textContent:`cap ${cap}`}),
+    el('button',{type:'button',textContent:'+1',disabled:v>=cap||p.vc<25,onclick:()=>{p.attributes[k]++;p.vc-=25;redo()}})))}
+  add_(group('Badges',...Object.entries(DATA.badges).map(([id,b])=>{const t=badge(p,id),m=badgeTier(attrCap(p,b.attr)),name=i=>i<0?'Locked':DATA.badgeTiers[i][0];
+   return el('div',{className:'row'},el('label',{textContent:b.name}),el('span',{className:'tier',textContent:name(t)}),el('span',{className:'cap',textContent:`max ${name(m)}. ${b.info}`}))})))}
+ if(ui.tab=='Animations'){const an=p.animations,T=DATA.anims;
+  const pick=(title,key,table,pv)=>group(title,chips(Object.entries(table).map(([id,o])=>[id,o.name]),an[key],id=>{an[key]=id;setPreview(pv);redo()}));
+  add_(pick('Jumpshot base','jumpBase',T.jumpBase,'shot'),pick('Upper release 1','release1',T.release,'shot'),pick('Upper release 2','release2',T.release,'shot'),
+   slider('Release blend',an.releaseBlend,0,1,.05,v=>`${Math.round(v*100)}% #2`,v=>{an.releaseBlend=v;changed();if(game.preview.kind!='shot')setPreview('shot')}),
+   pick('Dribble style','dribbleStyle',T.dribbleStyle,'dribble'),pick('Signature size-up','sizeUp',T.sizeUp,'sizeup'),pick('Dunk package','dunk',T.dunk,'dunk'),
+   pick('Green celebration','celebration',T.celebration,'celebrate'),pick('Green effect','greenFx',T.greenFx,'shot'))}
+ const slotsFor={Tops:['top'],Bottoms:['bottom','socks'],Kicks:['shoes'],Extras:['sleeve','head']}[ui.tab];
+ if(slotsFor)for(const slot of slotsFor){
+  const owned=(id,it)=>!it.price||p.owned.includes(id),cur=p.equipped[slot];
+  add_(group({top:'Tops',bottom:'Bottoms',socks:'Socks',shoes:'Sneakers',sleeve:'Sleeve',head:'Headwear'}[slot],
+   chips(Object.entries(DATA.clothing[slot]).map(([id,it])=>[id,owned(id,it)?it.name:`${it.name} (${it.price} VC)`]),cur,id=>{const it=DATA.clothing[slot][id];
+    if(!owned(id,it)){if(p.vc<it.price){flash('Not enough VC');return}p.vc-=it.price;p.owned.push(id)}p.equipped[slot]=id;redo(true)})));
+  if(p.colors[cur])add_(el('div',{className:'row'},el('label',{textContent:'Colorway'}),...p.colors[cur].map((c,i)=>el('input',{type:'color',value:c,'aria-label':['Main','Trim','Accent'][i]+' color',oninput:e=>{p.colors[cur][i]=e.target.value;changed()}}))),
+   el('div',{className:'row'},el('label',{textContent:'Material'}),chips(DATA.fabrics.map((n,i)=>[i,n]),p.fabrics[cur],i=>{p.fabrics[cur]=i;redo()})))}
+ if(ui.tab=='Jersey'){
+  if(p.equipped.top=='hoodie')add_(el('div',{className:'cap',textContent:'Name and number show on the jersey and tee, and on the hoodie body.'}));
+  add_(el('div',{className:'row'},el('label',{textContent:'Name'}),el('input',{type:'text',value:p.name,maxLength:12,'aria-label':'Name',oninput:e=>{p.name=e.target.value.replace(/[^\w .'-]/g,'').toUpperCase()||'ROOKIE';me.character.paintNames();changed()}})),
+   el('div',{className:'row'},el('label',{textContent:'Number'}),el('input',{type:'number',value:p.number,min:0,max:99,'aria-label':'Number',oninput:e=>{p.number=clamp(Math.round(+e.target.value||0),0,99);me.character.paintNames();changed()}})))}
+ if(ui.tab=='Player'){
+  const box=el('textarea',{value:JSON.stringify(p),'aria-label':'Save data'});
+  const load=text=>{try{profile=sanitize(JSON.parse(text))}catch{flash('That is not valid JSON');return}me.profile=profile;me.character.build(profile);saveProfile();header();renderTab();flash('Player loaded','#3ddc6e')};
+  add_(el('div',{className:'cap',textContent:'Your player saves on this device by itself. Copy or download this to move it.'}),box,
+   el('div',{className:'row'},el('button',{type:'button',textContent:'Copy',onclick:()=>navigator.clipboard?.writeText(box.value).then(()=>flash('Copied'),()=>box.select())}),
+    el('button',{type:'button',textContent:'Download',onclick:()=>{const a=el('a',{href:URL.createObjectURL(new Blob([box.value],{type:'application/json'})),download:'myplayer.json'});a.click();URL.revokeObjectURL(a.href)}}),
+    el('button',{type:'button',textContent:'Load from box',onclick:()=>load(box.value)})),
+   el('div',{className:'row'},el('label',{textContent:'Load file'}),el('input',{type:'file',accept:'.json,application/json','aria-label':'Load file',onchange:e=>e.target.files[0]?.text().then(load)})))}
+ body.scrollTop=top}
+$('back').onclick=()=>{sfx.ui();goHome()};$('quit').onclick=$('leave').onclick=goHome;
+$('again').onclick=()=>{$('end').hidden=true;startMode(game.mode)};
