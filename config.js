@@ -31,7 +31,7 @@ const DATA={
    push:{name:'Set Shot Push',setU:1.86,setF:.3,side:.08,relU:2.22,relF:.52}},
   dribbleStyle:{basic:{name:'Balanced',rate:1,height:1,wide:1},tight:{name:'Tight Handle',rate:1.22,height:.84,wide:.86},loose:{name:'Loose Rhythm',rate:.85,height:1.1,wide:1.12}},
   sizeUp:{cross:{name:'Double Cross',moves:['cross','cross']},rhythm:{name:'Legs to Cross',moves:['between','cross']},showtime:{name:'Showtime',moves:['hesi','behind','between','cross']}},
-  dunk:{one:{name:'One Hand'},two:{name:'Two Hand Power'},tomahawk:{name:'Tomahawk'}},
+  dunk:{one:{name:'One Hand'},two:{name:'Two Hand Power'},tomahawk:{name:'Tomahawk'},cradle:{name:'Cradle'},windmill:{name:'Windmill'}},
   celebration:{auto:{name:'Random'},fist:{name:'Fist Pump'},goggles:{name:'3-Point Goggles'},turn:{name:'Turn Away'}},
   greenFx:{ring:{name:'Neon Shockwave'},flame:{name:'Flame Trail'},bolt:{name:'Lightning'}}},
  // hide = body regions masked while the item is worn (see REGION in character.js)

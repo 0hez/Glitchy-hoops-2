@@ -75,7 +75,7 @@ function layupRelease(){
  if(make){b.v=v;b.locked=true}else{b.v=[v[0]+(random()-.5)*1.1,v[1]-.2,v[2]*(1.1+random()*.2)];flash('Rimmed out')}}
 function slam(){
  const d=game.drive,b=game.ball;d.done=true;game.phase='flight';const contest=contestAmount();
- if(hasDefender()&&contest>.65&&badge(me.profile,'posterizer')<1&&random()<contest*.4){d.blocked=true;b.v=[(random()-.5)*4,2,4];Object.assign(b,{age:0,stage:0,scored:false,locked:false});flash('Blocked at the rim','#ff5d4a');sfx.board(6);return}
+ if(hasDefender()&&contest>.65&&badge(me.profile,'posterizer')<1&&random()<contest*.4){d.blocked=true;b.v=[(random()-.5)*4,2,4];Object.assign(b,{age:0,stage:0,scored:false,locked:false});flash('Blocked at the rim','#ff5d4a');hitRim(2,(random()-.5));sfx.board(6);return}
  Object.assign(b,{p:[hoop[0],hoop[1]+.09,hoop[2]],v:[0,-6.5,0],w:[3,0,0],age:0,stage:0,grazed:0,scored:false,locked:true});
  hitRim(5.5,(random()-.5)*1.2);sfx.slam();game.pulse=1;game.hitstop=.11;fx.burst(me.profile.animations.greenFx=='bolt'?'bolt':'ring',[me.x,0,me.z])}
 function onBallEvents(events){

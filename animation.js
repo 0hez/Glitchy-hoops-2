@@ -140,13 +140,13 @@ function placeLegs(A,D,legs,jump){legs.forEach((l,i)=>{const f=A.feet[i];f.p=toW
 // One-foot takeoff: two running steps, left foot plants, right knee drives up, both legs trail at the slam
 const DUNK_R=[[0,[.17,0,0]],[.09,[.17,.2,.22]],[.17,[.17,0,.38]],[.27,[.17,0,-.22]],[.35,[.17,.18,-.3]],[.45,[.17,.56,.3]],[.57,[.18,.34,-.05]],[.64,[.18,.3,-.26]],[.73,[.18,.16,.24]],[.82,[.2,.1,.06]],[.94,[.24,0,.06]]];
 const DUNK_L=[[0,[-.17,0,0]],[.09,[-.17,0,-.3]],[.18,[-.17,.18,-.34]],[.27,[-.17,.18,.14]],[.34,[-.17,0,.3]],[.45,[-.17,.1,-.3]],[.57,[-.18,.3,-.4]],[.64,[-.18,.24,-.34]],[.73,[-.18,.12,.3]],[.82,[-.2,.08,.1]],[.94,[-.24,0,-.06]]];
-function dunkFrame(kind,D,u,from,blocked){const k=D.k,two=kind=='two';
+function dunkFrame(kind,D,u,from,blocked){const k=D.k,two=kind=='two'||kind=='cradle';
  const J=clamp(3.27-(D.top-.055)-D.upper-D.fore,.75,1.35);
  const jump=keyed([[0,0],[.34,0],[.43,J*.6],[.53,J*.95],[.59,J],[.66,J*.96],[.79,J*.9],[.86,J*.45],[.93,0],[1,0]],u);
  const hip=keyed([[0,.08],[.17,.14],[.31,.3],[.4,0],[.86,0],[.94,.34],[1,.12]],u)*k,lift=jump-hip;
  const slam=[two?0:.05,hoop[1]+.16,.45];
- const mid=kind=='tomahawk'?[.2,2.1*k+lift,-.34]:two?[0,2.28*k+lift,-.16]:[.46,1.8*k+lift,.0];
- const ball=keyedV([[0,from],[.17,[two?0:.22,1.02*k-hip,.34]],[.33,[two?0:.26,1.12*k-hip,.28]],[.47,mid],[.56,[two?0:.16,D.reach+lift+.04,.14]],[SLAM,slam]],u);
+ const mid=kind=='cradle'?[0,1.35*k+lift,.42]:kind=='windmill'?[.3,2.2*k+lift,-.32]:kind=='tomahawk'?[.2,2.1*k+lift,-.34]:two?[0,2.28*k+lift,-.16]:[.46,1.8*k+lift,.0];
+ const ball=keyedV([[0,from],[.17,[two?0:.22,1.02*k-hip,.34]],[.33,[two?0:.26,1.12*k-hip,.28]],...(kind=='windmill'?[[.39,[.42,1.2*k+lift,.32]],[.44,[.52,1.35*k+lift,-.3]],[.5,mid]]:[[.47,mid]]),[.56,[two?0:.16,D.reach+lift+.04,.14]],[SLAM,slam]],u);
  const n=s=>two?keyedV([[0,[s,.2,0]],[.5,[s,0,-.3]],[SLAM,[s*.75,.55,-.35]]],u):keyedV([[0,[.7,.5,-.2]],[.45,[0,-.2,-1]],[.56,[0,.25,-1]],[SLAM,[0,.85,-.55]]],u);
  const main=grip(ball,n(1),1,[0,.6,.8]);main.pole=[.8,-.2,.4];
  let other;if(two){other=grip(ball,n(-1),-1,[0,.6,.8]);other.pole=[-.8,-.2,.4]}
