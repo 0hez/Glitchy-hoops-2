@@ -37,9 +37,9 @@ const DRIVE_RANGE=7.2;
 function approachSpeed(){const to=norm([-me.x,0,hoop[2]-me.z]);return me.vx*to[0]+me.vz*to[2]}
 function startDrive(kind){
  const away=norm([me.x-hoop[0],0,max(.35,me.z-hoop[2])]),dist=hypot(me.x-hoop[0],me.z-hoop[2]),at=d=>[hoop[0]+away[0]*d,hoop[2]+away[2]*d];
- const dunk=kind=='dunk',end=at(dunk?RR+.2:.8),td=dunk?min(dist,clamp(dist*.85,1.5,3.6)):dist,takeoff=at(td);
+ const dunk=kind=='dunk',far=!dunk&&dist>3.8,end=at(dunk?RR+.2:far?dist-1.1:.8),td=dunk?min(dist,clamp(dist*.85,1.5,3.6)):dist,takeoff=at(td);
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.shot=null;game.phase=kind;
- game.drive={kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1,t:0,run:dunk?max(0,dist-td)/5.5:max(.14,(dist-3)/5.5),air:dunk?max(0,td-RR-.2)/5:max(0,min(dist,3)-.8)/5.5,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
+ game.drive={far,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1,t:0,run:dunk?max(0,dist-td)/5.5:far?.14:max(.14,(dist-3)/5.5),air:dunk?max(0,td-RR-.2)/5:far?.2:max(0,min(dist,3)-.8)/5.5,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
 function tryDunk(){const d=hypot(me.x-hoop[0],me.z-hoop[2]);
  if(attr('dunk')<70)flash('Needs 70 Driving Dunk');else if(d>5.3)flash('Drive closer to dunk');else if(me.stamina<.15)flash('Too tired to dunk');else startDrive('dunk')}
 function startAttack(){
@@ -71,8 +71,8 @@ function layupRelease(){
  Object.assign(b,{age:0,stage:0,grazed:0,scored:false,locked:false,w:[12,0,0]});
  if(hasDefender()&&contest>.75&&random()<(contest-.6)*.8){b.v=[(random()-.5)*3,0,3];flash('Blocked','#ff5d4a');sfx.board(5);return}
  const make=random()<clamp(.5+attr('close')/190-contest*.5,.1,.98);
- const v=solveShot(b.p,[hoop[0],hoop[1]-.15,hoop[2]],.58,b.w);
- if(make){b.v=v;b.locked=true}else{b.v=[v[0]+(random()-.5)*1.1,v[1]-.2,v[2]*(1.1+random()*.2)];flash('Rimmed out')}}
+ const dist=hypot(me.x,me.z-hoop[2]),v=solveShot(b.p,d.far?hoop:[hoop[0],hoop[1]-.15,hoop[2]],d.far?clamp(.7+dist*.08,1,1.3):.58,b.w);
+ if(make){b.v=v;b.locked=true}else{b.v=d.far?[v[0]+(random()-.5)*.35,v[1],v[2]*(random()<.5?.93:1.07)]:[v[0]+(random()-.5)*1.1,v[1]-.2,v[2]*(1.1+random()*.2)];flash('Rimmed out')}}
 function slam(){
  const d=game.drive,b=game.ball;d.done=true;game.phase='flight';const contest=contestAmount();
  if(!d.poster&&hasDefender()&&contest>.65&&badge(me.profile,'posterizer')<1&&random()<contest*.4){d.blocked=true;b.v=[(random()-.5)*4,2,4];Object.assign(b,{age:0,stage:0,scored:false,locked:false});flash('Blocked at the rim','#ff5d4a');hitRim(2,(random()-.5));sfx.board(6);return}

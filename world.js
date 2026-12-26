@@ -118,8 +118,7 @@ if(id<.5){vec2 h=p.xz-vec2(0,-6);vec3 a;
  float bs=dot(ball-p,R);if(bs>0.)rc=mix(rc,vec3(.7,.25,.05),1.-smoothstep(.1,.16,length(ball-p-R*bs)));
  float coat=floorType<.5?1.:.3;c=mix(c,rc,clamp(F*coat+.05*coat,0.,.6))+SUNCOL*ggx(vec3(0,1,0),V,.12)*F*coat*(1.-sd);
  vec2 bd=p.xz-ball.xz,d1=p.xz-pl.xz,d2=p.xz-pl2.xz;
- c*=(1.-.6*exp(-dot(bd,bd)*55.)*max(0.,1.-ball.y*1.6))*(1.-.35*exp(-dot(d1,d1)*14.))*(1.-.35*exp(-dot(d2,d2)*14.));
- c+=(paint*.8+vec3(.1,.45,.7))*ln(abs(p.x)-7.3)*(NIGHT>.5?1.3:.7);}
+ c*=(1.-.6*exp(-dot(bd,bd)*55.)*max(0.,1.-ball.y*1.6))*(1.-.35*exp(-dot(d1,d1)*14.))*(1.-.35*exp(-dot(d2,d2)*14.));}
 else if(id<1.5)c=shade(vec3(.9,.2,.04),N,p,.35,.1);
 else if(id<2.5){N=normalize(N+(vec3(hs(floor(l.xy*48.)),hs(floor(l.yz*48.)),hs(floor(l.zx*48.)))-.5)*.22);float seam=min(min(abs(l.x),abs(l.y)),abs(abs(l.x)-.62-.2*l.y*l.y));
  c=shade(mix(vec3(.04),vec3(.85,.3,.04)*(.85+.3*no(l.xy*60.+l.z*40.)),smoothstep(.025,.06,seam)),N,p,.6,.04);}
@@ -132,7 +131,7 @@ else if(id<7.5)c=haze(col*(.85+.3*step(.5,fract(p.y*9.))),p);
 else c=haze(shade(col*(.6+.7*no(p.xy*7.+p.z*5.)),N,p,.95,.01),p);
 o=vec4(c,0);}`);
 // Crepuscular rays, depth of field for the menu camera, then exposure and contrast
-const post=prog(quad,`in vec2 v;out vec4 o;uniform sampler2D t,dt;uniform vec2 sp,px,mv;uniform float k,focus,blur,nr,fr,expo;
+const post=prog(quad,`in vec2 v;out vec4 o;uniform sampler2D t,dt;uniform vec2 sp,px;uniform float k,focus,blur,nr,fr,expo;
 float depthAt(vec2 u){float z=texture(dt,u).r*2.-1.;return 2.*nr*fr/(fr+nr-z*(fr-nr));}
 float coc(float d){return clamp((abs(d-focus)-.7)/(d+1.),0.,1.)*blur;}
 void main(){vec2 u=v*.5+.5,d=(sp-u)/32.;vec3 r=vec3(0);float w=1.;vec2 q=u+d*hs(u*913.);
@@ -143,12 +142,10 @@ if(blur>0.){float cd=depthAt(u),c=coc(cd),tot=1.;
   float sd=depthAt(q2),sc=coc(sd);if(sd>cd)sc=min(sc,c);float wt=smoothstep(rad-1.,rad+1.,sc);
   vec3 s=texture(t,q2).rgb;base+=mix(base/tot,s,wt)*1.;tot+=1.;}
  base/=tot;}
-vec3 col=(base+r*SUNCOL*.028*k)*expo;if(blur<=0.&&length(mv)>.0015){for(int i=1;i<7;i++)base+=texture(t,u+mv*(float(i)/6.-.5)).rgb;base/=7.;col=(base+r*SUNCOL*.028*k)*expo;}
-float d0=depthAt(u),ao=0.;vec3 bl=vec3(0);
+vec3 col=(base+r*SUNCOL*.028*k)*expo;float d0=depthAt(u),ao=0.;
 for(int i=0;i<16;i++){float a=float(i)*2.39996;vec2 o2=vec2(cos(a),sin(a))*px;
- float df=d0-depthAt(u+o2*(4.+float(i)));ao+=step(.04,df)*(1.-smoothstep(.2,.9,df));
- bl+=max(texture(t,u+o2*(3.+float(i)*2.2)).rgb-.72,0.);}
-col*=1.-.4*ao/16.;col+=bl*.16;
+ float df=d0-depthAt(u+o2*(4.+float(i)));ao+=step(.04,df)*(1.-smoothstep(.2,.9,df));}
+col*=1.-.4*ao/16.;
 float fg=(1.-exp(-d0*.008))*(.12+.5*exp(-length(u-sp)*2.5)*step(.001,k));col=mix(col,SUNCOL*.75,clamp(fg,0.,.45));
 col*=1.08;col=clamp(col*(2.51*col+.03)/(col*(2.43*col+.59)+.14),0.,1.);
 o=vec4(col*(1.-.18*dot(v,v)*.5),1);}`);
@@ -245,11 +242,9 @@ function drawWorld(cam,shadow){
  drawObj(cube,[0,1.6,-6.9],[.18,3.2,.18],5);drawObj(cube,[0,3.2,-6.68],[.14,.14,.45],5);
  drawObj(cube,[0,3.45,-6.45],[1.8,1.1,.1],3);
  for(const q of props){obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,q.M||identity3,q.col)}}
-let lastRef=null;
 function present(cam,dof){
- const ref=cam.project([0,1.5,-4]),mv=!dof&&ref&&lastRef?[clamp((ref[0]-lastRef[0])/innerWidth,-.025,.025),clamp((lastRef[1]-ref[1])/innerHeight,-.025,.025)]:[0,0];lastRef=ref;
  const F=cam.F,sv=dot(sun,F),sp=[.5+.5*(dot(sun,cam.R)/sv/cam.tn/cam.as+cam.shift[0]),.5+.5*(dot(sun,cam.U)/sv/cam.tn+cam.shift[1])];
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindVertexArray(null);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,scene);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,depthTex);
- post.use({mv,sp,k:sm(0,.5,sv)*theme.rays,expo:theme.exposure,px:[1/cw,1/ch],focus:dof?.focus||1,blur:dof?dof.blur*ch/900:0,nr:cam.nr,fr:cam.fr});
+ post.use({sp,k:sm(0,.5,sv)*theme.rays,expo:theme.exposure,px:[1/cw,1/ch],focus:dof?.focus||1,blur:dof?dof.blur*ch/900:0,nr:cam.nr,fr:cam.fr});
  gl.uniform1i(post.loc('t'),2);gl.uniform1i(post.loc('dt'),3);gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE0)}
