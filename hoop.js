@@ -8,7 +8,9 @@ const TUNE={
  spinSoft:.1,           // restitution removed by full backspin
  lip:.75,rimMu:.45,     // inner-lip damping, spin friction
  glassMin:.72,glassMax:.84,
- netDrag:.975,netShape:.012,netIters:4};
+ netDrag:.985,netShape:.006,netIters:3,
+ netStretch:.16,netCord:.1,netGrip:.9,  // loop give, cord give, how hard the ball drags the net
+ netWhip:4.2,netFlare:2.2};           // m/s kick to the bottom loop as the ball leaves
 // Sound and camera hooks. force is 0..1.
 const HoopFX={onSwish(){},onRimHit(force){},onBackboardHit(force){},onNetWhip(force){},shake:0};
 const GRAVITY=9.81,FIXED=1/120,SUB=6,HSTEP=FIXED/SUB,TUBE=.022,MAGNUS=.011;
@@ -72,30 +74,36 @@ function stepBall(b,dt,events){b.age+=dt;b.acc=min((b.acc||0)+dt,.1);
 // ---------- Net: 12 around x 5 rings, all state preallocated
 function createNet(){
  const N=12,R=5,pos=new Float32Array(N*R*3),old=new Float32Array(N*R*3),home=new Float32Array(N*R*3),links=[],lines=[],pts=[];
- for(let j=0;j<R;j++)for(let i=0;i<N;i++){const k=j*N+i,a=(i+(j%2)*.5)/N*2*PI,f=j/(R-1),r=RR*(1-.5*f);
+ for(let j=0;j<R;j++)for(let i=0;i<N;i++){const k=j*N+i,a=(i+(j%2)*.5)/N*2*PI,f=j/(R-1),r=RR*(1-.62*f); // bottom loop is narrower than the ball, so it has to stretch
   home.set([cos(a)*r,-.44*f,sin(a)*r],k*3);pos.set([hoop[0]+home[k*3],hoop[1]+home[k*3+1],hoop[2]+home[k*3+2]],k*3);pts.push({p:pos.subarray(k*3,k*3+3)})}
  old.set(pos);
  const link=(a,b,draw)=>{links.push([a,b,hypot(pos[a*3]-pos[b*3],pos[a*3+1]-pos[b*3+1],pos[a*3+2]-pos[b*3+2])]);if(draw)lines.push([a,b])};
- for(let j=0;j<R;j++)for(let i=0;i<N;i++){const k=j*N+i;if(j<R-1){link(k,k+N,true);link(k,(j+1)*N+(i+(j%2?1:N-1))%N,true)}if(j)link(k,j*N+(i+1)%N,j==R-1)}
- let acc=0;
+ const cord=()=>links[links.length-1].push(1);
+ for(let j=0;j<R;j++)for(let i=0;i<N;i++){const k=j*N+i;if(j<R-1){link(k,k+N,true);cord();link(k,(j+1)*N+(i+(j%2?1:N-1))%N,true);cord()}if(j)link(k,j*N+(i+1)%N,j==R-1)}
+ let acc=0,wait=0,pend=null;
  // add velocity (m/s) to particle k
  const kick=(k,x,y,z)=>{old[k*3]-=x*FIXED;old[k*3+1]-=y*FIXED;old[k*3+2]-=z*FIXED};
- function collide(ball){const c=ball.p,min_=BR+.008;for(let k=N*3;k<N*R*3;k+=3){const dx=pos[k]-c[0],dy=pos[k+1]-c[1],dz=pos[k+2]-c[2],d2=dx*dx+dy*dy+dz*dz;
-   if(d2<min_*min_&&d2>1e-8){const q=min_/Math.sqrt(d2);pos[k]=c[0]+dx*q;pos[k+1]=c[1]+dy*q;pos[k+2]=c[2]+dz*q}}}
+ // push cords outside the ball and let friction drag them along with it
+ function collide(ball,grip){const c=ball.p,v=ball.v,m=BR+.018;for(let k=N*3;k<N*R*3;k+=3){const dx=pos[k]-c[0],dy=pos[k+1]-c[1],dz=pos[k+2]-c[2],d2=dx*dx+dy*dy+dz*dz;
+   if(d2<m*m&&d2>1e-8){const q=m/Math.sqrt(d2);pos[k]=c[0]+dx*q;pos[k+1]=c[1]+dy*q;pos[k+2]=c[2]+dz*q;
+    if(grip)for(let a=0;a<3;a++)old[k+a]+=(pos[k+a]-old[k+a]-v[a]*FIXED)*grip}}}
+ function flick(w){for(let k=N*2;k<N*R;k++){const s=(k/N|0)/(R-1),x=pos[k*3]-hoop[0],z=pos[k*3+2]-hoop[2],r=hypot(x,z)||1,out=(w.clean?TUNE.netFlare:.8)*s*w.power;
+   const snag=w.hit&&(x*(w.hit[0]-hoop[0])+z*(w.hit[2]-hoop[2]))/(r*RR)>.3?.35:1;
+   kick(k,x/r*out+w.vx*.3,TUNE.netWhip*(w.clean?1:.55)*s*s*w.power*snag,z/r*out+w.vz*.3)}}
  function tick(ball){const s=rimState;
   for(let k=0;k<N*R;k++){const i=k*3,hx=home[i],hy=home[i+1],hz=home[i+2],tx=hoop[0]+hx,tz=hoop[2]+hz,ty=hoop[1]+hy-s.pitch*(tz-HINGE[2])+s.roll*hx;
    if(k<N){pos[i]=old[i]=tx;pos[i+1]=old[i+1]=ty;pos[i+2]=old[i+2]=tz;continue}
    for(let a=0;a<3;a++){const c=pos[i+a],t=a==0?tx:a==1?ty:tz;pos[i+a]=c+(c-old[i+a])*TUNE.netDrag+(t-c)*TUNE.netShape-(a==1?GRAVITY*.4*FIXED*FIXED:0);old[i+a]=c}}
-  collide(ball);
+  const held=Math.abs(ball.v[1])>1.5?TUNE.netGrip*.3:0; // no dragging from a ball resting or dribbled
+  collide(ball,held);
   for(let it=0;it<TUNE.netIters;it++)for(let n=0;n<links.length;n++){const L=links[n],a=L[0]*3,b=L[1]*3,dx=pos[b]-pos[a],dy=pos[b+1]-pos[a+1],dz=pos[b+2]-pos[a+2],d=hypot(dx,dy,dz)||1;
-   if(d<L[2]*.9)continue;const c=(d-L[2])/d*.5,fa=L[0]<N?0:L[1]<N?2:1,fb=L[1]<N?0:L[0]<N?2:1;
+   if(d<L[2]*.9)continue;const c=(d-L[2])/d*.5*(L[3]?TUNE.netCord:TUNE.netStretch),fa=L[0]<N?0:L[1]<N?2:1,fb=L[1]<N?0:L[0]<N?2:1;
    pos[a]+=dx*c*fa;pos[a+1]+=dy*c*fa;pos[a+2]+=dz*c*fa;pos[b]-=dx*c*fb;pos[b+1]-=dy*c*fb;pos[b+2]-=dz*c*fb}
-  collide(ball)}
+  collide(ball,0);
+  if(pend&&(wait-=FIXED)<=0){flick(pend);pend=null}}
  return{pts,lines,
-  splash(v,at){for(let k=N;k<N*R;k++){const dx=pos[k*3]-at[0],dz=pos[k*3+2]-at[2],d=hypot(dx,dz);if(d<.27){const f=v*(1-d/.27)*.25;kick(k,(hoop[0]-pos[k*3])*f*3,-f,(hoop[2]-pos[k*3+2])*f*3)}}},
-  whip(v,clean,hit){const power=clamp(abs(v[1])/7,0,1);HoopFX.onNetWhip(power);
-   for(let k=N*2;k<N*R;k++){const s=(k/N|0)/(R-1),x=pos[k*3]-hoop[0],z=pos[k*3+2]-hoop[2],r=hypot(x,z)||1,out=(clean?1.6:.5)*s*power;
-    const snag=hit&&(x*(hit[0]-hoop[0])+z*(hit[2]-hoop[2]))/(r*RR)>.3?.35:1;
-    kick(k,x/r*out+v[0]*.2,(clean?3.2:.8)*s*s*power*snag,z/r*out+v[2]*.2)}},
+  splash(v,at){for(let k=N;k<N*R;k++){const dx=pos[k*3]-at[0],dz=pos[k*3+2]-at[2],d=hypot(dx,dz);if(d<.27){const f=v*(1-d/.27)*.6;kick(k,(hoop[0]-pos[k*3])*f*3,-f,(hoop[2]-pos[k*3+2])*f*3)}}},
+  // fire the snap a beat later, once the ball has cleared the bottom loop
+  whip(v,clean,hit){const power=clamp(abs(v[1])/6,.45,1);HoopFX.onNetWhip(power);pend={vx:v[0],vz:v[2],power,clean,hit};wait=.05},
   step(dt,ball){acc=min(acc+dt,.1);while(acc>=FIXED){acc-=FIXED;tick(ball)}}}}
 const net=createNet();
