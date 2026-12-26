@@ -148,6 +148,11 @@ function updatePlayer(dt){
   const span=(t0,len,a,b)=>a+(b-a)*clamp((d.t-t0)/len,0,1),F=d.air,G=.22;
   d.u=min(1,dunk?(d.t<G?span(0,G,0,.34):d.t<G+F?span(G,F,.34,SLAM+.001):(T=>d.t<G+F+T?span(G+F,T,SLAM,.74):d.t<G+F+T+.32?span(G+F+T,.32,.74,.9):span(G+F+T+.32,.34,.9,1))(DUNKS[d.style].hang?.45:.1)):d.t<d.run?.42*d.t/d.run:d.u<LAYUP_RELEASE?.42+(LAYUP_RELEASE-.42)*min(1,(d.t-d.run)/air):d.u+dt/T);
   const off=dunk?.34:.42,top=dunk?.62:1,w=clamp((d.u-off)/(top-off),0,1),q=!dunk?mix3([d.start[0],0,d.start[1]],[d.end[0],0,d.end[1]],min(1,d.t/(d.run+max(.34,d.air)))):d.u<off?mix3([d.start[0],0,d.start[1]],[d.takeoff[0],0,d.takeoff[1]],d.u/off):mix3([d.takeoff[0],0,d.takeoff[1]],[d.end[0],0,d.end[1]],w);
+  // Layups: keep steering while off the ground; the drift stays after landing
+  if(!dunk){d.drift=d.drift||[0,0,0,0];const m=d.drift;
+   if(d.jump>.03&&!(typeof cpu!='undefined'&&cpu)){const n=norm([d.start[0]-hoop[0],0,max(.35,d.start[1]-hoop[2])]),ease=min(1,dt*10);
+    m[2]+=((n[2]*input.x+n[0]*input.y)*3.2-m[2])*ease;m[3]+=((-n[0]*input.x+n[2]*input.y)*3.2-m[3])*ease;m[0]+=m[2]*dt;m[1]+=m[3]*dt}
+   q[0]=clamp(q[0]+m[0],-7,7);q[2]=clamp(q[2]+m[1],-5,5.2)}
   me.vx=(q[0]-me.x)/dt*.25;me.vz=(q[2]-me.z)/dt*.25;me.x=q[0];me.z=q[2];me.yaw=Math.atan2(hoop[0]-me.x,hoop[2]-me.z);me.vyaw=0;
   const f=dunk?dunkFrame(d.style,D,d.u,d.from,d.blocked,d.boost):layupFrame(D,d.u,d.from,d.side);pose=f.pose;jump=f.jump;d.jump=jump;key=d.kind;legs=f.legs;
   posterize();if(d.t<.03)flash(d.style,'#ffb347');
