@@ -4,11 +4,7 @@ const DATA={
  body:{heightCm:[175,221,193],weightKg:[70,135,95],wingspanCm:[175,235,203],shoulder:[.9,1.15,1],muscle:[0,1,.4]},
  face:['jaw','nose','brow','cheek'],
  courts:{
-  city:{name:'City Day',sun:[-.35,.75,.4],sunColor:[1,.95,.86],night:0,exposure:1.02,rays:0,scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
-  dawn:{name:'City Morning',sun:[.75,.28,.45],sunColor:[1,.76,.62],night:0,exposure:1.02,rays:0,scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
-  sunset:{name:'City Sunset',sun:[-.85,.25,.3],sunColor:[1,.55,.28],night:0,exposure:1.02,rays:0,scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
-  dusk:{name:'City Dusk',sun:[-.8,.12,-.3],sunColor:[.75,.42,.55],night:0,exposure:1.05,rays:0,scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
-  night:{name:'City Night',sun:[.3,.55,.6],sunColor:[.22,.3,.52],night:1,exposure:1.08,rays:0,scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]}},
+  city:{name:'City Street Court',sun:[-.35,.75,-.4],sunColor:[1,.93,.82],night:0,exposure:1.02,rays:0,scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]}},
  // cap = base + h*(height-193) + w*(weight-95) + s*(wingspan - height - 10)
  attributes:{
   close:{name:'Close Shot',base:90,h:.3,w:.05,s:.2},
