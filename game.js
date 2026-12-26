@@ -51,14 +51,16 @@ function startAttack(){
  game.phase='shot';game.shot={u:0,st,from:ballLocal(),released:false,window:greenWindow(),result:null};me.stamina=max(0,me.stamina-.07)}
 function release(){
  const s=game.shot,b=game.ball,m=meterAt(max(0,s.mt-.015)),ok=meterAt(s.mt)>=1-s.window||m>=1-s.window,e=ok?0:(s.mt<METER_T?-1:1)*(1-s.window-m)*.4,dist=hypot(me.x,me.z-hoop[2]),contest=contestAmount();game.contest=contest;
- s.released=true;s.releaseU=meterAt(s.mt);const green=ok;game.phase='flight';
+ s.released=true;s.releaseU=meterAt(s.mt);const smothered=cpu&&contest>.2&&random()<contest*.75,green=ok&&!smothered;game.phase='flight';
  Object.assign(b,{age:0,stage:0,grazed:0,scored:false,locked:false});
  const right=norm([-(hoop[2]-b.p[2]),0,hoop[0]-b.p[0]]);b.w=mul(right,14); // backspin
  const T=clamp(.9+dist*.062,1,1.5);
  const blocked=hasDefender()&&contest>.72&&random()<(contest-.6)*(1.05-attr('close')/200);
  if(blocked){b.v=[(random()-.5)*3,-1.5,3.2];s.result='miss';flash('Blocked','#ff5d4a');sfx.floor(6);return}
  if(green){makeShot(b,T,meterAt(s.mt)>=1-s.window*.4||m>=1-s.window*.4);s.result='green';me.profile.stats.greens++;onGreen();return}
- const err=abs(e)-s.window,k=1+Math.sign(e)*clamp(.022+err*.7,0,.14)+(random()-.5)*(contest*.04+hypot(me.vx,me.vz)*.008+.008);
+ const err=abs(e)-s.window;
+ if(!smothered&&err<.14&&random()<.35*(1-contest)){makeShot(b,T,false,true);s.result='rimin';game.messageT=0;$('msg').textContent='';return}
+ const k=1+(smothered?(random()<.5?-.08:.08):Math.sign(e)*clamp(.022+err*.7,0,.14))+(random()-.5)*(contest*.04+hypot(me.vx,me.vz)*.008+.008);
  const v=solveShot(b.p,hoop,T,b.w),side=(random()-.5)*(err*.35+.012);
  b.v=[v[0]*k-v[2]*side,v[1],v[2]*k+v[0]*side];s.result='miss';game.messageT=0;$('msg').textContent=''}
 function onGreen(){
@@ -71,7 +73,7 @@ function layupRelease(){
  const d=game.drive,b=game.ball,contest=contestAmount();d.done=true;game.phase='flight';
  Object.assign(b,{age:0,stage:0,grazed:0,scored:false,locked:false,w:[12,0,0]});
  if(hasDefender()&&contest>.75&&random()<(contest-.6)*.8){b.v=[(random()-.5)*3,0,3];flash('Blocked','#ff5d4a');sfx.board(5);return}
- const make=random()<clamp(.5+attr('close')/190-contest*.5,.1,.98);
+ const make=random()<clamp(.5+attr('close')/190-contest*(cpu?.85:.5),.1,.98);
  const dist=hypot(me.x,me.z-hoop[2]),v=solveShot(b.p,d.far?hoop:[hoop[0],hoop[1]-.15,hoop[2]],d.far?clamp(.7+dist*.08,1,1.3):.58,b.w);
  if(make){b.v=solveShot(b.p,[hoop[0]+(random()-.5)*.16,d.far?hoop[1]:hoop[1]-.15,hoop[2]+(random()-.5)*.16],d.far?clamp(.7+dist*.08,1,1.3):.58,b.w);b.locked=true}else{b.v=d.far?[v[0]+(random()-.5)*.35,v[1],v[2]*(random()<.5?.93:1.07)]:[v[0]+(random()-.5)*1.1,v[1]-.2,v[2]*(1.1+random()*.2)];flash('Rimmed out')}}
 function slam(){
@@ -206,10 +208,11 @@ function updateRival(dt){
  const gx=rival.x-me.x,gz=rival.z-me.z,g=hypot(gx,gz);if(g<.62&&g>.001){rival.x=me.x+gx/g*.62;rival.z=me.z+gz/g*.62}
  rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z);
  const hand=contesting&&game.freeze<=0?smooth((u-.22)/.3)*smooth((1-u)/.2):0,jump=hand>0?max(0,1-((u-.66)/.24)**2)*.38*(game.contest>.2?1:0):0;
+ const bj=rival.act&&rival.act.type=='block'?sin(PI*min(1,rival.act.t/.7))*.45:0;
  let pose=defensePose(D.k,game.clock,hand);if(game.freeze>0)pose={b:[.34,sin(game.freeze*7)*.14,-.1,.5,.2,0,0,0],h:pose.h};
  pose=rival.blender.apply(game.freeze>0?'freeze':'guard',pose,dt);
- stepFeet(rival.feet,rival,D,dt,[],jump>.03?jump:null);
- rival.J=solveSkeleton(D,toRigPose(rival,pose,jump,0,rival.feet))}
+ const up=max(jump,bj);stepFeet(rival.feet,rival,D,dt,[],up>.03?up:null);
+ rival.J=solveSkeleton(D,toRigPose(rival,pose,up,0,rival.feet))}
 // ---------- Menu: turntable and live animation preview
 function updateMenu(dt){
  const D=me.character.dims,k=D.k,pv=game.preview,an=me.profile.animations;pv.t+=dt;

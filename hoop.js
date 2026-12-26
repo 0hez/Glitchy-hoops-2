@@ -113,8 +113,8 @@ function createNet(){
   step(dt,ball){acc=min(acc+dt,.1);while(acc>=FIXED){acc-=FIXED;tick(ball)}}}}
 const net=createNet();
 // A counted jumper. Perfect release: near-centre swish. Other greens: some catch front, back or side iron first.
-function makeShot(b,T,perfect){
- const dx=b.p[0]-hoop[0],dz=b.p[2]-hoop[2],l=hypot(dx,dz)||1,fx=dx/l,fz=dz/l,iron=!perfect&&random()<.55;
+function makeShot(b,T,perfect,rattle){
+ const dx=b.p[0]-hoop[0],dz=b.p[2]-hoop[2],l=hypot(dx,dz)||1,fx=dx/l,fz=dz/l,iron=!perfect&&(rattle||random()<.55);
  let along,side;
  if(iron){const spot=random()*4|0;along=spot==0?.19:spot==1?-.2:0;side=spot==2?.2:spot==3?-.2:0}
  else{const s=perfect?.05:.1;along=(random()-.5)*2*s;side=(random()-.5)*2*s}

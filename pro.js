@@ -13,11 +13,16 @@ const oldGreen=onGreen;onGreen=()=>{const a=me.profile.animations,noFx=a.greenFx
 // ---------- Active defender arms (CPU and you)
 const oldDef=defensePose;
 defensePose=(k,t,contest)=>{const p=oldDef(k,t,contest),a=rival;if(game.mode=='menu'||a.rag||a.ankle||!game.ball.p)return p;
- const d=sub(game.ball.p,[a.x,0,a.z]);if(hypot(d[0],d[2])>2.6)return p;
+ const d=sub(game.ball.p,[a.x,0,a.z]);if(hypot(d[0],d[2])>2.6&&!(a.act&&a.act.type=='block'))return p;
  const r=dot(d,actorRight(a.yaw)),f=dot(d,actorFwd(a.yaw)),y=game.ball.p[1],act=a.act,i=r>=0?0:1;
+ if(act&&act.type=='block'){const T=act.t,side=i?-1:1,J=cpu?sin(PI*ai.jump)*.5:sin(PI*min(1,T/.7))*.45,e=(a,b)=>smooth(clamp((T-a)/(b-a),0,1));
+  const cock=[side*.45*k,2.1*k+J,-.18],hit=[clamp(r,-.45,.45),clamp(y-J,1.7*k,2.25*k)+J,clamp(f,.3,.75)],thru=[-side*.3*k,1.2*k+J,.6];
+  p.h=p.h.map((h,n)=>{if(n!=i)return{...h,w:mix3(h.w,[-side*.55*k,1.35*k+J,.3],e(0,.15)*(1-e(.5,.7)))};
+   let w=mix3(h.w,cock,e(0,.14));w=mix3(w,hit,e(.14,.26));w=mix3(w,thru,e(.26,.42));w=mix3(w,h.w,e(.52,.7));
+   return{w,f:norm(mix3([0,1,.1],[-side*.5,-.6,1],e(.18,.42))),n:[0,0,1],pole:[side,-.4,-.2]}});
+  const sw=e(.14,.38)*(1-e(.5,.7));p.b=[...p.b];p.b[3]+=.28*sw;p.b[5]+=-side*.35*sw;return p}
  p.h=p.h.map((h,j)=>{const s=j?-1:1,live=[h.w[0]+sin(t*6+j*2)*.09,h.w[1]+sin(t*8+j*3)*.12,h.w[2]+cos(t*5+j)*.08];let w=live,n=h.n;
-  if(act&&act.type=='block'){const u=sin(PI*min(1,act.t/.65));w=mix3(live,[clamp(r*.4+s*.14,-.45,.45)*k,clamp(y+.15,1.7*k,2.3*k),clamp(f,.15,.6)],u);n=[0,0,1]}
-  else if(j==i){const u=act&&act.type=='steal'?sin(PI*min(1,act.t/.4)):.3;w=mix3(live,[clamp(r,-.7,.7),clamp(y,.55*k,1.7*k),clamp(f,.2,.85)],u)}
+  if(j==i){const u=act&&act.type=='steal'?sin(PI*min(1,act.t/.4)):.3;w=mix3(live,[clamp(r,-.7,.7),clamp(y,.55*k,1.7*k),clamp(f,.2,.85)],u)}
   return{...h,w,n}});
  if(act&&act.type=='steal'){const u=sin(PI*min(1,act.t/.4));p.b=[...p.b];p.b[0]+=.08*u;p.b[3]+=.3*u;p.b[5]+=(i?.25:-.25)*u}
  return p};
@@ -25,18 +30,24 @@ defensePose=(k,t,contest)=>{const p=oldDef(k,t,contest),a=rival;if(game.mode=='m
 let auto=false,cool=0,clock=24,why='';
 const near=()=>hypot(rival.x-me.x,rival.z-me.z);
 function doBlock(){if(!cpu||cool>0||rival.ankle)return;cool=.8;ai.jump=0;rival.act={type:'block',t:0};const d=game.drive;
- if(d&&d.kind=='dunk'&&!d.done&&d.u>.2&&near()<2.4){d.swat=random()<.5}}
+ if(d&&d.kind=='dunk'&&!d.done&&!d.poster&&d.u>=.28&&near()<2.4)d.swat=true}
 function doSteal(){if(!cpu||cool>0||rival.ankle||rival.stun>0)return;cool=1.1;rival.act={type:'steal',t:0,tried:false}}
-const timed=()=>{const a=rival.act;return a&&a.type=='block'&&a.t>.15&&a.t<.45&&near()<1.8&&!rival.ankle&&!(rival.stun>0)};
-function swat(){Object.assign(game.ball,{lucky:false,age:0,stage:0,grazed:0,scored:false,locked:false,v:[(random()-.5)*4,-1,3.5]});game.phase='flight';game.celebrate=null;flash('BLOCKED!','#ff5d4a');sfx.floor(8)}
+const timed=()=>{const a=rival.act;return a&&a.type=='block'&&a.t>.06&&a.t<.6&&near()<2&&!rival.ankle&&!(rival.stun>0)};
+function swat(){rival.act={type:'block',t:.24};Object.assign(game.ball,{blocked:true,lucky:false,age:0,stage:0,grazed:0,scored:false,locked:false,v:add(mul(actorFwd(rival.yaw),4.5),actorRight(rival.yaw),(random()<.5?-1:1)*2.5)});game.ball.v[1]=-.8;game.phase='flight';game.celebrate=null;flash('BLOCKED!','#ff5d4a');sfx.floor(8)}
 // while you defend, shots are only blocked by your timing, never by chance
 function noAuto(fn){const c=contestAmount;contestAmount=()=>min(c(),.72);try{fn()}finally{contestAmount=c}}
 const oldRel=release,oldLay=layupRelease,oldSlam=slam,oldPost=posterize;
-release=()=>{if(timed()){const s=game.shot;s.released=true;s.releaseU=meterAt(s.mt);s.result='miss';return swat()}noAuto(oldRel)};
-layupRelease=()=>{if(timed()){game.drive.done=true;return swat()}noAuto(oldLay)};
+release=()=>{if(timed()){const s=game.shot;s.released=true;s.releaseU=meterAt(s.mt);s.result='miss';return swat()}game.ball.blocked=false;noAuto(oldRel)};
+layupRelease=()=>{if(timed()){game.drive.done=true;return swat()}game.ball.blocked=false;noAuto(oldLay)};
 slam=()=>{const d=game.drive;if(d.swat){d.done=true;d.blocked=true;return swat()}oldSlam()};
 posterize=()=>{const d=game.drive;if(d.swat)return;if(!cpu)return oldPost();
  if(d.swat===false&&!d.hit&&d.u>=.42&&d.u<=.57){rival.x=me.x+(hoop[0]-me.x)*.3;rival.z=me.z+(hoop[2]-me.z)*.3}oldPost()};
+const oldContest=contestAmount;contestAmount=()=>cpu&&ai.jump<1&&near()<1.8?max(oldContest(),.8):oldContest();
+let shootHeld=false;
+// late-but-fair blocks: swat a ball that has only just left the hand, and meet dunks before the rim
+function lateBlock(){const d=game.drive;
+ if(d&&d.swat&&!d.done&&d.u>=.52){d.done=true;d.blocked=true;swat()}
+ else if(game.phase=='flight'&&game.ball.age<.2&&!game.ball.blocked&&!game.ball.scored&&timed()){game.ball.blocked=true;swat()}}
 const oldRival=updateRival;
 let bumpCool=0,loose=null,landed=false,plan=null,pushed=null;
 function knockLoose(){const d=norm([rival.x-me.x,0,rival.z-me.z]);Object.assign(game.ball,{age:0,stage:0,grazed:0,scored:false,locked:false,v:[d[0]*2.2,1.6,d[2]*2.2]});
@@ -53,14 +64,14 @@ function stepLoose(dt){const b=game.ball;loose.t+=dt;const ev=[];stepBall(b,dt,e
 function cpuDefence(dt){if(rival.stun>0||rival.ankle||rival.rag)return;const s=game.shot,d=game.drive;
  const live=s&&!s.released?s:d&&!d.done?d:null;
  if(!live){plan=null;if(game.phase=='dribble'&&!rival.act&&near()<1.15&&random()<dt*(game.handler.name=='cycle'?.3:.8))rival.act={type:'steal',t:0,tried:false};return}
- if(!plan||plan.live!==live){plan={live,t:0,at:(s?METER_T-.3:.3)+(random()-.5)*.4,go:random()<.6};if(d&&d.kind=='dunk'&&random()<.35)d.swat=random()<.5}
+ if(!plan||plan.live!==live){plan={live,t:0,at:(s?METER_T-.3:.3)+(random()-.5)*.4,go:random()<.7};if(d&&d.kind=='dunk'&&random()<.35)d.swat=random()<.5}
  plan.t+=dt;if(plan.go&&plan.t>=plan.at){plan.go=false;if(near()<1.8)rival.act={type:'block',t:0}}}
 function bump(dt){bumpCool=max(0,bumpCool-dt);if(game.phase!='dribble'||rival.ankle||rival.rag||rival.stun>0)return;
  const gx=rival.x-me.x,gz=rival.z-me.z,g=hypot(gx,gz);if(g>.7||g<.001)return;const into=(me.vx*gx+me.vz*gz)/g;if(into<1||bumpCool>0)return;
  bumpCool=.9;rival.act={type:'bump',t:0};
  if(random()<.3+(hypot(me.vx,me.vz)-2.5)*.12){rival.stun=.35;flash('Blow by','#ffd23f')}else{me.vx*=.1;me.vz*=.1;sfx.squeak()}}
 updateRival=dt=>{const a=rival.act;if(a){a.t+=dt;if(a.t>.7)rival.act=null}
- if(!cpu)cpuDefence(dt);
+ if(!cpu)cpuDefence(dt);else{if(input.shoot&&!shootHeld&&(game.shot||game.drive))doBlock();shootHeld=input.shoot}
  const act=rival.act;
  if(act&&act.type=='steal'&&!act.tried&&act.t>.16){act.tried=true;const exposed=game.handler.name!='cycle';
   if(game.phase=='dribble'&&near()<1.15&&game.ball.p[1]<(exposed?.55:.42))knockLoose();else{rival.stun=.6;if(cpu)flash('Reached!','#ff5d4a')}}
@@ -74,10 +85,10 @@ updateRival=dt=>{const a=rival.act;if(a){a.t+=dt;if(a.t>.7)rival.act=null}
 // ankle breakers come from momentum: the defender must be moving the wrong way when you cut back
 AK.chance=0;
 function ankles(){const m=game.handler.move;if(!m||!m.pushed||m===pushed)return;pushed=m;
- if(!hasDefender()||rival.ankle||rival.rag||rival.stun>0||near()>1.9)return;
+ if(!hasDefender()||rival.ankle||rival.rag||rival.stun>0||near()>2.1)return;
  const R=actorRight(me.yaw),F=actorFwd(me.yaw),side=m.push.side*game.handler.hand,cut=norm(add(mul(R,side),F,m.push.fwd)),sp=hypot(rival.vx,rival.vz);
- if(sp<1.5||(rival.vx*cut[0]+rival.vz*cut[2])/sp>-.4)return;
- const r=random();if(r<.07){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}else if(r<.3){rival.stun=1;flash('Stumble','#ffd23f')}else if(r<.6)rival.stun=.4}
+ if(sp<.5||(rival.vx*cut[0]+rival.vz*cut[2])/sp>.1)return;
+ const r=random();if(r<.25){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}else if(r<.45){rival.stun=1;flash('Stumble','#ffd23f')}else if(r<.65)rival.stun=.4}
 // ---------- CPU offence: more threes, longer combos
 think=dt=>{const I=ai.in=pad();if(game.over)return;
  if(loose){if(loose.t>.7)Object.assign(I,moveToward(me,norm([game.ball.p[0]-me.x,0,game.ball.p[2]-me.z])));return}
@@ -122,7 +133,7 @@ const oldStart=startMode;startMode=m=>{clock=24;why='';loose=null;landed=false;p
 const oldUpdate=update;
 update=dt=>{const live=game.mode!='menu';sb.style.display=live&&!selecting?'flex':'none';dpad.style.display=cpu?'':'none';$('hud').classList.toggle('def',cpu);
  const n=sb.querySelectorAll('b'),two=v=>String(v).padStart(2,'0');n[0].textContent=two(game.oppScore);n[1].textContent=two(game.score);sb.lastChild.textContent=Math.ceil(clock);
- oldUpdate(dt);cool=max(0,cool-dt);
+ oldUpdate(dt);cool=max(0,cool-dt);if(live&&!selecting&&!game.over&&hasDefender())lateBlock();
  if(live&&!selecting&&!game.over){ankles();
   if(loose){if(loose.t<.7&&!cpu){me.vx*=.8;me.vz*=.8}stepLoose(dt)}
   else if(game.phase=='flight'){if(game.ball.age>.3&&game.ball.p[1]<=BR+.06)landed=true;

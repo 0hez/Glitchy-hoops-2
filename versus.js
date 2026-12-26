@@ -50,7 +50,7 @@ skinModel(me.character);skinModel(rival.character);
 let cpu=false,ai={},selecting=false;
 const pad=()=>({x:0,y:0,shoot:false,dunk:false,queue:null,sizeUp:false});
 function swapRoles(){[me,rival]=[rival,me];cpu=!cpu}
-function newPlay(){ai={in:pad(),t:0,next:.6,go:1.8+random()*3,spot:[random()*7-3.5,0,random()*3-1],rel:METER_T*(.9+random()*.14),jump:1}}
+function newPlay(){ai={in:pad(),t:0,next:.6,go:1.8+random()*3,spot:[random()*7-3.5,0,random()*3-1],rel:METER_T*(.8+random()*.26),jump:1}}
 function moveToward(a,dir){const back=norm([a.x,0,a.z-hoop[2]]),side=[back[2],0,-back[0]];return{x:dot(dir,side),y:dot(dir,back)}}
 function think(dt){const I=ai.in=pad();if(game.over)return;
  if(game.shot){I.shoot=!game.shot.released&&(game.shot.mt||0)<ai.rel;return}

@@ -202,7 +202,7 @@ function dunkFrame(kind,D,u,from,blocked,boost){const k=D.k,st=DUNKS[kind]||Obje
  let other;if(two){other=grip(ball,n(-1),-1,up);other.pole=[-.4,-.3,1]}
  else if(u<.33){other=grip(ball,[-.8,.2,.1],-1,[0,0,1]);other.pole=[-1,-.5,-.3]}
  else other={w:keyedV([[.33,[-.2,1.1*k,.3]],[.47,[-.72,1.55*k+lift,.14]],[.57,[-.74,1.38*k+lift,-.06]],[.75,[-.45,1.15*k+lift,.1]],[1,[-.34,.95*k,.05]]],u),f:norm([-.8,.2,.4]),n:[0,-1,0],pole:[-1,-.3,-.3]};
- const sag=rimState.pitch*.4,hang=s=>({w:[s*(two?.15:.1),hoop[1]-.03-sag,.17],f:norm(mix3([0,1,.25],[0,-.55,1],smooth((u-SLAM)/.08))),n:[0,-1,0],pole:[s,-.1,.2]});
+ const sag=rimState.pitch*.4,hang=s=>({w:[s*.25,hoop[1]-.02-sag,.2],f:norm([0,-.15,1]),n:[0,-1,0],pole:[s,-.5,.15]});
  const w=blocked?0:smooth((u-SLAM)/.05),down=smooth((u-.79)/.13);
  const h0=mixHand(mixHand(main,hang(1),w),restHand(1,k,hip),down),h1=mixHand(two?mixHand(other,hang(-1),w):other,restHand(-1,k,hip),two?down:smooth((u-.82)/.18));
  const lean=keyed([[0,.2],[.17,.3],[.34,.2],[.42,-.02],[.52,st.arch],[.58,-.02],[.63,.26],[.74,.05],[.9,.1],[.93,.42],[1,.18]],u);

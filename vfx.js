@@ -48,10 +48,10 @@ function loadClips(){for(const k in CLIPS){if(k in clipBuf)continue;clipBuf[k]=n
 function playClip(k,vol=1){if(!audio||muted||!clipBuf[k])return;const s=audio.createBufferSource(),g=audio.createGain();s.buffer=clipBuf[k];g.gain.value=vol;s.connect(g).connect(audio.destination);s.start()}
 const quiet=()=>{};
 const sfx={
- dribble(){playClip('bounce')},
- bounce(v){playClip('bounce',clamp(v/6,.25,1))},
+ dribble(){playClip('bounce',.3)},
+ bounce(v){playClip('bounce',clamp(v/12,.12,.5))},
  swish(clean){if(clean)playClip('swish')},
- floor:quiet,rim:quiet,board:quiet,green:quiet,slam:quiet,squeak:quiet,
+ floor:quiet,rim(v){const a=clamp((v||3)/8,.25,1);tone(640,610,.22,.16*a,'triangle');tone(1470,1430,.12,.06*a);noise(.05,.25*a,2400,2)},board:quiet,green:quiet,slam:quiet,squeak:quiet,
  ui(){tone(520,780,.07,.08,'triangle')}};
 // ---------- Curved shot meter drawn beside the shooter
 const overlay=document.getElementById('meter'),ctx=overlay.getContext('2d');
