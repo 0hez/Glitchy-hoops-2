@@ -41,7 +41,8 @@ vec3 shade(vec3 a,vec3 n,vec3 p,float rough,float spec){vec3 V=normalize(eye-p);
 vec3 diff=textureLod(env,n,6.).rgb*.95+.17+SUNCOL*max(dot(n,SUN),0.)*.9+vec3(.2,.17,.15)*max(dot(n,V),0.);
 if(NIGHT>.5)for(int i=0;i<4;i++){vec3 L=vec3(i<2?-9.:9.,7.,i%2==0?-6.:6.)-p;diff+=vec3(.8,.86,1.)*max(dot(n,normalize(L)),0.)*.5/(1.+.008*dot(L,L));}
 vec3 sp=textureLod(env,reflect(-V,n),rough*6.).rgb;float fr=spec+(1.-spec)*pow(1.-max(dot(n,V),0.),5.)*(1.-rough);
-return a*diff+sp*fr;}
+float rm=pow(1.-max(dot(n,V),0.),3.)*(1.-abs(n.y));
+return a*diff+sp*fr+SUNCOL*rm*.22;}
 vec3 haze(vec3 c,vec3 p){vec3 d=p-eye;return mix(c,textureLod(env,normalize(vec3(d.x,abs(d.y)*.2+.02,d.z)),3.).rgb,1.-exp(-length(d)*.0028));}`;
 // Geometry clipmap terrain with texture splatting (and an ocean for the beach court)
 const ter=prog(`uniform mat4 VP;uniform sampler2D hm;uniform vec2 ctr;uniform float cell,hill;out vec3 p,n;
@@ -58,12 +59,14 @@ a=mix(a,dirt*(.6+no(vec2(p.y*2.,p.x*.2))*.8),rock);a=mix(a,vec3(.85,.86,.92),sno
 float r=length(p.xz);if(urban>.5&&r<48.){vec2 s=abs(fract(p.xz/2.)-.5);a=vec3(.2,.19,.19)*(.8+.3*no(p.xz*6.))*(1.-.3*step(.485,max(s.x,s.y)));}
 float rough=.9,spec=.02;
 if(sea>.5&&p.z<-24.+sin(p.x*.13)*2.){float e=-24.+sin(p.x*.13)*2.-p.z;N=normalize(vec3((no(p.xz*.9)-.5)*.25,1.,(no(p.xz*.6+7.)-.5)*.35));a=mix(vec3(.08,.42,.45),vec3(.02,.14,.24),smoothstep(0.,30.,e));a=mix(vec3(.9),a,smoothstep(0.,1.6,e+no(p.xz*1.5)));rough=.12;spec=.05;}
+if(sea>.5&&p.z<-24.+sin(p.x*.13)*2.){float cs=pow(1.-abs(no(p.xz*1.7)-no(p.xz*2.3+5.)),9.);a+=vec3(.12,.24,.2)*cs*(1.-smoothstep(0.,14.,-24.-p.z));}
 o=vec4(haze(shade(a,N,p,rough,spec),p),0);}`);
 // Objects: court, ball, hoop, facades with interior mapping, props
 const obj=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 nn;uniform mat4 VP;uniform vec3 P,S;uniform mat3 M;out vec3 p,n,l;
 void main(){l=a;p=P+M*(a*S);n=M*(nn/S);gl_Position=VP*vec4(p,1);}`,
 lit+`in vec3 p,n,l;out vec4 o;uniform float id,style,floorType;uniform vec3 P,S,ball,col,pl,pl2,floorA,floorB,paint;
 float ln(float d){return 1.-smoothstep(.03,.05,abs(d));}
+float sh(vec3 q,vec3 c,float r){vec3 d=c-q;float t=max(dot(d,SUN),0.);return t>0.?1.-smoothstep(.5,1.5,length(d-SUN*t)/(r+t*.04)):0.;}
 vec3 facade(vec3 N){
  vec3 rs=vec3(1.5,1.6,1.5),org=P-S*.5,d=normalize(p-eye)/rs,q=(p-org)/rs-N*.001,cl=floor(q),f=q-cl;
  if(abs(N.y)>.5)return shade(vec3(.14,.13,.13)*(.8+.4*no(p.xz*5.)),N,p,.9,.01);
@@ -102,9 +105,12 @@ if(id<.5){vec2 h=p.xz-vec2(0,-6);vec3 a;
  if(abs(p.x)<2.45&&h.y<5.4&&h.y>-1.2)a=paint*(.9+.2*no(p.xz*20.));
  float w=max(ln(abs(p.x)-2.45)*step(h.y,5.4),ln(h.y-5.4)*step(abs(p.x),2.45));
  w=max(w,max(ln(length(h-vec2(0,5.4))-1.8),ln(length(h)-6.6)*step(0.,h.y)));w=max(w,max(ln(abs(p.x)-7.),ln(h.y+1.2)));
- a=mix(a,vec3(.82),w);c=shade(a,N,p,floorType<.5?.25:.6,.035)*(1.-.55*smoothstep(.5,.1,length(p.xz-ball.xz))/(1.+ball.y*.4))*(1.-.5*smoothstep(.8,.2,length(p.xz-pl.xz)))*(1.-.5*smoothstep(.8,.2,length(p.xz-pl2.xz)));}
+ a=mix(a,vec3(.82),w);a*=.92+.16*no(p.xz*3.);float bp=floorType<.5?.04:.16;N=normalize(N+vec3(no(p.xz*35.)-.5,0.,no(p.xz*35.+11.)-.5)*bp);
+ float sd=sh(p,ball,.13);for(int i=0;i<5;i++){float y=.25+float(i)*.36;sd=max(sd,max(sh(p,vec3(pl.x,y,pl.z),.24),sh(p,vec3(pl2.x,y,pl2.z),.24)));}
+ float bt=(-6.45-p.z)/(abs(SUN.z)<.01?.01:SUN.z);if(bt>0.){vec3 q=p+SUN*bt;vec2 e=abs(q.xy-vec2(0,3.45))-vec2(.9,.55);sd=max(sd,1.-smoothstep(-.08,.12,max(e.x,e.y)));}
+ c=shade(a,N,p,(floorType<.5?.18:.55)+.2*no(p.xz*1.3),.045)*(1.-.45*sd)*(.65+.35*smoothstep(.05,.7,length(p.xz-vec2(0,-6.9))))*(1.-.55*smoothstep(.5,.1,length(p.xz-ball.xz))/(1.+ball.y*.4))*(1.-.5*smoothstep(.8,.2,length(p.xz-pl.xz)))*(1.-.5*smoothstep(.8,.2,length(p.xz-pl2.xz)));}
 else if(id<1.5)c=shade(vec3(.9,.2,.04),N,p,.35,.1);
-else if(id<2.5){float seam=min(min(abs(l.x),abs(l.y)),abs(abs(l.x)-.62-.2*l.y*l.y));
+else if(id<2.5){N=normalize(N+(vec3(hs(floor(l.xy*48.)),hs(floor(l.yz*48.)),hs(floor(l.zx*48.)))-.5)*.22);float seam=min(min(abs(l.x),abs(l.y)),abs(abs(l.x)-.62-.2*l.y*l.y));
  c=shade(mix(vec3(.04),vec3(.85,.3,.04)*(.85+.3*no(l.xy*60.+l.z*40.)),smoothstep(.025,.06,seam)),N,p,.6,.04);}
 else if(id<3.5){vec2 q=p.xy-vec2(0,3.45);float w=max(ln(abs(q.x)-.86)*step(abs(q.y),.52),ln(abs(q.y)-.52)*step(abs(q.x),.86));
  w=max(w,max(ln(abs(q.x)-.3)*step(abs(q.y+.2),.22),ln(abs(q.y+.2)-.22)*step(abs(q.x),.3)));c=shade(mix(vec3(.25,.3,.36),vec3(.9),w),N,p,.05,.15);}
@@ -126,7 +132,13 @@ if(blur>0.){float cd=depthAt(u),c=coc(cd),tot=1.;
   float sd=depthAt(q2),sc=coc(sd);if(sd>cd)sc=min(sc,c);float wt=smoothstep(rad-1.,rad+1.,sc);
   vec3 s=texture(t,q2).rgb;base+=mix(base/tot,s,wt)*1.;tot+=1.;}
  base/=tot;}
-vec3 col=(base+r*SUNCOL*.028*k)*expo;col=mix(col,col*col*(3.-2.*col),.22);
+vec3 col=(base+r*SUNCOL*.028*k)*expo;float d0=depthAt(u),ao=0.;vec3 bl=vec3(0);
+for(int i=0;i<16;i++){float a=float(i)*2.39996;vec2 o2=vec2(cos(a),sin(a))*px;
+ float df=d0-depthAt(u+o2*(4.+float(i)));ao+=step(.04,df)*(1.-smoothstep(.2,.9,df));
+ bl+=max(texture(t,u+o2*(3.+float(i)*2.2)).rgb-.72,0.);}
+col*=1.-.4*ao/16.;col+=bl*.16;
+float fg=(1.-exp(-d0*.008))*(.12+.5*exp(-length(u-sp)*2.5)*step(.001,k));col=mix(col,SUNCOL*.75,clamp(fg,0.,.45));
+col*=1.08;col=clamp(col*(2.51*col+.03)/(col*(2.43*col+.59)+.14),0.,1.);
 o=vec4(col*(1.-.18*dot(v,v)*.5),1);}`);
 // Hydraulic erosion: droplets carry sediment downhill
 const N=256,hm=new Float32Array(N*N);

@@ -10,7 +10,6 @@ function cameraGoal(){
   const eye=add(a,mul(sub(V[0],V[1]),cam.zoom)),look=add(a,V[1]),open=ui.screen!='home';
   return{eye:add(eye,V[1]),look,shift:open?(landscape?[-.44,0]:[0,.46]):[0,.12],stiff:6}}
  const back=norm([me.x,0,me.z-hoop[2]]),dunk=game.drive&&game.drive.u<1&&game.drive.kind=='dunk';
- if(dunk&&game.drive.cine){const s=me.x<0?1:-1;return{eye:[s*4.3,2.1,-2.6],look:[me.x*.3,2.15,-5.2],shift:[0,landscape?0:.12],stiff:7}}
  return{eye:[me.x+back[0]*4.4,2.7,me.z+back[2]*4.4],look:[me.x*.35,2.05,(me.z-11.8)/3],shift:[0,landscape?0:.24],stiff:6}}
 function render(dt){
  const dpr=min(devicePixelRatio,1.5),w=innerWidth*dpr|0,h=innerHeight*dpr|0;if(w!=cw||h!=ch)resizeTargets(w,h);
