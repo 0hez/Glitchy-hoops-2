@@ -78,7 +78,7 @@ function createHandler(){
    // queued move starts while the ball is in the hand, so there is never a teleport
    // a new move cancels the current one as soon as the ball touches either hand
    if(this.queue.length&&E.g.who!==0&&(this.name=='cycle'||this.t>.02)){const held=moveBallLocal(E.g,E.u),next=this.queue.shift();if(E.g.who===-1)this.hand*=-1;this.begin(next,held,k);E=evalMove(this.move,0,this.hand,k);this.t=0}
-   const m=this.move;this.t+=dt*(this.name!='cycle'?sqrt(style.rate)*1.45:this.queue.length?2.4:1);E=evalMove(m,this.t,this.hand,k);
+   const m=this.move;this.t+=dt*(this.name!='cycle'?sqrt(style.rate)*2.1:this.queue.length?4:1);E=evalMove(m,this.t,this.hand,k);
    const out={E,events:[],push:null};
    if(E.i!=this.lastSeg){const g=E.g;
     if(!g.who&&g.to[1]<=BR+1e-6){this.release=toWorld(A,g.from);const l=toWorld(A,g.to);this.floor=[l[0]+A.vx*(g.b-g.a),BR,l[2]+A.vz*(g.b-g.a)]}
@@ -142,11 +142,10 @@ const DUNK_R=[[0,[.17,0,0]],[.09,[.17,.2,.22]],[.17,[.17,0,.38]],[.27,[.17,0,-.2
 const DUNK_L=[[0,[-.17,0,0]],[.09,[-.17,0,-.3]],[.18,[-.17,.18,-.34]],[.27,[-.17,.18,.14]],[.34,[-.17,0,.3]],[.45,[-.17,.1,-.3]],[.57,[-.18,.3,-.4]],[.64,[-.18,.24,-.34]],[.73,[-.18,.12,.3]],[.82,[-.2,.08,.1]],[.94,[-.24,0,-.06]]];
 // x, height (x body scale), z of the ball in flight; legs are the airborne left/right ankle shape
 const DUNKS={
- one:{path:[[.4,[.3,1.35,.3]],[.47,[.34,2.15,-.15]],[.54,[.3,2.12,-.48]]],legs:[[.2,.5,-.45],[-.18,.12,-.2]],arch:-.34,twist:-.35},
- two:{two:true,path:[[.4,[0,1.45,.36]],[.47,[0,2.3,-.1]],[.54,[0,1.9,-.55]]],legs:[[.24,.62,-.5],[-.24,.62,-.5]],arch:-.42,twist:0},
- tomahawk:{two:true,path:[[.4,[0,1.3,.4]],[.47,[.12,2.25,.0]],[.54,[.16,2.15,-.42]]],legs:[[.3,.35,.3],[-.22,.45,-.55]],arch:-.38,twist:-.15},
- cradle:{path:[[.39,[.2,1.5,.45]],[.45,[.55,.9,.15]],[.51,[.68,1.45,-.3]],[.55,[.45,2.2,-.25]]],legs:[[.42,.45,.05],[-.42,.3,-.25]],arch:-.24,twist:-.5},
- windmill:{path:[[.38,[.35,1.35,.4]],[.43,[.45,.85,.0]],[.48,[.55,1.3,-.5]],[.53,[.45,2.25,-.3]],[.57,[.3,2.35,.1]]],legs:[[.28,.55,.25],[-.3,.2,-.45]],arch:-.3,twist:-.42}};
+ one:{path:[[.42,[.28,1.45,.38]],[.49,[.3,2.12,.1]],[.55,[.28,2.14,-.1]]],arch:-.2,twist:-.12},
+ two:{two:true,path:[[.42,[0,1.55,.4]],[.49,[0,2.22,.08]],[.55,[0,2.08,-.24]]],arch:-.24,twist:0},
+ tomahawk:{two:true,path:[[.42,[0,1.5,.42]],[.49,[0,2.08,.28]],[.55,[0,2.3,.06]]],arch:-.14,twist:0}};
+const TWO_FOOT=[1,-1].map(s=>[[0,[s*.18,0,s*.15]],[.1,[s*.19,s<0?.18:0,.05]],[.24,[s*.22,0,.18]],[.34,[s*.22,0,.16]],[.43,[s*.2,.03,-.06]],[.52,[s*.22,.36,-.34]],[.61,[s*.21,.24,-.18]],[.74,[s*.2,.08,.1]],[.9,[s*.23,0,.04]],[1,[s*.23,0,.04]]]);
 function dunkFrame(kind,D,u,from,blocked,boost){const k=D.k,st=DUNKS[kind]||DUNKS.one,two=!!st.two;
  const J=clamp(3.27-(D.top-.055)-D.upper-D.fore,.75,1.35),sq=x=>x*x;
  const jump=J*(u<.34?0:u<.6?1-sq((.6-u)/.26):u<.66?1:max(0,1-sq((u-.66)/.26)))+(boost||0)*sin(PI*clamp((u-.34)/(SLAM-.34),0,1));
@@ -154,17 +153,16 @@ function dunkFrame(kind,D,u,from,blocked,boost){const k=D.k,st=DUNKS[kind]||DUNK
  const sw=u>SLAM?sin((u-SLAM)*27)*max(0,1-(u-SLAM)/.3):0;
  const ball=keyedV([[0,from],[.17,[two?0:.22,1.02*k-hip,.34]],[.33,[two?0:.26,1.1*k-hip,.28]],
   ...st.path.map(([t,p])=>[t,[p[0],p[1]*k+lift,p[2]]]),[SLAM,[two?0:.05,hoop[1]+.16,.45]]],u);
- const n=s=>two?keyedV([[0,[s,.2,0]],[.5,[s,0,-.3]],[SLAM,[s*.75,.55,-.35]]],u):keyedV([[0,[.7,.5,-.2]],[.45,[0,-.2,-1]],[.56,[0,.25,-1]],[SLAM,[0,.85,-.55]]],u);
- const main=grip(ball,n(1),1,[0,.6,.8]);main.pole=[.8,-.2,.4];
- let other;if(two){other=grip(ball,n(-1),-1,[0,.6,.8]);other.pole=[-.8,-.2,.4]}
+ const n=s=>two?norm([s,.12,0]):keyedV([[0,[.7,.5,-.2]],[.45,[0,-.2,-1]],[.56,[0,.25,-1]],[SLAM,[0,.85,-.55]]],u);
+ const up=norm(mix3([0,.6,.8],[0,1,.15],smooth((u-.4)/.08))),main=grip(ball,n(1),1,up);main.pole=[.4,-.3,1];
+ let other;if(two){other=grip(ball,n(-1),-1,up);other.pole=[-.4,-.3,1]}
  else if(u<.33){other=grip(ball,[-.8,.2,.1],-1,[0,0,1]);other.pole=[-1,-.5,-.3]}
  else other={w:keyedV([[.33,[-.2,1.1*k,.3]],[.47,[-.55,1.95*k+lift,.35]],[.57,[-.8,1.6*k+lift,-.15]],[.75,[-.55,1.5*k+lift,.1]],[1,[-.34,.95*k,.05]]],u),f:norm([-.8,.2,.4]),n:[0,-1,0],pole:[-1,-.3,-.3]};
  const sag=rimState.pitch*.4,hang=s=>({w:[s*(two?.15:.1),hoop[1]-.03-sag,.17],f:norm(mix3([0,1,.25],[0,-.55,1],smooth((u-SLAM)/.08))),n:[0,-1,0],pole:[s,-.1,.2]});
  const w=blocked?0:smooth((u-SLAM)/.05),down=smooth((u-.79)/.13);
  const h0=mixHand(mixHand(main,hang(1),w),restHand(1,k,hip),down),h1=mixHand(two?mixHand(other,hang(-1),w):other,restHand(-1,k,hip),two?down:smooth((u-.82)/.18));
  const lean=keyed([[0,.22],[.17,.34],[.33,.4],[.43,0],[.52,st.arch],[.63,.34],[.72,.02],[.86,.06],[.94,.44],[1,.18]],u);
- const air=smooth((u-.34)/.14)*(1-smooth((u-.63)/.12));
- const legs=legsAt([DUNK_R,DUNK_L],u).map((l,i)=>{const q=mix3(l,st.legs[i],air);return[q[0],q[1],q[2]+sw*.28]});
+  const legs=legsAt(TWO_FOOT,u).map(q=>[q[0],q[1],q[2]+sw*.28]);
  const twist=keyed([[0,0],[.45,st.twist],[.55,st.twist*.8],[.63,-st.twist*.35],[.8,0]],u);
  return{pose:{b:[hip,0,0,lean-sw*.2,0,twist,-twist*.6,keyed([[0,0],[.34,-.05],[.5,-.3],[.6,-.2],[.68,.2],[1,0]],u)],h:[h0,h1]},ball,jump,legs}}
 // Layup: gather to the hip, step right-left, jump off the left foot with the right knee up, finger roll
@@ -193,7 +191,7 @@ function celebratePose(kind,D,t,base){const k=D.k,w=smooth(t/.28)*smooth((CELEBR
 function createBlender(){return{key:'',last:null,off:null,t:0,
  apply(key,pose,dt){const flat=p=>[...p.b,...p.h.flatMap(h=>[...h.w,...h.f,...h.n,...(h.pole||[NaN,0,0])])];const cur=flat(pose);
   if(key!==this.key&&this.last){this.off=this.last.map((v,i)=>Number.isNaN(v-cur[i])?0:v-cur[i]);this.t=0}this.key=key;
-  this.t+=dt;const w=this.off?1-smooth(this.t/.2):0,v=cur.map((x,i)=>x+(w?this.off[i]*w:0));this.last=v;if(!w)return pose;
+  this.t+=dt;const w=this.off?1-smooth(this.t/(key=='dunk'?.24:.09)):0,v=cur.map((x,i)=>x+(w?this.off[i]*w:0));this.last=v;if(!w)return pose;
   let i=8;return{b:v.slice(0,8),h:pose.h.map(h=>{const r={w:v.slice(i,i+3),f:v.slice(i+3,i+6),n:v.slice(i+6,i+9),pole:h.pole?v.slice(i+9,i+12):undefined};i+=12;return r})}}}}
 function toRigPose(A,pose,jump,yawAdd,feet){const a={x:A.x,z:A.z,yaw:A.yaw+yawAdd},[hip,shift,fz,lean,roll,twist,headYaw,headPitch]=pose.b,R=actorRight(a.yaw),F=actorFwd(a.yaw);
  const dir=v=>norm(add(add([0,v[1],0],R,v[0]),F,v[2]));

@@ -1,3 +1,4 @@
+const TEST_MAX=true; // set to false when testing is over
 'use strict';
 // Data-driven tables. Edit numbers here; no game code needs to change.
 const DATA={
@@ -6,9 +7,8 @@ const DATA={
  courts:{
   city:{name:'City Street Court',sun:[-.35,.75,-.4],sunColor:[1,.93,.82],night:0,exposure:1,rays:0,map:[1,0,0,0],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
   night:{name:'City Night',sun:[.3,.55,.6],sunColor:[.22,.3,.52],night:1,exposure:1,rays:0,map:[1,0,0,0],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
-  front:{name:'Storefront Park',sun:[-.35,.75,-.4],sunColor:[1,.93,.82],night:0,exposure:1,rays:0,map:[0,1,13.4,7.8],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.12,.3,.26],floorB:[.16,.38,.32],paint:[.62,.2,.12]},
-  brick:{name:'Brickside Park',sun:[-.85,.3,.3],sunColor:[1,.62,.34],night:0,exposure:1,rays:0,map:[0,-1,-4.9,6.4],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:0,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
-  north:{name:'Uptown Court',sun:[.7,.45,.4],sunColor:[1,.93,.82],night:0,exposure:1,rays:0,map:[1,0,0,18.9],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.3,.08,.08],floorB:[.38,.12,.1],paint:[.06,.06,.08]}},
+  brick:{name:'Brickside Park',sun:[-.85,.3,.3],sunColor:[1,.62,.34],night:0,exposure:1,rays:0,map:[0,-1,-4.9,6.4],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
+  north:{name:'Uptown Court',nyc:1,sun:[.7,.45,.4],sunColor:[1,.93,.82],night:0,exposure:1,rays:0,map:[1,0,0,18.9],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.3,.08,.08],floorB:[.38,.12,.1],paint:[.06,.06,.08]}},
  // cap = base + h*(height-193) + w*(weight-95) + s*(wingspan - height - 10)
  attributes:{
   close:{name:'Close Shot',base:90,h:.3,w:.05,s:.2},

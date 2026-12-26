@@ -35,7 +35,7 @@ function sanitize(raw){
 function attrCap(p,key){const a=DATA.attributes[key],b=p.body;
  return Math.round(clamp(a.base+a.h*(b.heightCm-193)+a.w*(b.weightKg-95)+a.s*(b.wingspanCm-b.heightCm-10),55,99))}
 function clampAttributes(p){for(const k in p.attributes)p.attributes[k]=min(p.attributes[k],attrCap(p,k))}
-function badgeTier(value){let t=-1;DATA.badgeTiers.forEach(([,need],i)=>{if(value>=need)t=i});return t}
+function badgeTier(value){if(TEST_MAX)value=99;let t=-1;DATA.badgeTiers.forEach(([,need],i)=>{if(value>=need)t=i});return t}
 const badge=(p,id)=>badgeTier(p.attributes[DATA.badges[id].attr]); // -1 none .. 4 legend
 function overall(p){const a=p.attributes,w={close:1,mid:1.2,three:1.4,handle:1.3,speed:1.1,dunk:1,stamina:.8};let s=0,n=0;for(const k in w){s+=a[k]*w[k];n+=w[k]}return Math.round(clamp(s/n+4,60,99))}
 function loadProfile(){try{return sanitize(JSON.parse(localStorage.getItem(SAVE_KEY)))}catch{return defaultProfile()}}

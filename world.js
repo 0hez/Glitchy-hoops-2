@@ -220,8 +220,8 @@ function buildScenery(kind){
 const cityProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec4 nn;layout(location=2)in vec2 uv;uniform mat4 VP;uniform vec4 place;out vec3 p,n;out vec2 t;
 vec3 turn(vec3 v){return vec3(place.x*v.x+place.y*v.z,v.y,-place.y*v.x+place.x*v.z);}
 void main(){p=turn(a/400.)+vec3(place.z,0.,place.w);n=turn(nn.xyz);t=uv;gl_Position=VP*vec4(p,1);}`,
-lit+`in vec3 p,n;in vec2 t;out vec4 o;uniform sampler2D map;uniform vec4 tint;uniform float cut,glow;
-void main(){if(abs(p.x)<7.7&&p.z>-7.6&&p.z<8.2&&p.y>.03)discard;vec4 s=texture(map,t)*tint;if(cut>.5&&s.a<.5)discard;vec3 N=normalize(n);if(cut>.5&&!gl_FrontFacing)N=-N;
+lit+`in vec3 p,n;in vec2 t;out vec4 o;uniform sampler2D map;uniform vec4 tint;uniform float cut,glow,back;
+void main(){if(abs(p.x)<7.7&&p.z>-7.6&&p.z<8.2&&p.y>.03||abs(p.x)<7.45&&abs(p.z)<7.9&&p.y>-.3||back>.5&&p.z<-8.&&p.y>.03)discard;vec4 s=texture(map,t)*tint;if(cut>.5&&s.a<.5)discard;vec3 N=normalize(n);if(cut>.5&&!gl_FrontFacing)N=-N;
  vec3 c=s.rgb*(.9+.1*max(dot(N,SUN),0.))+s.rgb*glow*.3;if(NIGHT>.5)c=s.rgb*(vec3(.22,.27,.44)+vec3(1.,.82,.55)*.9*exp(-dot(p.xz,p.xz)/160.))+s.rgb*glow*2.;o=vec4(c,0);}`);
 let city=[];
 async function loadCity(){
@@ -234,10 +234,21 @@ async function loadCity(){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(buf,base+m.i,m.in),gl.STATIC_DRAW);gl.bindVertexArray(null);
   return{...m,vao,map:m.t<0?white:tex[m.t]}})}
 loadCity().catch(e=>console.error('City map failed to load',e));
-function drawCity(VP){if(!city.length)return;cityProg.use({VP,eye:cityEye});gl.uniform4fv(cityProg.loc('place'),theme.map||[1,0,0,0]);gl.uniform1i(cityProg.loc('map'),4);gl.activeTexture(gl.TEXTURE4);
+function drawCity(VP){if(!city.length)return;cityProg.use({VP,eye:cityEye,back:theme.nyc?1:0});gl.uniform4fv(cityProg.loc('place'),theme.map||[1,0,0,0]);gl.uniform1i(cityProg.loc('map'),4);gl.activeTexture(gl.TEXTURE4);
  for(const m of city){cityProg.use({cut:m.cut?1:0,glow:m.e*.6});gl.uniform4fv(cityProg.loc('tint'),m.c);gl.bindTexture(gl.TEXTURE_2D,m.map);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.in,gl.UNSIGNED_INT,0)}
  gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0)}
 let cityEye=[0,0,0];
+const squareProg=prog(`uniform mat4 VP;out vec2 q,sz;flat out int id;float h(float n){return fract(sin(n*91.7)*4375.5);}
+void main(){id=gl_VertexID/6;int k=gl_VertexID%6;vec2 c=vec2(k==1||k==2||k==4?1.:0.,k==2||k==4||k==5?1.:0.);
+ sz=vec2(4.6,11.+h(float(id))*17.);q=c*sz;gl_Position=VP*vec4(-30.+float(id)*4.4+q.x,q.y,-19.-float(id%2)*2.5,1);}`,
+`in vec2 q,sz;flat in int id;out vec4 o;float h(vec2 v){return fract(sin(dot(v,vec2(12.9,78.2)))*43758.5);}
+vec3 hue(float t){return .55+.45*cos(6.283*(t+vec3(0.,.33,.67)));}
+void main(){float i=float(id);vec2 w=fract(q*vec2(1.6,1.1)),cell=floor(q*vec2(1.6,1.1));
+ vec3 c=vec3(.07,.08,.12)+.03*float(id%3);if(w.x>.2&&w.x<.8&&w.y>.25&&w.y<.8)c=h(cell+i)>.45?vec3(1.,.8,.45):vec3(.14,.2,.3);
+ for(int s=0;s<3;s++){float y0=2.+float(s)*4.6+h(vec2(i,float(s)))*1.5;vec2 a=vec2((q.x-.4)/(sz.x-.8),(q.y-y0)/3.2);
+  if(a.x>0.&&a.x<1.&&a.y>0.&&a.y<1.&&h(vec2(float(s),i))>.3){float t=h(vec2(i*3.,float(s))),m=int(t*3.)==0?step(.5,fract((a.x+a.y)*3.)):int(t*3.)==1?step(.5,fract(length(a-.5)*6.)):step(.5,fract(atan(a.y-.5,a.x-.5)*1.91));
+   c=mix(hue(t),hue(t+.4),m);if(min(min(a.x,1.-a.x),min(a.y,1.-a.y))<.04)c=vec3(.95);}}
+ o=vec4(c,0);}`),squareVao=gl.createVertexArray();
 function setCourt(id){
  theme=DATA.courts[id]||DATA.courts.city;sun.splice(0,3,...norm(theme.sun));sunColor.splice(0,3,...theme.sunColor);night=theme.night;
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_CUBE_MAP,env);gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -252,7 +263,7 @@ function drawWorld(cam,shadow){
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,null);
  gl.bindVertexArray(null);
  sky.use({F:add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),R:mul(R,tn*as),U:mul(U,tn)});gl.drawArrays(gl.TRIANGLES,0,3);
- const t=theme;cityEye=eye;drawCity(VP);
+ const t=theme;cityEye=eye;drawCity(VP);if(t.nyc){squareProg.use({VP});gl.bindVertexArray(squareVao);gl.drawArrays(gl.TRIANGLES,0,84);gl.bindVertexArray(null);}
  obj.use({VP,eye,ball:shadow.ball,pl:shadow.a,pl2:shadow.b,floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType});
  drawObj(cube,[0,-.1,0],[15,.2,16],0);
  drawObj(cube,[0,1.6,-6.9],[.18,3.2,.18],5);drawObj(cube,[0,3.2,-6.68],[.14,.14,.45],5);
