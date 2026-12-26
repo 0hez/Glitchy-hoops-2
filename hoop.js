@@ -11,7 +11,7 @@ const TUNE={
  netDrag:.975,netShape:.012,netIters:4};
 // Sound and camera hooks. force is 0..1.
 const HoopFX={onSwish(){},onRimHit(force){},onBackboardHit(force){},onNetWhip(force){},shake:0};
-const GRAVITY=9.81,FIXED=1/120,SUB=6,H=FIXED/SUB,TUBE=.022,MAGNUS=.011;
+const GRAVITY=9.81,FIXED=1/120,SUB=6,HSTEP=FIXED/SUB,TUBE=.022,MAGNUS=.011;
 const rimState={pitch:0,roll:0,a:0,va:0,b:0,vb:0,r:0,vr:0,board:0,vboard:0,acc:0};
 const HINGE=[hoop[0],hoop[1],hoop[2]-RR];
 const rimMatrix=()=>mmul(axisAngle([1,0,0],rimState.pitch),axisAngle([0,0,1],rimState.roll));
@@ -27,8 +27,8 @@ const createBall=()=>({p:[.4,.9,.5],v:[0,0,0],w:[0,0,0],spin:[[1,0,0],[0,1,0],[0
 function integrate(p,v,w,dt){const mx=w[1]*v[2]-w[2]*v[1],my=w[2]*v[0]-w[0]*v[2],mz=w[0]*v[1]-w[1]*v[0];
  v[0]+=mx*MAGNUS*dt;v[1]+=(my*MAGNUS-GRAVITY)*dt;v[2]+=mz*MAGNUS*dt;p[0]+=v[0]*dt;p[1]+=v[1]*dt;p[2]+=v[2]*dt}
 // Launch velocity that lands on target after T seconds, using the game's own integrator.
-function solveShot(from,target,T,w){let v=[(target[0]-from[0])/T,(target[1]-from[1])/T+GRAVITY*T/2,(target[2]-from[2])/T];const n=max(1,Math.round(T/H));
- for(let i=0;i<5;i++){const p=[...from],u=[...v];for(let j=0;j<n;j++)integrate(p,u,w,H);v=add(v,sub(target,p),1/T)}return v}
+function solveShot(from,target,T,w){let v=[(target[0]-from[0])/T,(target[1]-from[1])/T+GRAVITY*T/2,(target[2]-from[2])/T];const n=max(1,Math.round(T/HSTEP));
+ for(let i=0;i<5;i++){const p=[...from],u=[...v];for(let j=0;j<n;j++)integrate(p,u,w,HSTEP);v=add(v,sub(target,p),1/T)}return v}
 // Impulse along contact normal n, plus friction from spin. Returns impact speed.
 function bounce(b,nx,ny,nz,e,mu){const v=b.v,w=b.w,vn=v[0]*nx+v[1]*ny+v[2]*nz;if(vn>=0)return 0;
  const j=-(1+e)*vn;v[0]+=nx*j;v[1]+=ny*j;v[2]+=nz*j;
@@ -55,16 +55,16 @@ function hitTorus(b,events){const p=b.p,x=p[0]-hoop[0],z=p[2]-hoop[2],dz=p[2]-HI
  const at=[hoop[0]+x/r*RR,hoop[1],hoop[2]+z/r*RR];b.grazed++;b.hit=at;
  hitRim(clamp(v*ny*dz*2.2,-2,6),-v*ny*x*3);events.push({type:'rim',v,at});HoopFX.onRimHit(clamp(v/8,0,1));
  if(v>.6)net.splash(min(v,6),at)}
-function substep(b,events){const p=b.p,v=b.v,y0=p[1];integrate(p,v,b.w,H);
+function substep(b,events){const p=b.p,v=b.v,y0=p[1];integrate(p,v,b.w,HSTEP);
  if(!b.locked){hitBoxes(b,events);hitTorus(b,events)}
  if(p[1]<BR){p[1]=BR;const s=bounce(b,0,1,0,.76,.35);if(s>.5)events.push({type:'floor',v:s})}
- if(b.locked&&b.stage==1){const k=min(1,30*H);p[0]+=(hoop[0]-p[0])*k;p[2]+=(hoop[2]-p[2])*k;v[0]*=1-20*H;v[2]*=1-20*H}
+ if(b.locked&&b.stage==1){const k=min(1,30*HSTEP);p[0]+=(hoop[0]-p[0])*k;p[2]+=(hoop[2]-p[2])*k;v[0]*=1-20*HSTEP;v[2]*=1-20*HSTEP}
  const r=hypot(p[0]-hoop[0],p[2]-hoop[2]);
  if(y0>=hoop[1]&&p[1]<hoop[1]&&r<RR-.03&&v[1]<0){b.stage=1;events.push({type:'enter'})}
  if(b.stage==1&&p[1]>hoop[1]+.1)b.stage=0; // rattled back out
  if(b.stage==1&&y0>=hoop[1]-.36&&p[1]<hoop[1]-.36&&r<RR){b.stage=2;b.scored=true;b.locked=false;const clean=!b.grazed;
   events.push({type:'score',clean,v:[...v]});if(clean)HoopFX.onSwish();net.whip(v,clean,clean?null:b.hit)}
- if(b.stage==1&&p[1]<hoop[1]&&r<RR){const k=b.grazed?7:2.2;v[0]*=1-(k+4)*H;v[2]*=1-(k+4)*H;v[1]*=1-k*H}}
+ if(b.stage==1&&p[1]<hoop[1]&&r<RR){const k=b.grazed?7:2.2;v[0]*=1-(k+4)*HSTEP;v[2]*=1-(k+4)*HSTEP;v[1]*=1-k*HSTEP}}
 function stepBall(b,dt,events){b.age+=dt;b.acc=min((b.acc||0)+dt,.1);
  while(b.acc>=FIXED){b.acc-=FIXED;for(let i=0;i<SUB;i++)substep(b,events);
   b.w[0]*=1-.15*FIXED;b.w[1]*=1-.15*FIXED;b.w[2]*=1-.15*FIXED}
