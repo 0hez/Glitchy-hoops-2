@@ -27,19 +27,19 @@ const hasDefender=()=>game.mode=='career'||game.mode=='park';
 function contestAmount(){if(!hasDefender())return 0;const d=hypot(rival.x-me.x,rival.z-me.z),to=norm([-me.x,0,hoop[2]-me.z]),dr=norm([rival.x-me.x,0,rival.z-me.z]);
  return clamp((2.1-d)/1.4,0,1)*(.3+.7*max(0,dot(to,dr)))*(game.freeze>0?.25:1)}
 function greenWindow(){const dist=hypot(me.x,me.z-hoop[2]),rating=dist>6.6?attr('three'):dist<2.6?attr('close'):attr('mid'),p=me.profile;
- let w=.042*(.45+rating/99*.85);
+ let w=.07*(.45+rating/99*.85);
  w*=1-game.contest*max(.3,.72-(badge(p,'deadeye')+1)*.07);
  w*=.62+.38*me.stamina;w*=1-min(.3,hypot(me.vx,me.vz)*.065);
  if(dist<=6.6&&badge(p,'midrange')>=0)w+=.0022*(badge(p,'midrange')+1);
- return max(.01,w)}
+ return max(.028,w)}
 function ballLocal(){const d=sub(game.ball.p,[me.x,0,me.z]);return[dot(d,actorRight(me.yaw)),game.ball.p[1],dot(d,actorFwd(me.yaw))]}
 const DRIVE_RANGE=5.3;
 function approachSpeed(){const to=norm([-me.x,0,hoop[2]-me.z]);return me.vx*to[0]+me.vz*to[2]}
 function startDrive(kind){
  const away=norm([me.x-hoop[0],0,max(.35,me.z-hoop[2])]),dist=hypot(me.x-hoop[0],me.z-hoop[2]),at=d=>[hoop[0]+away[0]*d,hoop[2]+away[2]*d];
- const dunk=kind=='dunk',end=at(dunk?RR+.2:.8),takeoff=at(clamp(dist*.62,dunk?1.05:1.15,dunk?1.5:1.35));
+ const dunk=kind=='dunk',end=at(dunk?RR+.2:.8),td=dunk?min(dist,clamp(dist*.85,1.5,3.6)):dist,takeoff=at(td);
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.shot=null;game.phase=kind;
- game.drive={kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1,run:max(0,dist-hypot(takeoff[0]-hoop[0],takeoff[1]-hoop[2]))/5.5,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
+ game.drive={kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1,t:0,run:max(0,dist-td)/5.5,air:max(0,td-(dunk?RR+.2:.8))/(dunk?5:5.5),cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
 function tryDunk(){const d=hypot(me.x-hoop[0],me.z-hoop[2]);
  if(attr('dunk')<70)flash('Needs 70 Driving Dunk');else if(d>DRIVE_RANGE)flash('Drive closer to dunk');else if(me.stamina<.15)flash('Too tired to dunk');else startDrive('dunk')}
 function startAttack(){
@@ -49,7 +49,7 @@ function startAttack(){
  game.contest=contestAmount();const st=shotStyle(me.profile.animations);
  game.phase='shot';game.shot={u:0,st,from:ballLocal(),released:false,window:greenWindow(),result:null};me.stamina=max(0,me.stamina-.07)}
 function release(){
- const s=game.shot,b=game.ball,e=s.u-SET,dist=hypot(me.x,me.z-hoop[2]),contest=contestAmount();game.contest=contest;
+ const s=game.shot,b=game.ball,e=s.u-.03/s.st.len-SET,dist=hypot(me.x,me.z-hoop[2]),contest=contestAmount();game.contest=contest;
  s.released=true;s.releaseU=s.u;const green=abs(e)<=s.window;game.phase='flight';
  Object.assign(b,{age:0,stage:0,grazed:0,scored:false,locked:false});
  const right=norm([-(hoop[2]-b.p[2]),0,hoop[0]-b.p[0]]);b.w=mul(right,14); // backspin
@@ -64,7 +64,7 @@ function onGreen(){
  sfx.green();game.hitstop=.12;game.pulse=1;
  const an=me.profile.animations,at=[me.x,0,me.z];
  fx.burst(an.greenFx,at,an.greenFx=='flame'?()=>game.ball.p:null);
- for(let i=0;i<40;i++){const a=random()*7,s=1+random()*2.5;fx.spark(game.ball.p,[cos(a)*s,random()*3,sin(a)*s],[1,.8,.25],.5)}
+ for(let i=0;i<40;i++){const a=random()*7,s=1+random()*2.5;fx.spark(game.ball.p,[cos(a)*s,random()*3,sin(a)*s],[.2,1,.45],.5)}
  game.celebrate={kind:an.celebration=='auto'?['fist','goggles','turn'][random()*3|0]:an.celebration,t:0,wait:true}}
 function layupRelease(){
  const d=game.drive,b=game.ball,contest=contestAmount();d.done=true;game.phase='flight';
@@ -116,14 +116,15 @@ function updatePlayer(dt){
  const D=me.character.dims,k=D.k,an=me.profile.animations;let pose,key,jump=0,yawAdd=0,events=[],air=null,legs=null;
  const driving=()=>game.drive&&game.drive.u<1;
  if(input.queue){if(game.phase=='dribble'){const m=input.queue;game.sizeQueue=[];
-   if(game.loop===m){game.loop=null;game.handler.queue=[]}else{game.loop=m;if(game.handler.queue.length<4){game.handler.queue.push(m);me.stamina=max(0,me.stamina-.035)}}}input.queue=null}
+   game.loop=null;game.handler.queue=[m];me.stamina=max(0,me.stamina-.035)}input.queue=null}
  if(input.sizeUp){if(game.phase=='dribble'&&!game.sizeQueue.length){game.loop=null;game.sizeQueue=[...DATA.anims.sizeUp[an.sizeUp].moves];game.handler.queue=[game.sizeQueue.shift()]}input.sizeUp=false}
  if(input.dunk){if(game.phase=='dribble'&&!game.over)tryDunk();input.dunk=false}
  if(input.shoot&&game.phase=='dribble'&&!game.over)startAttack();
  const busy=game.phase=='shot'||driving()||(game.shot&&game.shot.u<1);
  if(!driving()&&!(game.shot&&game.shot.u>.36&&game.shot.u<.88))movePlayer(dt,busy);
- if(driving()){const d=game.drive,dunk=d.kind=='dunk';const T=dunk?DUNK_T:LAYUP_T,o=dunk?.34:.42;d.u=min(1,d.u+dt*(d.u<o?o/max(o*T,d.run):1/T));
-  const off=dunk?.34:.42,top=dunk?.62:1,w=clamp((d.u-off)/(top-off),0,1),q=d.u<off?mix3([d.start[0],0,d.start[1]],[d.takeoff[0],0,d.takeoff[1]],d.u/off):mix3([d.takeoff[0],0,d.takeoff[1]],[d.end[0],0,d.end[1]],1-(1-w)**1.6);
+ if(driving()){const d=game.drive,dunk=d.kind=='dunk';const T=dunk?DUNK_T:LAYUP_T,o=dunk?.34:.42;d.t+=dt;const air=max(.34,d.air);
+  d.u=min(1,dunk?d.u+dt*(d.u<o?o/max(o*T,d.run):d.u<.62?(.62-o)/max((.62-o)*T,d.air):1/T):d.t<.14?.42*d.t/.14:d.u<LAYUP_RELEASE?.42+(LAYUP_RELEASE-.42)*min(1,(d.t-.14)/air):d.u+dt/T);
+  const off=dunk?.34:.42,top=dunk?.62:1,w=clamp((d.u-off)/(top-off),0,1),q=!dunk?mix3([d.start[0],0,d.start[1]],[d.end[0],0,d.end[1]],min(1,d.t/(.14+max(.34,d.air)))):d.u<off?mix3([d.start[0],0,d.start[1]],[d.takeoff[0],0,d.takeoff[1]],d.u/off):mix3([d.takeoff[0],0,d.takeoff[1]],[d.end[0],0,d.end[1]],1-(1-w)**1.6);
   me.vx=(q[0]-me.x)/dt*.25;me.vz=(q[2]-me.z)/dt*.25;me.x=q[0];me.z=q[2];me.yaw=Math.atan2(hoop[0]-me.x,hoop[2]-me.z);me.vyaw=0;
   const f=dunk?dunkFrame(an.dunk,D,d.u,d.from,d.blocked):layupFrame(D,d.u,d.from,d.side);pose=f.pose;jump=f.jump;key=d.kind;legs=f.legs;
   if(!d.done){game.ball.p=toWorld(me,f.ball);if(dunk&&d.u>=SLAM)slam();else if(!dunk&&d.u>=LAYUP_RELEASE)layupRelease()}
