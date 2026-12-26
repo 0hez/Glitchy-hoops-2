@@ -16,7 +16,7 @@ const attr=k=>TEST_MAX?99:me.profile.attributes[k];
 // ---------- Mode control
 function startMode(mode){
  Object.assign(game,{mode,phase:'dribble',shot:null,drive:null,pass:null,celebrate:null,score:0,oppScore:0,streak:0,over:false,timer:mode=='career'?90:0,sizeQueue:[],loop:null,meter:null,hitstop:0,pulse:0,contest:0,freeze:0});
- game.handler.reset(1);me.place(0,1.2,PI);me.stamina=1;rival.place(0,-.2,0);rival.rag=null;fx.clear();game.ball=createBall();input.shoot=false;input.queue=null;input.sizeUp=false;input.dunk=false;
+ game.handler.reset(1);me.place(0,1.2,PI);me.stamina=1;rival.place(0,-.2,0);rival.rag=null;rival.ankle=null;fx.clear();game.ball=createBall();input.shoot=false;input.queue=null;input.sizeUp=false;input.dunk=false;
  flash({practice:'Practice Court',career:'Rookie Night: 21 in 90s',park:'Park 1v1: first to 11'}[mode])}
 function enterMenu(){game.mode='menu';game.meter=null;fx.clear();me.place(0,1.2,0);game.handler.reset(1);setPreview('idle');game.ball=createBall();$('msg').textContent=''}
 function setPreview(kind){game.preview={kind,t:0};game.handler.reset(1);game.shot=game.drive=game.celebrate=null;game.sizeQueue=[];me.blender=createBlender();fx.clear()}
@@ -24,7 +24,7 @@ function endGame(won,title){game.over=true;const bonus=won?(game.mode=='career'?
  $('endTitle').textContent=title;$('endText').textContent=won?`You earned ${bonus} VC`:'Run it back?';$('end').hidden=false}
 const hasDefender=()=>game.mode=='career'||game.mode=='park';
 // ---------- Shot and dunk
-function contestAmount(){if(!hasDefender())return 0;const d=hypot(rival.x-me.x,rival.z-me.z),to=norm([-me.x,0,hoop[2]-me.z]),dr=norm([rival.x-me.x,0,rival.z-me.z]);
+function contestAmount(){if(!hasDefender()||rival.ankle)return 0;const d=hypot(rival.x-me.x,rival.z-me.z),to=norm([-me.x,0,hoop[2]-me.z]),dr=norm([rival.x-me.x,0,rival.z-me.z]);
  return clamp((2.1-d)/1.4,0,1)*(.3+.7*max(0,dot(to,dr)))*(game.freeze>0?.25:1)}
 function greenWindow(){const dist=hypot(me.x,me.z-hoop[2]),rating=dist>6.6?attr('three'):dist<2.6?attr('close'):attr('mid'),p=me.profile;
  let w=clamp(.23-dist*.019,.06,.2)*(.45+rating/99*.55);
@@ -92,7 +92,7 @@ function endPossession(){
   else if(game.mode=='career'&&game.score>=21)endGame(true,'Rookie Night: cleared');else if(game.mode=='career'&&game.timer<=0)endGame(false,'Time is up')}}
 // ---------- Contact dunk: defender becomes a muscle-damped physics body
 function posterize(){
- const d=game.drive;if(d.hit||d.kind!='dunk'||!hasDefender()||rival.rag||d.u<.42||d.u>.57||hypot(rival.x-me.x,rival.z-me.z)>1)return;
+ const d=game.drive;if(d.hit||d.kind!='dunk'||!hasDefender()||rival.rag||rival.ankle||d.u<.42||d.u>.57||hypot(rival.x-me.x,rival.z-me.z)>1)return;
  d.hit=true;if(random()>attr('dunk')/105)return;
  const f=norm([hoop[0]-me.x,0,hoop[2]-me.z]),s=(rival.x-me.x)*f[2]-(rival.z-me.z)*f[0]<0?-1:1,dir=norm([f[0]+f[2]*s*1.1,0,f[2]-f[0]*s*1.1]),p=1.6+attr('dunk')/60;
  d.poster=true;game.hitstop=.05;sfx.floor(9);
@@ -163,7 +163,7 @@ function updatePlayer(dt){
   if(game.sb>0){const F=actorFwd(me.yaw),v=9.5*game.sb/.4*dt;game.sb-=dt;me.x=clamp(me.x-F[0]*v,-7,7);me.z=clamp(me.z-F[2]*v,-5,5.2)}
   if(r.push){const F=actorFwd(me.yaw),R=actorRight(me.yaw),burst=.8+attr('speed')/400+(badge(me.profile,'step')+1)*.035;
    me.vx+=(R[0]*r.push.side+F[0]*r.push.fwd)*burst*.75;me.vz+=(R[2]*r.push.side+F[2]*r.push.fwd)*burst*.75;
-   if(hasDefender()&&hypot(rival.x-me.x,rival.z-me.z)<2.2&&random()<(attr('handle')-60)/110+(badge(me.profile,'ankles')+1)*.05){game.freeze=.8;flash('Ankle breaker','#ffd23f')}}}
+   if(hasDefender()&&hypot(rival.x-me.x,rival.z-me.z)<2.2&&random()<(attr('handle')-60)/110+(badge(me.profile,'ankles')+1)*.05){if(!rival.ankle&&!rival.rag&&rival.J){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}}}}
  else{pose=relaxedPose(k,hypot(me.vx,me.vz),game.clock);key='idle';
   if(game.phase=='pass'){const w=game.pass.t;pose=mixPose(pose,{b:[.12,0,0,.18,0,0,0,0],h:[grip([.2,1.05*k,.42],[1,.2,0],1,[0,.2,1]),grip([.2,1.05*k,.42],[-1,.2,0],-1,[0,.2,1])]},smooth(w*1.6))}}
  if(game.phase=='flight'){const ev=[];stepBall(game.ball,dt,ev);onBallEvents(ev);
@@ -181,6 +181,7 @@ function updatePlayer(dt){
 function updateRival(dt){
  const D=rival.character.dims;game.freeze=max(0,game.freeze-dt);
  if(rival.rag){ragdollStep(dt,D);return}
+ if(rival.ankle){stepAnkle(rival,D,dt);return}
  const to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),gap=min(1.15,hypot(me.x,me.z-hoop[2])*.6),goal=[clamp(me.x+to[0]*gap,-7,7),0,clamp(me.z+to[2]*gap,-5.3,5.2)];
  const contesting=(game.shot&&game.shot.u<1)||(game.drive&&game.drive.u<1),u=game.shot?game.shot.u:game.drive?game.drive.u:0;
  const speed=game.freeze>0||contesting?0:game.mode=='park'?3.1:2.7,d=sub(goal,[rival.x,0,rival.z]),l=len(d),want=l>.05?mul(d,min(speed,l*3.5)/l):[0,0,0];
