@@ -4,7 +4,11 @@ const DATA={
  body:{heightCm:[175,221,193],weightKg:[70,135,95],wingspanCm:[175,235,203],shoulder:[.9,1.15,1],muscle:[0,1,.4]},
  face:['jaw','nose','brow','cheek'],
  courts:{
-  city:{name:'City Street Court',sun:[-.35,.75,-.4],sunColor:[1,.93,.82],night:0,exposure:1,rays:0,scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]}},
+  city:{name:'City Street Court',sun:[-.35,.75,-.4],sunColor:[1,.93,.82],night:0,exposure:1,rays:0,map:[1,0,0,0],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
+  night:{name:'City Night',sun:[.3,.55,.6],sunColor:[.22,.3,.52],night:1,exposure:1,rays:0,map:[1,0,0,0],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
+  front:{name:'Storefront Park',sun:[-.35,.75,-.4],sunColor:[1,.93,.82],night:0,exposure:1,rays:0,map:[0,1,13.4,7.8],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.12,.3,.26],floorB:[.16,.38,.32],paint:[.62,.2,.12]},
+  brick:{name:'Brickside Park',sun:[-.85,.3,.3],sunColor:[1,.62,.34],night:0,exposure:1,rays:0,map:[0,-1,-4.9,6.4],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:0,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
+  north:{name:'Uptown Court',sun:[.7,.45,.4],sunColor:[1,.93,.82],night:0,exposure:1,rays:0,map:[1,0,0,18.9],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.3,.08,.08],floorB:[.38,.12,.1],paint:[.06,.06,.08]}},
  // cap = base + h*(height-193) + w*(weight-95) + s*(wingspan - height - 10)
  attributes:{
   close:{name:'Close Shot',base:90,h:.3,w:.05,s:.2},
@@ -28,7 +32,7 @@ const DATA={
    push:{name:'Set Shot Push',setU:1.86,setF:.3,side:.08,relU:2.22,relF:.52}},
   dribbleStyle:{basic:{name:'Balanced',rate:1,height:1,wide:1},tight:{name:'Tight Handle',rate:1.22,height:.84,wide:.86},loose:{name:'Loose Rhythm',rate:.85,height:1.1,wide:1.12}},
   sizeUp:{cross:{name:'Double Cross',moves:['cross','cross']},rhythm:{name:'Legs to Cross',moves:['between','cross']},showtime:{name:'Showtime',moves:['hesi','behind','between','cross']}},
-  dunk:{one:{name:'One Hand'},two:{name:'Two Hand Power'},tomahawk:{name:'Tomahawk'},cradle:{name:'Cradle'},windmill:{name:'Windmill'}},
+  dunk:{one:{name:'Cock-Back Hammer'},two:{name:'Backscratcher'},tomahawk:{name:'Tomahawk Flight'},cradle:{name:'Rock the Cradle'},windmill:{name:'Windmill'}},
   celebration:{auto:{name:'Random'},fist:{name:'Fist Pump'},goggles:{name:'3-Point Goggles'},turn:{name:'Turn Away'}},
   greenFx:{ring:{name:'Neon Shockwave'},flame:{name:'Flame Trail'},bolt:{name:'Lightning'}}},
  // hide = body regions masked while the item is worn (see REGION in character.js)

@@ -299,7 +299,7 @@
   },
   "court": {
    "enum": [
-    "city"
+    "city", "night", "front", "brick", "north"
    ]
   }
  }

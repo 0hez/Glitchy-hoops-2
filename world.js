@@ -217,11 +217,12 @@ function buildScenery(kind){
   for(const x of[-17,17]){building(x,-20,4,3,2,0,[.42,.27,.15]);item(cone,[x,4.3,-20],[8.6,2.4,6.6],6,[.24,.12,.09])}}
  props=L}
 // ---------- City map, converted from city.glb into city.pak
-const cityProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec4 nn;layout(location=2)in vec2 uv;uniform mat4 VP;out vec3 p,n;out vec2 t;
-void main(){p=a/400.;n=nn.xyz;t=uv;gl_Position=VP*vec4(p,1);}`,
+const cityProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec4 nn;layout(location=2)in vec2 uv;uniform mat4 VP;uniform vec4 place;out vec3 p,n;out vec2 t;
+vec3 turn(vec3 v){return vec3(place.x*v.x+place.y*v.z,v.y,-place.y*v.x+place.x*v.z);}
+void main(){p=turn(a/400.)+vec3(place.z,0.,place.w);n=turn(nn.xyz);t=uv;gl_Position=VP*vec4(p,1);}`,
 lit+`in vec3 p,n;in vec2 t;out vec4 o;uniform sampler2D map;uniform vec4 tint;uniform float cut,glow;
-void main(){vec4 s=texture(map,t)*tint;if(cut>.5&&s.a<.5)discard;vec3 N=normalize(n);if(cut>.5&&!gl_FrontFacing)N=-N;
- vec3 c=s.rgb*(.9+.1*max(dot(N,SUN),0.))+s.rgb*glow*.3;o=vec4(c,0);}`);
+void main(){if(abs(p.x)<7.7&&p.z>-7.6&&p.z<8.2&&p.y>.03)discard;vec4 s=texture(map,t)*tint;if(cut>.5&&s.a<.5)discard;vec3 N=normalize(n);if(cut>.5&&!gl_FrontFacing)N=-N;
+ vec3 c=s.rgb*(.9+.1*max(dot(N,SUN),0.))+s.rgb*glow*.3;if(NIGHT>.5)c=s.rgb*(vec3(.22,.27,.44)+vec3(1.,.82,.55)*.9*exp(-dot(p.xz,p.xz)/160.))+s.rgb*glow*2.;o=vec4(c,0);}`);
 let city=[];
 async function loadCity(){
  const buf=await new Blob(await Promise.all([1,2,3].map(async i=>{const r=await fetch(`city${i}.pak`);if(!r.ok)throw Error('missing city'+i+'.pak');return r.blob()}))).arrayBuffer(),hl=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),base=4+hl;
@@ -233,7 +234,7 @@ async function loadCity(){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(buf,base+m.i,m.in),gl.STATIC_DRAW);gl.bindVertexArray(null);
   return{...m,vao,map:m.t<0?white:tex[m.t]}})}
 loadCity().catch(e=>console.error('City map failed to load',e));
-function drawCity(VP){if(!city.length)return;cityProg.use({VP,eye:cityEye});gl.uniform1i(cityProg.loc('map'),4);gl.activeTexture(gl.TEXTURE4);
+function drawCity(VP){if(!city.length)return;cityProg.use({VP,eye:cityEye});gl.uniform4fv(cityProg.loc('place'),theme.map||[1,0,0,0]);gl.uniform1i(cityProg.loc('map'),4);gl.activeTexture(gl.TEXTURE4);
  for(const m of city){cityProg.use({cut:m.cut?1:0,glow:m.e*.6});gl.uniform4fv(cityProg.loc('tint'),m.c);gl.bindTexture(gl.TEXTURE_2D,m.map);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.in,gl.UNSIGNED_INT,0)}
  gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0)}
 let cityEye=[0,0,0];
