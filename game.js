@@ -5,8 +5,8 @@ const RIM_FLAT=[hoop[0],0,hoop[2]];
 function createActor(prof){const character=createCharacter();character.build(prof);
  return{x:0,z:.5,vx:0,vz:0,yaw:PI,vyaw:0,stamina:1,profile:prof,character,feet:createFeet(0,.5),blender:createBlender(),J:null,
   place(x,z,yaw){Object.assign(this,{x,z,yaw,vx:0,vz:0,vyaw:0});this.feet=createFeet(x,z);this.feet.forEach(f=>f.p=toWorld(this,[f.s*.24,.08,0]));this.blender=createBlender()}}}
-const me=createActor(profile);
-const rival=createActor(sanitize({name:'RIVAL',number:23,look:{skin:'#6b3f27',hair:2},body:{heightCm:196,weightKg:98,wingspanCm:209},equipped:{top:'tank',bottom:'shorts',shoes:'high',head:'band'},
+let me=createActor(profile);
+let rival=createActor(sanitize({name:'RIVAL',number:23,look:{skin:'#6b3f27',hair:2},body:{heightCm:196,weightKg:98,wingspanCm:209},equipped:{top:'tank',bottom:'shorts',shoes:'high',head:'band'},
  colors:{tank:['#b3122f','#f4f4f4','#15151a'],shorts:['#b3122f','#15151a','#f4f4f4'],high:['#15151a','#b3122f','#f4f4f4'],band:['#15151a','#b3122f','#f4f4f4']}}));
 const game={mode:'menu',phase:'dribble',handler:createHandler(),ball:createBall(),shot:null,drive:null,pass:null,celebrate:null,score:0,oppScore:0,streak:0,timer:0,over:false,
  hitstop:0,pulse:0,message:'',messageT:0,meter:null,clock:0,contest:0,freeze:0,squeakT:0,sizeQueue:[],
