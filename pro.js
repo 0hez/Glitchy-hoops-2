@@ -38,9 +38,17 @@ slam=()=>{const d=game.drive;if(d.swat){d.done=true;d.blocked=true;return swat()
 posterize=()=>{const d=game.drive;if(d.swat)return;if(!cpu)return oldPost();
  if(d.swat===false&&!d.hit&&d.u>=.42&&d.u<=.57){rival.x=me.x+(hoop[0]-me.x)*.3;rival.z=me.z+(hoop[2]-me.z)*.3}oldPost()};
 const oldRival=updateRival;
-let bumpCool=0,loose=0,plan=null,pushed=null;
-function knockLoose(){const d=norm([rival.x-me.x,0,rival.z-me.z]);Object.assign(game.ball,{age:0,stage:0,grazed:0,scored:false,locked:false,v:[d[0]*3,1.6,d[2]*3]});
- game.phase='flight';game.handler.queue=[];game.sizeQueue=[];loose=.45;why='STEAL';flash('STEAL!','#3ddc6e');sfx.floor(7)}
+let bumpCool=0,loose=null,landed=false,plan=null,pushed=null;
+function knockLoose(){const d=norm([rival.x-me.x,0,rival.z-me.z]);Object.assign(game.ball,{age:0,stage:0,grazed:0,scored:false,locked:false,v:[d[0]*2.2,1.6,d[2]*2.2]});
+ game.phase='loose';game.handler.queue=[];game.sizeQueue=[];game.shot=game.drive=null;loose={t:0};flash('STEAL! Grab it','#3ddc6e');sfx.floor(7)}
+// a stolen ball is live: whoever gets to it first plays on from that spot
+const flat=a=>hypot(a.x-game.ball.p[0],a.z-game.ball.p[2]);
+function takeBall(thief){if(thief){swapRoles();newPlay()}loose=null;clock=24;plan=null;rival.act=me.act=null;rival.stun=me.stun=0;
+ game.phase='dribble';game.sizeQueue=[];game.handler.reset(1);flash(cpu?'CPU ball':'Your ball','#ffd23f')}
+function stepLoose(dt){const b=game.ball;loose.t+=dt;stepBall(b,dt,[]);
+ for(const[i,lo,hi]of[[0,-7,7],[2,-5,5.2]])if(b.p[i]<lo||b.p[i]>hi){b.p[i]=clamp(b.p[i],lo,hi);b.v[i]*=-.5}
+ if(loose.t<.35||b.p[1]>1.6)return;const t=flat(rival),m=loose.t<.8?9:flat(me);
+ if(min(t,m)<.7||loose.t>6)takeBall(t<m)}
 // the CPU presses the same buttons you do, after a human reaction delay
 function cpuDefence(dt){if(rival.stun>0||rival.ankle||rival.rag)return;const s=game.shot,d=game.drive;
  const live=s&&!s.released?s:d&&!d.done?d:null;
@@ -57,10 +65,11 @@ updateRival=dt=>{const a=rival.act;if(a){a.t+=dt;if(a.t>.7)rival.act=null}
  if(act&&act.type=='steal'&&!act.tried&&act.t>.16){act.tried=true;const exposed=game.handler.name!='cycle';
   if(game.phase=='dribble'&&near()<1.15&&game.ball.p[1]<(exposed?.55:.42))knockLoose();else{rival.stun=.6;if(cpu)flash('Reached!','#ff5d4a')}}
  bump(dt);
+ if(loose&&!cpu){const x=rival.x,z=rival.z,to=norm([game.ball.p[0]-x,0,game.ball.p[2]-z]),v=rival.stun>0?0:3.1;oldRival(dt);rival.x=x+to[0]*v*dt;rival.z=z+to[2]*v*dt;rival.vx=to[0]*v;rival.vz=to[2]*v;return}
  if(rival.stun>0){rival.stun-=dt;if(!cpu){game.freeze=max(game.freeze,rival.stun);return oldRival(dt)}
   const k=[input.x,input.y,input.shoot];input.x=input.y=0;input.shoot=false;oldRival(dt);[input.x,input.y,input.shoot]=k;return}
  if(!cpu||!auto||rival.rag||rival.ankle)return oldRival(dt);
- const to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),goal=add([me.x,0,me.z],to,.8),v=sub(goal,[rival.x,0,rival.z]),l=len(v),keep=[input.x,input.y];
+ const to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),goal=loose?[game.ball.p[0],0,game.ball.p[2]]:add([me.x,0,me.z],to,.8),v=sub(goal,[rival.x,0,rival.z]),l=len(v),keep=[input.x,input.y];
  const m=l>.08?moveToward(rival,mul(v,min(1,l*2)/l)):{x:0,y:0};input.x=m.x;input.y=m.y;oldRival(dt);[input.x,input.y]=keep};
 // ankle breakers come from momentum: the defender must be moving the wrong way when you cut back
 AK.chance=0;
@@ -71,6 +80,7 @@ function ankles(){const m=game.handler.move;if(!m||!m.pushed||m===pushed)return;
  const r=random();if(r<.07){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}else if(r<.3){rival.stun=1;flash('Stumble','#ffd23f')}else if(r<.6)rival.stun=.4}
 // ---------- CPU offence: more threes, longer combos
 think=dt=>{const I=ai.in=pad();if(game.over)return;
+ if(loose){if(loose.t>.7)Object.assign(I,moveToward(me,norm([game.ball.p[0]-me.x,0,game.ball.p[2]-me.z])));return}
  if(game.shot){I.shoot=!game.shot.released&&(game.shot.mt||0)<ai.rel;return}
  if(game.phase!='dribble')return;
  const spot=()=>{const a=random()*2.2-1.1,r=random()<.75?7.1:3.5;return[clamp(hoop[0]+sin(a)*r,-7,7),0,clamp(hoop[2]+cos(a)*r,-5,5.2)]};
@@ -103,21 +113,22 @@ const sb=el('sb','<div>OPPONENT<b></b></div><div class="me">YOUR TEAM<b></b></di
 const dpad=el('dpad','<button data-d="auto">AUTO D</button><button data-d="steal">STEAL</button><button data-d="block">BLOCK</button>',$('hud'));
 dpad.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const d=e.target.dataset.d;if(d=='block')doBlock();if(d=='steal')doSteal();if(d=='auto'){auto=!auto;e.target.classList.toggle('on',auto)}});
 const oldPoss=endPossession;
-endPossession=()=>{if(!hasDefender())return oldPoss();const made=game.ball.scored,cap=game.mode=='park'?11:21;
- why='';loose=0;plan=null;clock=24;rival.act=me.act=null;rival.stun=me.stun=0;
+endPossession=()=>{if(game.phase=='flight'&&!landed&&game.ball.age<5)return;landed=false;if(!hasDefender())return oldPoss();const made=game.ball.scored,cap=game.mode=='park'?11:21;
+ why='';loose=null;plan=null;clock=24;rival.act=me.act=null;rival.stun=me.stun=0;
  const over=game.score>=cap||game.oppScore>=cap;
  if(made&&!over&&!game.over)swapRoles();oldPoss();
  if(!over&&!game.over)flash(made?'Make it, take it':cpu?'Defense!':'Your ball','#ffd23f')};
-const oldStart=startMode;startMode=m=>{clock=24;why='';loose=0;plan=null;rival.act=me.act=null;rival.stun=me.stun=0;oldStart(m)};
+const oldStart=startMode;startMode=m=>{clock=24;why='';loose=null;landed=false;plan=null;rival.act=me.act=null;rival.stun=me.stun=0;oldStart(m)};
 const oldUpdate=update;
 update=dt=>{const live=game.mode!='menu';sb.style.display=live&&!selecting?'flex':'none';dpad.style.display=cpu?'':'none';$('hud').classList.toggle('def',cpu);
  const n=sb.querySelectorAll('b'),two=v=>String(v).padStart(2,'0');n[0].textContent=two(game.oppScore);n[1].textContent=two(game.score);sb.lastChild.textContent=Math.ceil(clock);
  oldUpdate(dt);cool=max(0,cool-dt);
  if(live&&!selecting&&!game.over){ankles();
-  if(loose>0){loose-=dt;if(loose<=0){game.ball.scored=false;endPossession()}}
-  else if(hasDefender()&&game.phase=='flight'&&!(game.drive&&game.drive.u<1)&&game.ball.age>(game.ball.scored?.6:1.3))endPossession()}
+  if(loose){if(loose.t<.7&&!cpu){me.vx*=.8;me.vz*=.8}stepLoose(dt)}
+  else if(game.phase=='flight'){if(game.ball.age>.3&&game.ball.p[1]<=BR+.06)landed=true;
+   if((landed||game.ball.age>5)&&!(game.drive&&game.drive.u<1))endPossession()}}
  if(live&&!selecting&&!game.over&&hasDefender()&&game.phase=='dribble'){clock=max(0,clock-dt);if(!clock){why='SHOT CLOCK';game.ball.scored=false;endPossession()}}};
 // ---------- A random one of your characters in the main menu
 const showRandom=()=>{const ids=Object.keys(CHARS),id=ids[random()*ids.length|0];me.character.model=id;loadModel(id)};
-const oldMenu=enterMenu;enterMenu=()=>{loose=0;oldMenu();showRandom()};showRandom();
+const oldMenu=enterMenu;enterMenu=()=>{loose=null;landed=false;oldMenu();showRandom()};showRandom();
 })();
