@@ -16,7 +16,7 @@ const attr=k=>TEST_MAX?99:me.profile.attributes[k];
 // ---------- Mode control
 function startMode(mode){
  Object.assign(game,{mode,phase:'dribble',shot:null,drive:null,pass:null,celebrate:null,score:0,oppScore:0,streak:0,over:false,timer:mode=='career'?90:0,sizeQueue:[],loop:null,meter:null,hitstop:0,pulse:0,contest:0,freeze:0});
- game.handler.reset(1);me.place(0,1.2,PI);me.stamina=1;rival.place(0,-.2,0);rival.rag=null;rival.ankle=null;fx.clear();game.ball=createBall();input.shoot=false;input.queue=null;input.sizeUp=false;input.dunk=false;
+ game.slide=null;game.handler.reset(1);me.place(0,1.2,PI);me.stamina=1;rival.place(0,-.2,0);rival.rag=null;rival.ankle=null;fx.clear();game.ball=createBall();input.shoot=false;input.queue=null;input.sizeUp=false;input.dunk=false;
  flash({practice:'Practice Court',career:'Rookie Night: 21 in 90s',park:'Park 1v1: first to 11'}[mode])}
 function enterMenu(){game.mode='menu';game.meter=null;fx.clear();me.place(0,1.2,0);game.handler.reset(1);setPreview('idle');game.ball=createBall();$('msg').textContent=''}
 function setPreview(kind){game.preview={kind,t:0};game.handler.reset(1);game.shot=game.drive=game.celebrate=null;game.sizeQueue=[];me.blender=createBlender();fx.clear()}
@@ -39,14 +39,14 @@ function approachSpeed(){const to=norm([-me.x,0,hoop[2]-me.z]);return me.vx*to[0
 function startDrive(kind){
  const away=norm([me.x-hoop[0],0,max(.35,me.z-hoop[2])]),dist=hypot(me.x-hoop[0],me.z-hoop[2]),at=d=>[hoop[0]+away[0]*d,hoop[2]+away[2]*d];
  const dunk=kind=='dunk',far=!dunk&&dist>3.8,end=at(dunk?RR+.2:far?dist-1.1:.8),td=dunk?max(min(dist,1.2),dist-.9):dist,takeoff=at(td);
- game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.shot=null;game.phase=kind;
+ game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.slide=null;game.shot=null;game.phase=kind;
  game.drive={style:Object.keys(DUNKS)[random()*Object.keys(DUNKS).length|0],far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):far?.14:max(.14,(dist-3)/5.5),air:dunk?.5+.075*td:far?.2:max(0,min(dist,3)-.8)/5.5,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
 function tryDunk(){const d=hypot(me.x-hoop[0],me.z-hoop[2]);
  if(attr('dunk')<70)flash('Needs 70 Driving Dunk');else if(me.stamina<.15)flash('Too tired to dunk');else startDrive('dunk')}
 function startAttack(){
  const dist=hypot(me.x,me.z-hoop[2]);
  if(dist<DRIVE_RANGE&&dist>.6&&approachSpeed()>1){startDrive('layup');return}
- game.handler.reset(1);game.sizeQueue=[];game.loop=null;
+ game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.slide=null;
  game.contest=contestAmount();const st=shotStyle(me.profile.animations);
  game.phase='shot';game.shot={u:0,st,from:ballLocal(),released:false,window:greenWindow(),result:null};me.stamina=max(0,me.stamina-.07)}
 function release(){
@@ -138,8 +138,8 @@ function updatePlayer(dt){
  const D=me.character.dims,k=D.k,an=me.profile.animations;let pose,key,jump=0,yawAdd=0,events=[],air=null,legs=null;
  const driving=()=>game.drive&&game.drive.u<1;
  if(input.queue){if(game.phase=='dribble'){const m=input.queue;game.sizeQueue=[];
-   game.loop=null;game.handler.queue=[m];me.stamina=max(0,me.stamina-.035)}input.queue=null}
- if(input.sizeUp){if(game.phase=='dribble'&&!game.sizeQueue.length){game.loop=null;game.sizeQueue=[...DATA.anims.sizeUp[an.sizeUp].moves];game.handler.queue=[game.sizeQueue.shift()]}input.sizeUp=false}
+   game.loop=null;game.slide=null;game.handler.queue=[m];me.stamina=max(0,me.stamina-.035)}input.queue=null}
+ if(input.sizeUp){if(game.phase=='dribble'&&!game.sizeQueue.length){game.loop=null;game.slide=null;game.sizeQueue=[...DATA.anims.sizeUp[an.sizeUp].moves];game.handler.queue=[game.sizeQueue.shift()]}input.sizeUp=false}
  if(input.dunk){if(game.phase=='dribble'&&!game.over)tryDunk();input.dunk=false}
  if(input.shoot&&game.phase=='dribble'&&!game.over)startAttack();
  const busy=game.phase=='shot'||driving()||(game.shot&&game.shot.u<1);
@@ -161,6 +161,14 @@ function updatePlayer(dt){
   if(r.finished&&!game.handler.queue.length&&!game.sizeQueue.length&&game.loop)startMove(game.loop);
   if(r.push&&game.handler.name=='snatch')game.sb=.4;
   if(game.sb>0){const F=actorFwd(me.yaw),v=9.5*game.sb/.4*dt;game.sb-=dt;me.x=clamp(me.x-F[0]*v,-7,7);me.z=clamp(me.z-F[2]*v,-5,5.2)}
+  // Dribble moves carry the player: metres sideways (toward the new hand) and forward
+  if(r.push){const go={cross:[1.3,.15],between:[1,.3],behind:[1.2,.3],hesi:[0,.7]}[game.handler.name];
+   if(go)game.slide={side:Math.sign(r.push.side)*go[0],fwd:go[1],t:0}}
+  if(game.slide){const g=game.slide,T=.32,ease=t=>(1-Math.cos(PI*min(t,T)/T))/2,part=ease(g.t+dt)-ease(g.t);g.t+=dt;
+   const F=actorFwd(me.yaw),R=actorRight(me.yaw),x=me.x,z=me.z;
+   me.x=clamp(x+(R[0]*g.side+F[0]*g.fwd)*part,-7,7);me.z=clamp(z+(R[2]*g.side+F[2]*g.fwd)*part,-5,5.2);
+   for(const p of[game.handler.release,game.handler.floor])if(p){p[0]+=me.x-x;p[2]+=me.z-z}
+   if(g.t>=T)game.slide=null}
   if(r.push){const F=actorFwd(me.yaw),R=actorRight(me.yaw),burst=.8+attr('speed')/400+(badge(me.profile,'step')+1)*.035;
    me.vx+=(R[0]*r.push.side+F[0]*r.push.fwd)*burst*.75;me.vz+=(R[2]*r.push.side+F[2]*r.push.fwd)*burst*.75;
    if(hasDefender()&&hypot(rival.x-me.x,rival.z-me.z)<2.2&&random()<AK.chance){if(!rival.ankle&&!rival.rag&&rival.J){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}}}}
