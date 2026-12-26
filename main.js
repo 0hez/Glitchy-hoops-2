@@ -9,8 +9,9 @@ function cameraGoal(){
    feet:[[.75,.6,1.55],[0,.16,0]],back:[[0,1.5*k,2.8],[0,1.25*k,0]],anim:[[1.5,1.7,5.4],[0,1.3*k,0]],court:[[4.6,3.6,7.2],[0,1.4,-2]]}[ui.view];
   const eye=add(a,mul(sub(V[0],V[1]),cam.zoom)),look=add(a,V[1]),open=ui.screen!='home';
   return{eye:add(eye,V[1]),look,shift:open?(landscape?[-.44,0]:[0,.46]):[0,.12],stiff:6}}
- const back=norm([me.x,0,me.z-hoop[2]]),dunk=game.dunk&&game.dunk.u<1;
- return{eye:[me.x+back[0]*4.4,2.7,me.z+back[2]*4.4],look:[me.x*(dunk?.7:.35),dunk?2.4:2.05,(me.z-11.8)/3],shift:[0,landscape?0:.24],stiff:dunk?8:6}}
+ const back=norm([me.x,0,me.z-hoop[2]]),dunk=game.drive&&game.drive.u<1&&game.drive.kind=='dunk';
+ if(dunk){const s=me.x<0?1:-1;return{eye:[s*4.3,2.1,-2.6],look:[me.x*.3,2.15,-5.2],shift:[0,landscape?0:.12],stiff:7}}
+ return{eye:[me.x+back[0]*4.4,2.7,me.z+back[2]*4.4],look:[me.x*.35,2.05,(me.z-11.8)/3],shift:[0,landscape?0:.24],stiff:6}}
 function render(dt){
  const dpr=min(devicePixelRatio,1.5),w=innerWidth*dpr|0,h=innerHeight*dpr|0;if(w!=cw||h!=ch)resizeTargets(w,h);
  const g=cameraGoal(),goal=[...g.eye,...g.look];if(cam.mode!=game.mode&&game.mode!='menu'){cam.s.v=[...goal];cam.s.d.fill(0)}cam.mode=game.mode;
@@ -35,11 +36,13 @@ function frame(t){
  const dt=clamp((t-last)/1000,0,.05);last=t;
  // green-release hitstop slows the simulation, not the UI
  game.hitstop=max(0,game.hitstop-dt);game.pulse=max(0,game.pulse-dt*2.6);
- acc+=dt*(game.hitstop>0?.08:1);while(acc>=1/120){update(1/120);acc-=1/120}
+ const d=game.drive,slowmo=d&&d.kind=='dunk'&&d.u>.46&&d.u<SLAM?.55:1;
+ acc+=dt*(game.hitstop>0?.08:slowmo);while(acc>=1/120){update(1/120);acc-=1/120}
  if(game.messageT>0&&(game.messageT-=dt)<=0)$('msg').textContent='';
  if(game.mode!='menu'){$('score').textContent=game.score;
   $('info').textContent=game.mode=='career'?`${ceil(game.timer)}s\nTo 21`:game.mode=='park'?`Rival ${game.oppScore}\nTo 11`:`Streak ${game.streak}`;
   $('stam').firstElementChild.style.width=me.stamina*100+'%'}
+ for(const b of document.querySelectorAll('#pad button'))b.classList.toggle('loop',b.dataset.a===game.loop);
  render(dt);requestAnimationFrame(frame)}
 // ---------- Input: joystick in game, inertial turntable and pinch zoom in menus
 const pointers=new Map();let pinch=0;
@@ -52,15 +55,16 @@ canvas.onpointermove=e=>{const p=pointers.get(e.pointerId);if(!p)return;const dx
 canvas.onpointerup=canvas.onpointercancel=e=>{const p=pointers.get(e.pointerId);if(p&&performance.now()-p.t>80)game.turnV=0;const first=pointers.keys().next().value===e.pointerId;pointers.delete(e.pointerId);pinch=0;if(first)input.x=input.y=0};
 canvas.onwheel=e=>{if(game.mode=='menu')cam.zoom=clamp(cam.zoom*Math.exp(e.deltaY*.001),.55,1.6)};
 for(const b of document.querySelectorAll('#pad button')){const a=b.dataset.a;
- b.onpointerdown=e=>{e.preventDefault();unlockAudio();b.setPointerCapture(e.pointerId);if(a=='shoot')input.shoot=true;else if(a=='size')input.sizeUp=true;else input.queue=a};
+ b.onpointerdown=e=>{e.preventDefault();unlockAudio();b.setPointerCapture(e.pointerId);if(a=='shoot')input.shoot=true;else if(a=='dunk')input.dunk=true;else if(a=='size')input.sizeUp=true;else input.queue=a};
  b.onpointerup=b.onpointercancel=()=>{if(a=='shoot')input.shoot=false}}
 const keys={};
 function key(e,on){if(game.mode=='menu'||/INPUT|TEXTAREA/.test(e.target.tagName))return;keys[e.code]=on;
  input.x=(keys.KeyD?1:0)-(keys.KeyA?1:0);input.y=(keys.KeyS?1:0)-(keys.KeyW?1:0);
  if(e.code=='Space'){input.shoot=on;e.preventDefault()}
+ if(on&&e.code=='KeyF'&&!e.repeat)input.dunk=true;
  const q={KeyJ:'cross',KeyK:'hesi',KeyL:'snatch',KeyU:'between',KeyI:'behind'}[e.code];if(on&&q&&!e.repeat)input.queue=q;if(on&&e.code=='KeyO'&&!e.repeat)input.sizeUp=true}
 addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));
 addEventListener('blur',()=>{input.shoot=false;input.x=input.y=0;for(const k in keys)keys[k]=false});
-goHome();
+setCourt(profile.court);goHome();
 document.fonts?.ready.then(()=>{me.character.paintNames();rival.character.paintNames()});
 requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame)});

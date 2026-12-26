@@ -3,6 +3,11 @@
 const DATA={
  body:{heightCm:[175,221,193],weightKg:[70,135,95],wingspanCm:[175,235,203],shoulder:[.9,1.15,1],muscle:[0,1,.4]},
  face:['jaw','nose','brow','cheek'],
+ courts:{
+  golden:{name:'Golden Hour Downtown',sun:[-.85,.3,-.45],sunColor:[1,.64,.38],night:0,exposure:1.02,rays:1,scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:0,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
+  neon:{name:'Midnight Neon',sun:[.3,.55,-1],sunColor:[.22,.3,.52],night:1,exposure:1.06,rays:0,scenery:'neon',hill:.3,sea:0,urban:1,snowy:0,g1:[.07,.08,.09],g2:[.1,.1,.11],dirt:[.1,.09,.1],floorType:1,floorA:[.09,.13,.22],floorB:[.09,.13,.22],paint:[.34,.07,.32]},
+  beach:{name:'Sunrise Beach',sun:[.82,.24,-.5],sunColor:[1,.74,.58],night:0,exposure:1.02,rays:.8,scenery:'beach',hill:0,sea:1,urban:0,snowy:0,g1:[.72,.58,.38],g2:[.84,.71,.49],dirt:[.6,.48,.32],floorType:1,floorA:[.08,.38,.42],floorB:[.08,.38,.42],paint:[.82,.34,.24]},
+  mountain:{name:'Mountain Noon',sun:[.4,.82,-.42],sunColor:[1,.95,.86],night:0,exposure:.94,rays:0,scenery:'mountain',hill:1.3,sea:0,urban:0,snowy:1,g1:[.11,.22,.07],g2:[.24,.33,.11],dirt:[.3,.25,.22],floorType:1,floorA:[.16,.34,.2],floorB:[.16,.34,.2],paint:[.5,.16,.12]}},
  // cap = base + h*(height-193) + w*(weight-95) + s*(wingspan - height - 10)
  attributes:{
   close:{name:'Close Shot',base:90,h:.3,w:.05,s:.2},

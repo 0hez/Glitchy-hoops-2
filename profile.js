@@ -7,7 +7,7 @@ function defaultProfile(){
  return{version:1,name:'ROOKIE',number:7,body,face:{jaw:0,nose:0,brow:0,cheek:0},look:{skin:'#8a5433',hair:1,hairColor:'#17110e'},
   attributes:{close:75,mid:72,three:72,handle:75,speed:74,dunk:72,stamina:75},
   animations:{jumpBase:'set',release1:'classic',release2:'high',releaseBlend:.3,dribbleStyle:'basic',sizeUp:'rhythm',dunk:'one',celebration:'auto',greenFx:'ring'},
-  equipped,colors,fabrics,owned:[],vc:500,stats:{makes:0,greens:0,careerWins:0}}}
+  equipped,colors,fabrics,owned:[],vc:3000,grant:1,court:'golden',stats:{makes:0,greens:0,careerWins:0}}}
 // Never trust a payload: copy only known keys with the right type and range.
 function sanitize(raw){
  const p=defaultProfile();if(!raw||typeof raw!='object')return p;
@@ -28,6 +28,8 @@ function sanitize(raw){
  for(const id in p.colors){p.colors[id]=p.colors[id].map((d,i)=>color(raw.colors?.[id]?.[i],d));p.fabrics[id]=Math.round(num(raw.fabrics?.[id],0,DATA.fabrics.length-1,p.fabrics[id]))}
  if(Array.isArray(raw.owned))p.owned=raw.owned.filter(x=>typeof x=='string').slice(0,64);
  p.vc=Math.round(num(raw.vc,0,1e7,p.vc));
+ if(raw.grant!==1)p.vc=max(p.vc,3000); // one-time top-up for players saved before the 3,000 VC start
+ p.court=pick(raw.court,DATA.courts,p.court);
  for(const k in p.stats)p.stats[k]=Math.round(num(raw.stats?.[k],0,1e9,0));
  clampAttributes(p);return p}
 function attrCap(p,key){const a=DATA.attributes[key],b=p.body;

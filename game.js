@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const input={x:0,y:0,shoot:false,queue:null,sizeUp:false};
+const input={x:0,y:0,shoot:false,dunk:false,queue:null,sizeUp:false};
 const RIM_FLAT=[hoop[0],0,hoop[2]];
 function createActor(prof){const character=createCharacter();character.build(prof);
  return{x:0,z:.5,vx:0,vz:0,yaw:PI,vyaw:0,stamina:1,profile:prof,character,feet:createFeet(0,.5),blender:createBlender(),J:null,
@@ -8,18 +8,18 @@ function createActor(prof){const character=createCharacter();character.build(pro
 const me=createActor(profile);
 const rival=createActor(sanitize({name:'RIVAL',number:23,look:{skin:'#6b3f27',hair:2},body:{heightCm:196,weightKg:98,wingspanCm:209},equipped:{top:'tank',bottom:'shorts',shoes:'high',head:'band'},
  colors:{tank:['#b3122f','#f4f4f4','#15151a'],shorts:['#b3122f','#15151a','#f4f4f4'],high:['#15151a','#b3122f','#f4f4f4'],band:['#15151a','#b3122f','#f4f4f4']}}));
-const game={mode:'menu',phase:'dribble',handler:createHandler(),ball:createBall(),shot:null,dunk:null,pass:null,celebrate:null,score:0,oppScore:0,streak:0,timer:0,over:false,
+const game={mode:'menu',phase:'dribble',handler:createHandler(),ball:createBall(),shot:null,drive:null,pass:null,celebrate:null,score:0,oppScore:0,streak:0,timer:0,over:false,
  hitstop:0,pulse:0,message:'',messageT:0,meter:null,clock:0,contest:0,freeze:0,squeakT:0,sizeQueue:[],
  preview:{kind:'idle',t:0},turn:0,turnV:0};
 function flash(text,color=''){const e=$('msg');e.textContent=text;e.style.color=color;game.messageT=1.4}
 const attr=k=>me.profile.attributes[k];
 // ---------- Mode control
 function startMode(mode){
- Object.assign(game,{mode,phase:'dribble',shot:null,dunk:null,pass:null,celebrate:null,score:0,oppScore:0,streak:0,over:false,timer:mode=='career'?90:0,sizeQueue:[],meter:null,hitstop:0,pulse:0,contest:0,freeze:0});
- game.handler.reset(1);me.place(0,1.2,PI);me.stamina=1;rival.place(0,-.2,0);fx.clear();game.ball=createBall();input.shoot=false;input.queue=null;input.sizeUp=false;
+ Object.assign(game,{mode,phase:'dribble',shot:null,drive:null,pass:null,celebrate:null,score:0,oppScore:0,streak:0,over:false,timer:mode=='career'?90:0,sizeQueue:[],loop:null,meter:null,hitstop:0,pulse:0,contest:0,freeze:0});
+ game.handler.reset(1);me.place(0,1.2,PI);me.stamina=1;rival.place(0,-.2,0);fx.clear();game.ball=createBall();input.shoot=false;input.queue=null;input.sizeUp=false;input.dunk=false;
  flash({practice:'Practice Court',career:'Rookie Night: 21 in 90s',park:'Park 1v1: first to 11'}[mode])}
 function enterMenu(){game.mode='menu';game.meter=null;fx.clear();me.place(0,1.2,0);game.handler.reset(1);setPreview('idle');game.ball=createBall();$('msg').textContent=''}
-function setPreview(kind){game.preview={kind,t:0};game.handler.reset(1);game.shot=game.dunk=game.celebrate=null;game.sizeQueue=[];me.blender=createBlender();fx.clear()}
+function setPreview(kind){game.preview={kind,t:0};game.handler.reset(1);game.shot=game.drive=game.celebrate=null;game.sizeQueue=[];me.blender=createBlender();fx.clear()}
 function endGame(won,title){game.over=true;const bonus=won?(game.mode=='career'?250:150):0;me.profile.vc+=bonus;if(won&&game.mode=='career')me.profile.stats.careerWins++;saveProfile();
  $('endTitle').textContent=title;$('endText').textContent=won?`You earned ${bonus} VC`:'Run it back?';$('end').hidden=false}
 const hasDefender=()=>game.mode=='career'||game.mode=='park';
@@ -33,10 +33,19 @@ function greenWindow(){const dist=hypot(me.x,me.z-hoop[2]),rating=dist>6.6?attr(
  if(dist<=6.6&&badge(p,'midrange')>=0)w+=.0022*(badge(p,'midrange')+1);
  return max(.01,w)}
 function ballLocal(){const d=sub(game.ball.p,[me.x,0,me.z]);return[dot(d,actorRight(me.yaw)),game.ball.p[1],dot(d,actorFwd(me.yaw))]}
+const DRIVE_RANGE=3.8;
+function approachSpeed(){const to=norm([-me.x,0,hoop[2]-me.z]);return me.vx*to[0]+me.vz*to[2]}
+function startDrive(kind){
+ const away=norm([me.x-hoop[0],0,max(.35,me.z-hoop[2])]),dist=hypot(me.x-hoop[0],me.z-hoop[2]),at=d=>[hoop[0]+away[0]*d,hoop[2]+away[2]*d];
+ const dunk=kind=='dunk',end=at(dunk?RR+.2:.8),takeoff=at(clamp(dist*.62,dunk?1.05:1.15,dunk?1.5:1.35));
+ game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.shot=null;game.phase=kind;
+ game.drive={kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
+function tryDunk(){const d=hypot(me.x-hoop[0],me.z-hoop[2]);
+ if(attr('dunk')<70)flash('Needs 70 Driving Dunk');else if(d>DRIVE_RANGE)flash('Drive closer to dunk');else if(me.stamina<.15)flash('Too tired to dunk');else startDrive('dunk')}
 function startAttack(){
- const dist=hypot(me.x,me.z-hoop[2]);game.handler.reset(1);game.sizeQueue=[];
- if(dist<2.9&&attr('dunk')>=70&&me.stamina>.2){const away=norm([me.x-hoop[0],0,max(.35,me.z-hoop[2])]);
-  game.phase='dunk';game.dunk={u:0,from:ballLocal(),start:[me.x,me.z],end:[hoop[0]+away[0]*.43,hoop[2]+away[2]*.43],slammed:false};me.stamina=max(0,me.stamina-.18);return}
+ const dist=hypot(me.x,me.z-hoop[2]);
+ if(dist<DRIVE_RANGE&&dist>.6&&approachSpeed()>1.2){startDrive('layup');return}
+ game.handler.reset(1);game.sizeQueue=[];game.loop=null;
  game.contest=contestAmount();const st=shotStyle(me.profile.animations);
  game.phase='shot';game.shot={u:0,st,from:ballLocal(),released:false,window:greenWindow(),result:null};me.stamina=max(0,me.stamina-.07)}
 function release(){
@@ -57,11 +66,18 @@ function onGreen(){
  fx.burst(an.greenFx,at,an.greenFx=='flame'?()=>game.ball.p:null);
  for(let i=0;i<40;i++){const a=random()*7,s=1+random()*2.5;fx.spark(game.ball.p,[cos(a)*s,random()*3,sin(a)*s],[.2,1,.45],.5)}
  game.celebrate={kind:an.celebration=='auto'?['fist','goggles','turn'][random()*3|0]:an.celebration,t:0,wait:true}}
+function layupRelease(){
+ const d=game.drive,b=game.ball,contest=contestAmount();d.done=true;game.phase='flight';
+ Object.assign(b,{age:0,stage:0,grazed:0,scored:false,locked:false,w:[12,0,0]});
+ if(hasDefender()&&contest>.75&&random()<(contest-.6)*.8){b.v=[(random()-.5)*3,0,3];flash('Blocked','#ff5d4a');sfx.board(5);return}
+ const make=random()<clamp(.5+attr('close')/190-contest*.5,.1,.98);
+ const v=solveShot(b.p,[hoop[0],hoop[1]-.15,hoop[2]],.58,b.w);
+ if(make){b.v=v;b.locked=true}else{b.v=[v[0]+(random()-.5)*1.1,v[1]-.2,v[2]*(1.1+random()*.2)];flash('Rimmed out')}}
 function slam(){
- const d=game.dunk,b=game.ball;d.slammed=true;game.phase='flight';const contest=contestAmount();
- if(hasDefender()&&contest>.65&&badge(me.profile,'posterizer')<1&&random()<contest*.4){b.v=[(random()-.5)*4,2,4];Object.assign(b,{age:0,stage:0,scored:false,locked:false});flash('Blocked at the rim','#ff5d4a');sfx.board(6);return}
+ const d=game.drive,b=game.ball;d.done=true;game.phase='flight';const contest=contestAmount();
+ if(hasDefender()&&contest>.65&&badge(me.profile,'posterizer')<1&&random()<contest*.4){d.blocked=true;b.v=[(random()-.5)*4,2,4];Object.assign(b,{age:0,stage:0,scored:false,locked:false});flash('Blocked at the rim','#ff5d4a');sfx.board(6);return}
  Object.assign(b,{p:[hoop[0],hoop[1]+.09,hoop[2]],v:[0,-6.5,0],w:[3,0,0],age:0,stage:0,grazed:0,scored:false,locked:true});
- hitRim(5.5,(random()-.5)*1.2);sfx.slam();game.pulse=1;game.hitstop=.09;fx.burst(me.profile.animations.greenFx=='bolt'?'bolt':'ring',[me.x,0,me.z])}
+ hitRim(5.5,(random()-.5)*1.2);sfx.slam();game.pulse=1;game.hitstop=.11;fx.burst(me.profile.animations.greenFx=='bolt'?'bolt':'ring',[me.x,0,me.z])}
 function onBallEvents(events){
  for(const e of events){
   if(e.type=='rim')sfx.rim(e.v);if(e.type=='board')sfx.board(e.v);if(e.type=='floor'&&game.phase=='flight')sfx.floor(e.v);
@@ -71,7 +87,7 @@ function onBallEvents(events){
    if(game.shot?.result!='green')flash(game.streak>2?`${game.streak} in a row`:e.clean?'Swish':'Bucket','#ffb347')}}}
 function endPossession(){
  const b=game.ball;if(!b.scored){game.streak=0;if(game.mode=='park'){game.oppScore++}}
- game.phase='pass';game.pass={t:0,from:[...b.p]};game.shot=null;game.dunk=null;game.celebrate=null;b.locked=false;
+ game.phase='pass';game.pass={t:0,from:[...b.p]};game.shot=null;game.drive=null;game.celebrate=null;b.locked=false;
  if(!game.over){if(game.mode=='park'&&game.score>=11)endGame(true,'You win the park run');else if(game.mode=='park'&&game.oppScore>=11)endGame(false,'Rival wins');
   else if(game.mode=='career'&&game.score>=21)endGame(true,'Rookie Night: cleared');else if(game.mode=='career'&&game.timer<=0)endGame(false,'Time is up')}}
 // ---------- Player update
@@ -97,43 +113,48 @@ function dribbleStep(dt,prof){
  game.ball.p=[...game.handler.world];game.ball.w=[9,0,0];game.ball.spin=mmul(axisAngle(actorRight(me.yaw),-7*dt),game.ball.spin);
  return r}
 function updatePlayer(dt){
- const D=me.character.dims,k=D.k,an=me.profile.animations;let pose,key,jump=0,yawAdd=0,events=[],air=null;
- const inShot=game.shot&&game.shot.u<1,inDunk=game.dunk&&game.dunk.u<1;
- if(input.queue){if(game.phase=='dribble')startMove(input.queue);input.queue=null}
- if(input.sizeUp){if(game.phase=='dribble'&&!game.sizeQueue.length&&game.handler.name=='cycle')game.sizeQueue=[...DATA.anims.sizeUp[an.sizeUp].moves];input.sizeUp=false}
+ const D=me.character.dims,k=D.k,an=me.profile.animations;let pose,key,jump=0,yawAdd=0,events=[],air=null,legs=null;
+ const driving=()=>game.drive&&game.drive.u<1;
+ if(input.queue){if(game.phase=='dribble'){const m=input.queue;game.sizeQueue=[];
+   if(game.loop===m)game.loop=null;else{game.loop=m;startMove(m)}}input.queue=null}
+ if(input.sizeUp){if(game.phase=='dribble'&&!game.sizeQueue.length){game.loop=null;game.sizeQueue=[...DATA.anims.sizeUp[an.sizeUp].moves];game.handler.queue=[game.sizeQueue.shift()]}input.sizeUp=false}
+ if(input.dunk){if(game.phase=='dribble'&&!game.over)tryDunk();input.dunk=false}
  if(input.shoot&&game.phase=='dribble'&&!game.over)startAttack();
- const busy=game.phase=='shot'||game.phase=='dunk'||inShot||inDunk;
- if(!(game.dunk&&game.dunk.u<1)&&!(game.shot&&game.shot.u>.36&&game.shot.u<.88))movePlayer(dt,busy);
- if(game.dunk&&game.dunk.u<1){const d=game.dunk;d.u+=dt/DUNK_T;const w=smooth((d.u-.2)/.38),nx=mix(d.start[0],d.end[0],w),nz=mix(d.start[1],d.end[1],w);
-  me.vx=(nx-me.x)/dt*.4;me.vz=(nz-me.z)/dt*.4;me.x=nx;me.z=nz;me.yaw=Math.atan2(hoop[0]-me.x,hoop[2]-me.z);
-  const f=dunkFrame(an.dunk,D,min(1,d.u),d.from);pose=f.pose;jump=f.jump;key='dunk';if(jump>.03)air=jump;
-  if(!d.slammed){game.ball.p=toWorld(me,f.ball);if(d.u>=SLAM)slam()}
-  if(d.u>=1){me.vx=me.vz=0}}
+ const busy=game.phase=='shot'||driving()||(game.shot&&game.shot.u<1);
+ if(!driving()&&!(game.shot&&game.shot.u>.36&&game.shot.u<.88))movePlayer(dt,busy);
+ if(driving()){const d=game.drive,dunk=d.kind=='dunk';d.u=min(1,d.u+dt/(dunk?DUNK_T:LAYUP_T));
+  const off=dunk?.34:.42,top=dunk?.62:1,w=clamp((d.u-off)/(top-off),0,1),q=d.u<off?mix3([d.start[0],0,d.start[1]],[d.takeoff[0],0,d.takeoff[1]],d.u/off):mix3([d.takeoff[0],0,d.takeoff[1]],[d.end[0],0,d.end[1]],1-(1-w)**1.6);
+  me.vx=(q[0]-me.x)/dt*.25;me.vz=(q[2]-me.z)/dt*.25;me.x=q[0];me.z=q[2];me.yaw=Math.atan2(hoop[0]-me.x,hoop[2]-me.z);me.vyaw=0;
+  const f=dunk?dunkFrame(an.dunk,D,d.u,d.from,d.blocked):layupFrame(D,d.u,d.from,d.side);pose=f.pose;jump=f.jump;key=d.kind;legs=f.legs;
+  if(!d.done){game.ball.p=toWorld(me,f.ball);if(dunk&&d.u>=SLAM)slam();else if(!dunk&&d.u>=LAYUP_RELEASE)layupRelease()}
+  if(d.u>=1){me.vx=me.vz=0;me.feet.forEach(f=>{f.t=1;f.local=null})}}
  else if(game.shot&&game.shot.u<1){const s=game.shot,len=s.st.len;s.u=min(1,s.u+dt/len);
   const f=shotFrame(s.st,D,s.u,s.from);pose=f.pose;jump=f.jump;key='shot';if(s.u>.36&&s.u<.88)air=jump;
   if(!s.released){game.ball.p=toWorld(me,f.ball);if((!input.shoot&&s.u>.3)||s.u>.76)release()}}
  else if(game.celebrate){const c=game.celebrate;c.t+=dt;const[p,turn]=celebratePose(c.kind,D,c.t,relaxedPose(k,hypot(me.vx,me.vz),game.clock));pose=p;yawAdd=turn;key='celebrate';if(c.t>=CELEBRATE_T)game.celebrate=null}
- else if(game.phase=='dribble'){const r=dribbleStep(dt,me.profile);pose=r.pose;events=r.events;key='dribble';
+ else if(game.phase=='dribble'){const r=dribbleStep(dt,me.profile);pose=r.pose;events=r.events;key='dribble'+game.handler.count;
+  if(r.finished&&!game.handler.queue.length&&!game.sizeQueue.length&&game.loop)startMove(game.loop);
   if(r.push){const F=actorFwd(me.yaw),R=actorRight(me.yaw),burst=.8+attr('speed')/400+(badge(me.profile,'step')+1)*.035;
    me.vx+=(R[0]*r.push.side+F[0]*r.push.fwd)*burst*.75;me.vz+=(R[2]*r.push.side+F[2]*r.push.fwd)*burst*.75;
    if(hasDefender()&&hypot(rival.x-me.x,rival.z-me.z)<2.2&&random()<(attr('handle')-60)/110+(badge(me.profile,'ankles')+1)*.05){game.freeze=.8;flash('Ankle breaker','#ffd23f')}}}
  else{pose=relaxedPose(k,hypot(me.vx,me.vz),game.clock);key='idle';
   if(game.phase=='pass'){const w=game.pass.t;pose=mixPose(pose,{b:[.12,0,0,.18,0,0,0,0],h:[grip([.2,1.05*k,.42],[1,.2,0],1,[0,.2,1]),grip([.2,1.05*k,.42],[-1,.2,0],-1,[0,.2,1])]},smooth(w*1.6))}}
  if(game.phase=='flight'){const ev=[];stepBall(game.ball,dt,ev);onBallEvents(ev);
-  if(game.ball.age>(game.ball.scored?2.2:2.6)&&!game.celebrate&&!(game.dunk&&game.dunk.u<1)&&!(game.shot&&game.shot.u<1))endPossession()}
+  if(game.ball.age>(game.ball.scored?2.2:2.6)&&!game.celebrate&&!(game.drive&&game.drive.u<1)&&!(game.shot&&game.shot.u<1))endPossession()}
  if(game.phase=='pass'){const p=game.pass;p.t=min(1,p.t+dt/.6);
   const style=DATA.anims.dribbleStyle[an.dribbleStyle],c=startPoint(cycleMove(style,0)),target=toWorld(me,[c[0],c[1]*k,c[2]]);
   game.ball.p=mix3(p.from,target,p.t);game.ball.p[1]+=sin(PI*p.t)*.8;
   if(p.t>=1&&!game.over){game.phase='dribble';game.handler.reset(1)}}
  pose=me.blender.apply(key,pose,dt);
  stepFeet(me.feet,me,D,dt,events,air);
+ if(legs)placeLegs(me,D,legs,jump);
  me.J=solveSkeleton(D,toRigPose(me,pose,jump,yawAdd,me.feet));
  // HUD meter
  const s=game.shot;game.meter=s&&(s.u<1)?{u:min(s.released?s.releaseU:s.u,.76),set:SET,window:s.window,result:s.result,contest:game.contest}:null}
 function updateRival(dt){
  const D=rival.character.dims;game.freeze=max(0,game.freeze-dt);
  const to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),gap=min(1.15,hypot(me.x,me.z-hoop[2])*.6),goal=[clamp(me.x+to[0]*gap,-7,7),0,clamp(me.z+to[2]*gap,-5.3,5.2)];
- const contesting=(game.shot&&game.shot.u<1)||(game.dunk&&game.dunk.u<1),u=game.shot?game.shot.u:game.dunk?game.dunk.u:0;
+ const contesting=(game.shot&&game.shot.u<1)||(game.drive&&game.drive.u<1),u=game.shot?game.shot.u:game.drive?game.drive.u:0;
  const speed=game.freeze>0||contesting?0:game.mode=='park'?3.1:2.7,d=sub(goal,[rival.x,0,rival.z]),l=len(d),want=l>.05?mul(d,min(speed,l*3.5)/l):[0,0,0];
  rival.vx+=clamp((want[0]-rival.vx)*5,-10,10)*dt;rival.vz+=clamp((want[2]-rival.vz)*5,-10,10)*dt;rival.x+=rival.vx*dt;rival.z+=rival.vz*dt;
  // bodies do not overlap
@@ -148,7 +169,7 @@ function updateRival(dt){
 function updateMenu(dt){
  const D=me.character.dims,k=D.k,pv=game.preview,an=me.profile.animations;pv.t+=dt;
  game.turn+=game.turnV*dt;game.turnV*=Math.exp(-2.6*dt);me.x=0;me.z=1.2;me.vx=me.vz=0;me.yaw=game.turn;
- let pose,key=pv.kind,jump=0,events=[],air=null,yawAdd=0;
+ let pose,key=pv.kind,jump=0,events=[],air=null,yawAdd=0,legs=null;
  if(pv.kind=='dribble'||pv.kind=='sizeup'){
   if(pv.kind=='sizeup'&&!game.sizeQueue.length&&!game.handler.queue.length&&game.handler.name=='cycle'&&pv.t>.8){game.sizeQueue=[...DATA.anims.sizeUp[an.sizeUp].moves];pv.t=-1}
   if(pv.kind=='dribble'&&game.handler.name=='cycle'&&!game.handler.queue.length&&pv.t>1.2){game.handler.queue=['cross'];pv.t=0}
@@ -156,10 +177,10 @@ function updateMenu(dt){
  else if(pv.kind=='shot'){const st=shotStyle(an),u=(pv.t%(st.len+.7))/st.len;
   if(u<1){const f=shotFrame(st,D,u,[.35,1,.3]);pose=f.pose;jump=f.jump;if(u>.36&&u<.88)air=jump;game.ball.p=toWorld(me,u<.66?f.ball:[.14,st.relU*k+(u-.66)*3,st.relF+(u-.66)*4])}
   else{pose=relaxedPose(k,0,game.clock);game.ball.p=toWorld(me,[.35,1,.3])}}
- else if(pv.kind=='dunk'){const u=(pv.t%(DUNK_T+.6))/DUNK_T,f=dunkFrame(an.dunk,D,min(1,u),[.35,1,.3]);pose=f.pose;jump=f.jump;if(jump>.03)air=jump;game.ball.p=toWorld(me,u<SLAM?f.ball:[.07,max(BR,D.reach+jump-(u-SLAM)*7),.42])}
+ else if(pv.kind=='dunk'){const u=min(1,(pv.t%(DUNK_T+.6))/DUNK_T),f=dunkFrame(an.dunk,D,u,[.35,1,.3]);pose=f.pose;jump=f.jump;legs=f.legs;game.ball.p=toWorld(me,u<SLAM?f.ball:[.05,max(BR,hoop[1]-(u-SLAM)*9),.45])}
  else if(pv.kind=='celebrate'){const t=pv.t%(CELEBRATE_T+.4),kind=an.celebration=='auto'?'goggles':an.celebration,c=celebratePose(kind,D,min(t,CELEBRATE_T),relaxedPose(k,0,game.clock));pose=c[0];yawAdd=c[1];game.ball.p=[.9,BR,1.4]}
  else{const p=idlePose(k,game.clock);pose=p;game.ball.p=toWorld(me,p.ballLocal);game.ball.spin=mmul(axisAngle(UP,11*dt),game.ball.spin)}
- pose=me.blender.apply(key,pose,dt);stepFeet(me.feet,me,D,dt,events,air);
+ pose=me.blender.apply(key,pose,dt);stepFeet(me.feet,me,D,dt,events,air);if(legs)placeLegs(me,D,legs,jump);
  me.J=solveSkeleton(D,toRigPose(me,pose,jump,yawAdd,me.feet))}
 function update(dt){
  game.clock+=dt;stepRim(dt);

@@ -293,6 +293,17 @@
      "maximum": 1000000000
     }
    }
+  },
+  "grant": {
+   "const": 1
+  },
+  "court": {
+   "enum": [
+    "golden",
+    "neon",
+    "beach",
+    "mountain"
+   ]
   }
  }
 }

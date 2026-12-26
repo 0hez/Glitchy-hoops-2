@@ -4,7 +4,7 @@ function el(tag,props={},...kids){const e=document.createElement(tag);for(const[
 const ui={screen:'home',tab:'',view:'hero'};
 const TILES=[['MyCAREER','Rookie Night: 21 points in 90 seconds','#ff7a2f',()=>play('career')],['Park 1v1','Beat your rival to 11','#c4122f',()=>play('park')],
  ['Practice Court','Free shootaround','#3ddc6e',()=>play('practice')],['MyPLAYER','Body, face, attributes, signatures','#8a5cff',()=>openPanel('builder')],
- ['Locker Room','Fits, kicks and colorways','#1fb6c9',()=>openPanel('locker')],['Save / Load','Your player as JSON','#ffd23f',()=>openPanel('save')]];
+ ['Locker Room','Fits, kicks and colorways','#1fb6c9',()=>openPanel('locker')],['Courts','Four parks, four times of day','#4aa8ff',()=>openPanel('courts')],['Save / Load','Your player as JSON','#ffd23f',()=>openPanel('save')]];
 function header(){$('ovr').firstChild.textContent=overall(profile);$('who').textContent=`${profile.name} #${profile.number}`;$('vc').textContent=`${profile.vc} VC`}
 function show(screen){ui.screen=screen;$('top').hidden=screen=='play';$('carousel').hidden=screen!='home';$('panel').hidden=screen=='home'||screen=='play';$('hud').hidden=screen!='play';$('end').hidden=true;header()}
 function play(mode){unlockAudio();sfx.ui();show('play');startMode(mode)}
@@ -20,6 +20,7 @@ addEventListener('pointermove',e=>{if(drag){const d=e.clientX-drag.x;if(abs(d)>6
 addEventListener('pointerup',()=>drag=null);
 const PANELS={builder:{title:'MyPLAYER',tabs:{Body:['hero','idle'],Face:['face','idle'],Attributes:['hero','dribble'],Animations:['anim','shot']}},
  locker:{title:'Locker Room',tabs:{Tops:['torso','idle'],Bottoms:['legs','idle'],Kicks:['feet','idle'],Extras:['torso','idle'],Jersey:['back','idle']}},
+ courts:{title:'Courts',tabs:{Parks:['court','idle']}},
  save:{title:'Save / Load',tabs:{Player:['court','idle']}}};
 function openPanel(name){show(name);$('ptitle').textContent=PANELS[name].title;$('tabs').replaceChildren(...Object.keys(PANELS[name].tabs).map(t=>el('button',{type:'button',textContent:t,onclick:()=>openTab(t)})));openTab(Object.keys(PANELS[name].tabs)[0])}
 function openTab(t){ui.tab=t;const[view,pv]=PANELS[ui.screen].tabs[t];ui.view=view;game.turn=view=='back'?PI:0;game.turnV=0;setPreview(pv);
@@ -34,6 +35,7 @@ const feet=cm=>`${floor(cm/2.54/12)}'${Math.round(cm/2.54)%12}"`;
 function renderTab(){
  const p=profile,body=$('pbody'),top=body.scrollTop,add_=(...n)=>body.append(...n);body.replaceChildren();
  const redo=rebuild=>{changed(rebuild);renderTab()};
+ if(ui.tab=='Parks')add_(el('div',{className:'cap',textContent:'Used by Park 1v1, MyCAREER and Practice.'}),chips(Object.entries(DATA.courts).map(([id,c])=>[id,c.name]),p.court,id=>{p.court=id;setCourt(id);redo()}));
  if(ui.tab=='Body'){
   const reach=el('div',{className:'cap'}),note=()=>{const d=me.character.dims;reach.textContent=`Standing reach ${(d.reach*100).toFixed(0)} cm. Mesh: ${Math.round(me.character.triangles)} triangles, ${me.character.drawCalls} draw calls.`};
   for(const[k,label,fmt]of[['heightCm','Height',v=>feet(v)],['weightKg','Weight',v=>`${Math.round(v*2.2046)} lb`],['wingspanCm','Wingspan',feet],['shoulder','Shoulders',v=>`${Math.round(v*100)}%`],['muscle','Muscle',v=>`${Math.round(v*100)}%`]]){
@@ -68,7 +70,7 @@ function renderTab(){
    el('div',{className:'row'},el('label',{textContent:'Number'}),el('input',{type:'number',value:p.number,min:0,max:99,'aria-label':'Number',oninput:e=>{p.number=clamp(Math.round(+e.target.value||0),0,99);me.character.paintNames();changed()}})))}
  if(ui.tab=='Player'){
   const box=el('textarea',{value:JSON.stringify(p),'aria-label':'Save data'});
-  const load=text=>{try{profile=sanitize(JSON.parse(text))}catch{flash('That is not valid JSON');return}me.profile=profile;me.character.build(profile);saveProfile();header();renderTab();flash('Player loaded','#3ddc6e')};
+  const load=text=>{try{profile=sanitize(JSON.parse(text))}catch{flash('That is not valid JSON');return}me.profile=profile;setCourt(profile.court);me.character.build(profile);saveProfile();header();renderTab();flash('Player loaded','#3ddc6e')};
   add_(el('div',{className:'cap',textContent:'Your player saves on this device by itself. Copy or download this to move it.'}),box,
    el('div',{className:'row'},el('button',{type:'button',textContent:'Copy',onclick:()=>navigator.clipboard?.writeText(box.value).then(()=>flash('Copied'),()=>box.select())}),
     el('button',{type:'button',textContent:'Download',onclick:()=>{const a=el('a',{href:URL.createObjectURL(new Blob([box.value],{type:'application/json'})),download:'myplayer.json'});a.click();URL.revokeObjectURL(a.href)}}),

@@ -69,14 +69,15 @@ function moveHands(E,t,side,k,hip){
   return outsideTorso(h,k,hip)})}
 // ---------- Ball handler: runs the dribble cycle and queued moves
 function createHandler(){
- return{hand:1,t:.02,move:null,name:'cycle',queue:[],world:null,release:null,floor:null,lastSeg:-1,bounced:false,
+ return{hand:1,t:.02,move:null,name:'cycle',queue:[],world:null,count:0,release:null,floor:null,lastSeg:-1,bounced:false,
   reset(hand=this.hand){this.hand=hand;this.t=0;this.move=null;this.name='cycle';this.queue=[];this.lastSeg=-1},
   step(dt,A,k,style){
    if(!this.move){this.move=cycleMove(style,hypot(A.vx,A.vz));this.name='cycle';this.move.start=this.move.start||null}
    if(!this.move.start){const p=startPoint(this.move);this.move.start=[p[0]*this.hand,p[1]*k,p[2]]}
    const M=this.move;let E=evalMove(M,this.t,this.hand,k);
    // queued move starts while the ball is in the hand, so there is never a teleport
-   if(this.queue.length&&this.name=='cycle'&&E.g.who===1){const held=moveBallLocal(E.g,E.u),next=this.queue.shift();this.begin(next,held,k);E=evalMove(this.move,0,this.hand,k);this.t=0}
+   // a new move cancels the current one as soon as the ball touches either hand
+   if(this.queue.length&&E.g.who!==0&&(this.name=='cycle'||this.t>.02)){const held=moveBallLocal(E.g,E.u),next=this.queue.shift();if(E.g.who===-1)this.hand*=-1;this.begin(next,held,k);E=evalMove(this.move,0,this.hand,k);this.t=0}
    const m=this.move;this.t+=dt*(this.name=='cycle'?1:sqrt(style.rate));E=evalMove(m,this.t,this.hand,k);
    const out={E,events:[],push:null};
    if(E.i!=this.lastSeg){const g=E.g;
@@ -91,10 +92,11 @@ function createHandler(){
    const t=this.t,hipRun=.09+hypot(A.vx,A.vz)*.02,key=(n,d)=>m[n]?keyed(m[n],t):d,s=this.hand;
    const hip=key('hip',hipRun+(E.i==1?.015:0)),b=[hip*k,key('shift',0)*s,0,key('lean',.14+hypot(A.vx,A.vz)*.04),key('roll',0)*s,-key('turn',0)*s,key('turn',0)*s*.5,.03];
    out.pose={b,h:moveHands(E,t,s,k,b[0])};out.holdGlide=m.hold&&t>m.hold[0]&&t<m.hold[1];
+   out.finished=t>=E.len&&this.name!='cycle'?this.name:null;
    if(t>=E.len){this.hand*=m.end;this.move=null;this.t=0;this.lastSeg=-1}
    return out},
   begin(name,held,k){const src=MOVES[name],s=this.hand;
-   this.move={...src,segs:src.segs,start:held,steps:src.steps.map(x=>({...x})),pushed:false};this.name=name;this.t=0;this.lastSeg=-1}}}
+   this.move={...src,segs:src.segs,start:held,steps:src.steps.map(x=>({...x})),pushed:false};this.name=name;this.t=0;this.lastSeg=-1;this.count++}}}
 // ---------- Footwork: planted in world space, stepping only when needed
 function createFeet(x,z){return[1,-1].map(s=>({s,p:[x-s*.2,.08,z],from:null,to:null,t:1,d:.2,local:null,hold:0,pitch:0}))}
 function stepFeet(feet,A,D,dt,events,airLift){
@@ -131,19 +133,48 @@ function shotFrame(st,D,u,from){const k=D.k,jump=shotJump(st,u),hip=keyed([[0,.1
  const off={w:[-.3*k,rel[1]+lift-.28,.3],f:[0,1,0],n:[1,0,0],pole:[1,-.5,.2]},w=smooth((u-.66)/.08),down=smooth((u-.86)/.14);
  const h=[mixHand(mixHand(shoot,follow,w),guardHand(1,k,hip),down*.6),mixHand(mixHand(guide,off,w),guardHand(-1,k,hip),down)];
  return{pose:{b:[hip,0,0,keyed([[0,.2],[.24,.24],[.4,.03],[.62,-.03],[1,.06]],u),0,keyed([[0,0],[.35,.16],[.8,.12],[1,0]],u),-.08,keyed([[0,0],[.5,-.12],[1,0]],u)],h},ball,jump}}
-// ---------- Dunks
-const DUNK_T=1.2,SLAM=.62;
-function dunkFrame(kind,D,u,from){const k=D.k,J=clamp(3.34-D.reach,.55,1.15);
- const jump=keyed([[0,0],[.27,0],[.46,J*.82],[.58,J],[.68,J*.97],[.8,J*.86],[1,0]],u),hip=keyed([[0,.1],[.24,.3],[.36,0],[.86,0],[.93,.25],[1,.1]],u)*k,lift=jump-hip;
- const top=D.reach-.04,slam=[.07,top+lift-.04,.42];
- const mid=kind=='tomahawk'?[.2,2.12*k+lift,-.3]:kind=='two'?[0,2.3*k+lift,-.12]:[.42,1.85*k+lift,.02];
- const ball=keyedV([[0,from],[.22,[kind=='two'?0:.28,1.05*k-hip,.34]],[.46,mid],[.57,[.1,top+lift+.1,.2]],[SLAM,slam]],u);
- const n=s=>kind=='two'?keyedV([[0,[s,.2,0]],[.5,[s,0,-.2]],[SLAM,[s*.75,.65,-.1]]],u):keyedV([[0,[.6,.5,-.3]],[.46,[0,-.2,-1]],[.57,[0,.5,-.85]],[SLAM,[0,1,-.25]]],u);
- const main=grip(ball,n(1),1,[0,.55,.85]);main.pole=[-1,0,.3];
- let other=kind=='two'?grip(ball,n(-1),-1,[0,.55,.85]):{w:[-.55*k,keyed([[0,1.0],[.45,1.65],[.62,1.35],[1,1.0]],u)*k+lift,keyed([[0,.2],[.5,.25],[1,.05]],u)],f:norm([-1,.2,.3]),n:[0,-1,0]};other.pole=[1,0,0];
- const hang={w:[.1,top+lift-.1,.4],f:norm([0,.2,1]),n:[0,-1,0],pole:[-1,0,.2]},w=smooth((u-SLAM)/.04),down=smooth((u-.8)/.18);
- const h0=mixHand(mixHand(main,hang,w),restHand(1,k,hip),down),h1=kind=='two'?mixHand(mixHand(other,{...hang,w:[-.1,hang.w[1],.4],pole:[1,0,.2]},w),restHand(-1,k,hip),down):mixHand(other,restHand(-1,k,hip),down);
- return{pose:{b:[hip,0,0,keyed([[0,.25],[.24,.3],[.45,-.12],[.57,-.2],[.66,.28],[.8,.12],[1,.15]],u),0,0,0,keyed([[0,-.1],[.5,-.35],[.7,.2],[1,0]],u)],h:[h0,h1]},ball,jump}}
+// ---------- Finishes at the rim. "legs" are scripted foot positions [r, height above the body's ground, f].
+const DUNK_T=1.55,SLAM=.62,LAYUP_T=1.05,LAYUP_RELEASE=.68;
+const legsAt=(keys,u)=>keys.map(k=>keyedV(k,u));
+function placeLegs(A,D,legs,jump){legs.forEach((l,i)=>{const f=A.feet[i];f.p=toWorld(A,[l[0]*D.k,D.ankle+jump+l[1]*D.k,l[2]*D.k]);f.t=1;f.local=null;f.pitch=clamp(jump*.5+l[1],0,.7)})}
+// One-foot takeoff: two running steps, left foot plants, right knee drives up, both legs trail at the slam
+const DUNK_R=[[0,[.17,0,0]],[.09,[.17,.2,.22]],[.17,[.17,0,.38]],[.27,[.17,0,-.22]],[.35,[.17,.18,-.3]],[.45,[.17,.56,.3]],[.57,[.18,.34,-.05]],[.64,[.18,.3,-.26]],[.73,[.18,.16,.24]],[.82,[.2,.1,.06]],[.94,[.24,0,.06]]];
+const DUNK_L=[[0,[-.17,0,0]],[.09,[-.17,0,-.3]],[.18,[-.17,.18,-.34]],[.27,[-.17,.18,.14]],[.34,[-.17,0,.3]],[.45,[-.17,.1,-.3]],[.57,[-.18,.3,-.4]],[.64,[-.18,.24,-.34]],[.73,[-.18,.12,.3]],[.82,[-.2,.08,.1]],[.94,[-.24,0,-.06]]];
+function dunkFrame(kind,D,u,from,blocked){const k=D.k,two=kind=='two';
+ const J=clamp(3.27-(D.top-.055)-D.upper-D.fore,.75,1.35);
+ const jump=keyed([[0,0],[.34,0],[.43,J*.6],[.53,J*.95],[.59,J],[.66,J*.96],[.79,J*.9],[.86,J*.45],[.93,0],[1,0]],u);
+ const hip=keyed([[0,.08],[.17,.14],[.31,.3],[.4,0],[.86,0],[.94,.34],[1,.12]],u)*k,lift=jump-hip;
+ const slam=[two?0:.05,hoop[1]+.16,.45];
+ const mid=kind=='tomahawk'?[.2,2.1*k+lift,-.34]:two?[0,2.28*k+lift,-.16]:[.46,1.8*k+lift,.0];
+ const ball=keyedV([[0,from],[.17,[two?0:.22,1.02*k-hip,.34]],[.33,[two?0:.26,1.12*k-hip,.28]],[.47,mid],[.56,[two?0:.16,D.reach+lift+.04,.14]],[SLAM,slam]],u);
+ const n=s=>two?keyedV([[0,[s,.2,0]],[.5,[s,0,-.3]],[SLAM,[s*.75,.55,-.35]]],u):keyedV([[0,[.7,.5,-.2]],[.45,[0,-.2,-1]],[.56,[0,.25,-1]],[SLAM,[0,.85,-.55]]],u);
+ const main=grip(ball,n(1),1,[0,.6,.8]);main.pole=[.8,-.2,.4];
+ let other;if(two){other=grip(ball,n(-1),-1,[0,.6,.8]);other.pole=[-.8,-.2,.4]}
+ else if(u<.33){other=grip(ball,[-.8,.2,.1],-1,[0,0,1]);other.pole=[-1,-.5,-.3]}
+ else{other={w:keyedV([[.33,[-.2,1.1*k,.3]],[.47,[-.3,1.85*k+lift,.4]],[.57,[-.62,1.55*k+lift,.05]],[.75,[-.55,1.5*k+lift,.1]],[1,[-.34,.95*k,.05]]],u),f:norm([-.6,.2,.6]),n:[0,-1,0],pole:[-1,-.3,-.3]}}
+ // hang on the front of the rim, which keeps flexing under the hand
+ const sag=rimState.pitch*.4,hang=s=>({w:[s*(two?.15:.1),hoop[1]-.03-sag,.17],f:norm([0,.35,1]),n:[0,-1,0],pole:[s,-.1,.2]});
+ const w=blocked?0:smooth((u-SLAM)/.05),down=smooth((u-.79)/.13);
+ const h0=mixHand(mixHand(main,hang(1),w),restHand(1,k,hip),down),h1=mixHand(two?mixHand(other,hang(-1),w):other,restHand(-1,k,hip),two?down:smooth((u-.82)/.18));
+ const lean=keyed([[0,.22],[.17,.3],[.33,.34],[.45,.02],[.55,-.2],[.63,.24],[.72,.02],[.86,.06],[.94,.4],[1,.18]],u);
+ let legs=legsAt([DUNK_R,DUNK_L],u);if(two){const t=smooth((u-.34)/.12)*(1-smooth((u-.66)/.08));legs=[mix3(legs[0],[.2,.34,-.3],t),mix3(legs[1],[-.2,.34,-.3],t)]}
+ const twist=two?0:keyed([[0,0],[.45,-.3],[.58,-.22],[.64,.14],[.8,0]],u);
+ return{pose:{b:[hip,0,0,lean,0,twist,-twist*.6,keyed([[0,0],[.34,-.05],[.5,-.3],[.6,-.2],[.68,.15],[1,0]],u)],h:[h0,h1]},ball,jump,legs}}
+// Layup: gather to the hip, step right-left, jump off the left foot with the right knee up, finger roll
+const LAY_R=[[0,[.17,0,0]],[.1,[.17,.18,.25]],[.2,[.17,0,.38]],[.32,[.17,0,-.16]],[.43,[.17,.2,-.2]],[.56,[.16,.6,.32]],[.71,[.17,.54,.28]],[.85,[.2,.16,.1]],[.93,[.24,0,.02]]];
+const LAY_L=[[0,[-.17,0,0]],[.1,[-.17,0,-.28]],[.24,[-.17,.22,-.06]],[.36,[-.17,0,.32]],[.45,[-.17,0,.02]],[.56,[-.17,.04,-.16]],[.8,[-.18,.14,-.1]],[.93,[-.24,0,.04]]];
+function layupFrame(D,u,from,side){const k=D.k,J=.74*k;
+ const jump=keyed([[0,0],[.42,0],[.52,J*.72],[.64,J],[.72,J*.98],[.84,J*.55],[.92,0],[1,0]],u),hip=keyed([[0,.1],[.2,.16],[.4,.22],[.48,0],[.86,0],[.93,.28],[1,.1]],u)*k,lift=jump-hip;
+ const start=[from[0]*side,from[1],from[2]]; // everything below is authored right-handed
+ const ball=keyedV([[0,start],[.2,[.22,1.04*k-hip,.3]],[.4,[.3,1.18*k-hip,.2]],[.54,[.28,1.85*k+lift,.26]],[LAYUP_RELEASE,[.16,D.reach+lift+.02,.34]]],u);
+ const shoot=grip(ball,keyedV([[0,[.8,.3,-.2]],[.3,[.3,-.3,-.9]],[.54,[0,-.85,-.5]],[.68,[0,-.95,-.25]]],u),1,keyedV([[0,[-.2,0,1]],[.4,[0,.4,.8]],[.68,[0,.75,.65]]],u));shoot.pole=[.6,-.6,.5];
+ const guide=grip(ball,[-.95,.15,.1],-1,[0,.2,1]);guide.pole=[-1,-.4,-.2];
+ const roll={w:[.15,D.reach+lift-.06,.36],f:norm([0,.55,.85]),n:norm([0,.8,-.55]),pole:[.6,-.4,.5]},guard={w:[-.34,1.62*k+lift,.34],f:norm([.4,.8,.3]),n:[1,0,0],pole:[-1,-.6,.2]};
+ const h0=mixHand(mixHand(shoot,roll,smooth((u-.68)/.07)),restHand(1,k,hip),smooth((u-.84)/.16)),h1=mixHand(mixHand(guide,guard,smooth((u-.52)/.1)),restHand(-1,k,hip),smooth((u-.82)/.18));
+ let pose={b:[hip,0,0,keyed([[0,.2],[.4,.28],[.55,.02],[.68,-.06],[.92,.28],[1,.14]],u),0,keyed([[0,0],[.55,.18],[.75,.1],[1,0]],u),-.06,keyed([[0,0],[.6,-.24],[.85,0]],u)],h:[h0,h1]},legs=legsAt([LAY_R,LAY_L],u),b=ball;
+ if(side<0){const flip=v=>[-v[0],v[1],v[2]],hand=h=>({w:flip(h.w),f:flip(h.f),n:flip(h.n),pole:h.pole&&flip(h.pole)});
+  const p=pose.b;pose={b:[p[0],-p[1],p[2],p[3],-p[4],-p[5],-p[6],p[7]],h:[hand(h1),hand(h0)]};legs=[flip(legs[1]),flip(legs[0])];b=flip(ball)}
+ return{pose,ball:b,jump,legs}}
 // ---------- Celebrations layered over whatever the body is doing
 const CELEBRATE_T=1.8;
 function celebratePose(kind,D,t,base){const k=D.k,w=smooth(t/.28)*smooth((CELEBRATE_T-t)/.35),p=mixPose(base,base,0);
@@ -160,4 +191,4 @@ function createBlender(){return{key:'',last:null,off:null,t:0,
 function toRigPose(A,pose,jump,yawAdd,feet){const a={x:A.x,z:A.z,yaw:A.yaw+yawAdd},[hip,shift,fz,lean,roll,twist,headYaw,headPitch]=pose.b,R=actorRight(a.yaw),F=actorFwd(a.yaw);
  const dir=v=>norm(add(add([0,v[1],0],R,v[0]),F,v[2]));
  return{x:a.x,z:a.z,yaw:a.yaw,jump,hip,shift,fz,lean,roll,twist,headYaw,headPitch,feet,
-  arms:pose.h.map(h=>({wrist:add(toWorld(a,[h.w[0],h.w[1],h.w[2]]),[0,0,0],0),finger:dir(h.f),palm:dir(h.n),pole:h.pole?[-h.pole[0],h.pole[1],h.pole[2]]:null}))}}
+  arms:pose.h.map(h=>({wrist:add(toWorld(a,[h.w[0],h.w[1],h.w[2]]),[0,0,0],0),finger:dir(h.f),palm:dir(h.n),pole:h.pole?[h.pole[0],h.pole[1],h.pole[2]]:null}))}}
