@@ -1,14 +1,14 @@
 'use strict';
 // Private developer tool. Leave this file OUT of any public upload and nobody else can have it.
 (()=>{
-const HASH=3372074277,KEY='ghh-dev',fnv=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const HASH=3139047768,KEY='ghh-dev',fnv=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 let auth=false,build='';
 let S={until:0,build:'',on:true,t:{},court:{},speed:1,zoom:1,weather:'none'};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},on=k=>auth&&S.on&&!!S.t[k];
 window.DEV={on};
 // ---------- hooks: each one does nothing while developer mode is off
 const oSet=setCourt;setCourt=id=>{const o=DATA.courts[id];if(auth&&S.on&&S.court[id])DATA.courts[id]={...o,...S.court[id]};oSet(id);DATA.courts[id]=o};
-const live=()=>auth&&S.on,oUp=update;update=dt=>{oUp(dt*(live()?S.speed:1));if(on('timer')&&game.mode=='career')game.timer=90;if(on('vc'))me.profile.vc=999999};
+const live=()=>auth&&S.on,oUp=update;update=dt=>{oUp(dt*(live()?S.speed:1));if(on('vc'))me.profile.vc=999999};
 const oGW=greenWindow;greenWindow=()=>on('green')&&!cpu?1:oGW();
 const oP=updatePlayer;updatePlayer=dt=>{if(!(cpu&&on('freezeCpu')))oP(dt)};
 const oR=updateRival;updateRival=dt=>{if(!(!cpu&&on('freezeCpu')))oR(dt)};
@@ -29,7 +29,7 @@ const fab=el('button',{id:'devb',type:'button',textContent:'🛠','aria-label':'
 const open_=()=>auth&&Date.now()<S.until&&S.build===build;
 // a new deploy changes build.txt (written by render.yaml) or the code itself; either one asks for the password again
 const ready=Promise.all(['build.txt','index.html','dev.js','game.js','animation.js','config.js','roster.js'].map(u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>''))).then(t=>{build=''+fnv(t.join('|'));auth=Date.now()<S.until&&S.build===build;if(auth)setCourt(profile.court)});
-function loginForm(){const input=el('input',{type:'password',placeholder:'Password','aria-label':'Developer password'}),msg=el('span'),go=()=>ready.then(()=>{if(fnv(input.value.trim())!=HASH){msg.textContent='Wrong password';return}auth=true;S.until=Date.now()+18e5;S.build=build;save();setCourt(profile.court);draw()});
+function loginForm(){const input=el('input',{type:'password',placeholder:'Password',autocapitalize:'none','aria-label':'Developer password'}),msg=el('span'),go=()=>ready.then(()=>{if(fnv(input.value.trim())!=HASH){msg.textContent='Wrong password';return}auth=true;S.until=Date.now()+18e5;S.build=build;save();setCourt(profile.court);draw()});
  input.onkeydown=e=>{if(e.key=='Enter')go()};pane.dataset.w='login';pane.replaceChildren(el('div',{},input,el('button',{type:'button',textContent:'Enter',onclick:go}),el('button',{type:'button',textContent:'Close',onclick:()=>pane.hidden=true}),msg))}
 addEventListener('keydown',e=>{if(e.code=='Backquote'){pane.hidden=!pane.hidden;draw()}});
 let moved=false,down=null;fab.onpointerdown=e=>{down=[e.clientX,e.clientY];moved=false;fab.setPointerCapture(e.pointerId)};
@@ -52,13 +52,13 @@ function courtSec(){const id=profile.court,o=S.court[id]||{},c={...DATA.courts[i
 function playerSec(){const c=me.character,an=me.profile.animations,T=DATA.anims,names=t=>Object.entries(t).map(([i,v])=>[i,v.name]);
  if(cpu)return sec('Player',el('span',{textContent:'Edit your player when you have the ball.'}));
  const ready=()=>{if(c.loaded!=c.model)usePlayer(c.model)},keep=()=>{keepPlayer();saveProfile()},set=(k,v)=>{ready();an[k]=v;keep()},body=(t,k)=>range(t,DATA.body[k][0],DATA.body[k][1],k=='shoulder'?.01:1,me.profile.body[k],v=>{ready();me.profile.body[k]=v;c.build(me.profile);keep()});
- return sec('Player: '+CHARS[c.model],pick('Model',Object.entries(CHARS),c.model,v=>{setPick(v);usePlayer(v);header()}),pick('Look',[['','Saved'],...[0,1,2,3,4,5,6].map(i=>[i,['1','2A','2B','3','4','5','6'][i]])],c.devLook??'',v=>c.devLook=v===''?null:+v),
+ return sec('Player: '+CHARS[c.model],pick('Model',Object.entries(CHARS),c.model,v=>{setPick(v);usePlayer(v);header()}),pick('Look',[['','Saved'],...[0,1,2,3,4,5,6].map(i=>[i,i+1])],c.devLook??'',v=>c.devLook=v===''?null:+v),
   body('Height','heightCm'),body('Weight','weightKg'),body('Wingspan','wingspanCm'),body('Shoulders','shoulder'),
   pick('Dribble',names(T.dribbleStyle),an.dribbleStyle,v=>set('dribbleStyle',v)),pick('Jumper',names(T.jumpBase),an.jumpBase,v=>set('jumpBase',v)),pick('Celebration',names(T.celebration),an.celebration,v=>{set('celebration',v);if(game.mode=='menu')setPreview('celebrate');else if(v!='auto'&&v!='none')game.celebrate={kind:v,t:0}}))}
 function draw(){if(pane.hidden)return;if(!open_())return loginForm();const w=where(),top=pane.scrollTop;
  const master=sec('Developer mode',btn(S.on?'On':'Off',()=>{S.on=!S.on;c2();setCourt(profile.court)},S.on),btn('Close',()=>pane.hidden=true),btn('Log out',()=>{auth=false;S.until=0;pane.hidden=true;c2();setCourt(profile.court)}));
  const unlock=sec('Unlocks',tog('unlockAll','Unlock every level and model look'));
- const match=sec('Match',tog('green','Always green'),tog('freezeCpu','Freeze CPU'),tog('noShoot','CPU never shoots'),tog('timer','Freeze game timer'),tog('freezeClock','Freeze shot clock'),
+ const match=sec('Match',tog('green','Always green'),tog('freezeCpu','Freeze CPU'),tog('noShoot','CPU never shoots'),tog('freezeClock','Freeze shot clock'),
   btn('+2 me',()=>game.score+=2),btn('+2 CPU',()=>game.oppScore+=2),btn('Zero score',()=>game.score=game.oppScore=0),btn('Win now',()=>{if(game.mode!='menu'&&!game.over)endGame(true,'Dev win')}),btn('Lose now',()=>{if(game.mode!='menu'&&!game.over)endGame(false,'Dev loss')}),
   range('Game speed',.25,2,.05,S.speed,v=>S.speed=v),range('Camera distance',.5,2,.05,S.zoom,v=>S.zoom=v));
  const misc=sec('General',tog('vc','Endless VC'),tog('noTags','Hide name banners'),btn('Home',goHome));

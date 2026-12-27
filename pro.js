@@ -88,7 +88,7 @@ function ankles(){const m=game.handler.move;if(!m||!m.pushed||m===pushed)return;
  if(!hasDefender()||rival.ankle||rival.rag||rival.stun>0||near()>2.1)return;
  const R=actorRight(me.yaw),F=actorFwd(me.yaw),side=m.push.side*game.handler.hand,cut=norm(add(mul(R,side),F,m.push.fwd)),sp=hypot(rival.vx,rival.vz);
  if(sp<.5||(rival.vx*cut[0]+rival.vz*cut[2])/sp>.1)return;
- const r=random();if(r<.25){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}else if(r<.45){rival.stun=1;flash('Stumble','#ffd23f')}else if(r<.65)rival.stun=.4}
+ const r=random()*(cpu?3.5:1);if(r<.25){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}else if(r<.45){rival.stun=1;flash('Stumble','#ffd23f')}else if(r<.65)rival.stun=.4}
 // ---------- CPU offence: more threes, longer combos
 think=dt=>{const I=ai.in=pad();if(game.over)return;
  if(loose){if(loose.t>.7)Object.assign(I,moveToward(me,norm([game.ball.p[0]-me.x,0,game.ball.p[2]-me.z])));return}

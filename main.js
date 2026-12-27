@@ -40,7 +40,7 @@ function frame(t){
  acc+=dt*(game.hitstop>0?.08:slowmo);while(acc>=1/120){update(1/120);acc-=1/120}
  if(game.messageT>0&&(game.messageT-=dt)<=0)$('msg').textContent='';
  if(game.mode!='menu'){$('score').textContent=game.score;
-  $('info').textContent=game.mode=='career'?`${ceil(game.timer)}s\nTo 21`:game.mode=='park'?`Rival ${game.oppScore}\nTo 11`:`Streak ${game.streak}`;
+  $('info').textContent=game.mode=='career'?'To 21':game.mode=='park'?`Rival ${game.oppScore}\nTo 11`:`Streak ${game.streak}`;
   $('stam').firstElementChild.style.width=me.stamina*100+'%'}
  for(const b of document.querySelectorAll('#pad button'))b.classList.toggle('loop',b.dataset.a===game.loop);
  render(dt);requestAnimationFrame(frame)}

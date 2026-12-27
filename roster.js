@@ -6,12 +6,13 @@ let store={};try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}};
 const copy=o=>JSON.parse(JSON.stringify(o)),base=copy(profile),rivalBase=copy(rival.profile);
 let editing=store.last||null;
-const LV=[['1',0],['2A',100],['2B',200],['3',400],['4',600],['5',900],['6',1200]],user=me.character;
-for(const id in CHARS){const s=store[id]||(store[id]={});if(!s.sig){delete s.body;delete s.animations;s.sig=1}s.rep??=(s.wins||0)*100}persist(); // old wins carry over as REP
+const LV=[['1',0],['2',100],['3',200],['4',400],['5',600],['6',900],['7',1200]],user=me.character;
+for(const id in CHARS){const s=store[id]||(store[id]={});if(!s.sig){delete s.body;delete s.animations;s.sig=1}s.rep??=(s.wins||0)*100}// old wins carry over as REP
+for(const id in CHARS){const s=store[id];if(!s.tints)s.tints=s.tint?{6:s.tint}:{}}persist();
 const sigBase=(id,fb)=>({...copy(fb),body:{...DATA.models[id].body},animations:{...fb.animations,...DATA.models[id].anim}});
 const repOf=id=>store[id]?.rep||0;
 const unlocked=(id,i)=>window.DEV?.on('unlockAll')||repOf(id)>=LV[i][1];
-const lvName=(id,i)=>window.GHH.mods?.lvNames[id]?.[i]||(i==6?'Custom':'Level '+LV[i][0]);
+const lvName=(id,i)=>window.GHH.mods?.lvNames[id]?.[i]||'Level '+LV[i][0];
 // highest level earned with this player, and progress toward the next one
 function level(id){const rep=repOf(id);let i=0;while(i<LV.length-1&&rep>=LV[i+1][1])i++;
  const next=LV[i+1],frac=next?clamp((rep-LV[i][1])/max(1,next[1]-LV[i][1]),0,1):1;
@@ -23,7 +24,7 @@ function levelGrid(id,shown,pickLevel,equippedLook){return el('div',{className:'
  return el('button',{type:'button',className:(i==shown?'on ':'')+(open?'':'locked'),onclick:e=>{e.stopPropagation();pickLevel(i,open)}},
   el('img',{src:id+'_card.png',alt:'','data-look':i}),el('b',{textContent:lvName(id,i)}),bar(open?1:repOf(id)/need),
   el('small',{textContent:open?(i==equippedLook?'Equipped':'Unlocked'):`🔒 ${repOf(id)}/${need}`}))}))}
-function looks(id){const[a,b,c]=DATA.models[id].colors;return[{},{shirt:a},{shirt:a,pants:b},{shirt:b,pants:b,shoes:c},{shirt:c,pants:'#15151a',shoes:a,hair:a},{skin:'#5c3a28',hair:'#0c0a09',shirt:'#111116',pants:a,shoes:'#f4f4f4'},store[id].tint||{}].map((l,i)=>window.GHH.mods?.looks[id]?.[i]||l)}
+function looks(id){const[a,b,c]=DATA.models[id].colors;return[{},{shirt:a},{shirt:a,pants:b},{shirt:b,pants:b,shoes:c},{shirt:c,pants:'#15151a',shoes:a,hair:a},{skin:'#5c3a28',hair:'#0c0a09',shirt:'#111116',pants:a,shoes:'#f4f4f4'},{}].map((l,i)=>({...(window.GHH.mods?.looks[id]?.[i]||l),...store[id].tints[i]}))}
 window.GHH={store,persist,LV,looks,unlocked,lvName,level,bar,levelGrid};
 function apply(actor,id,fallback){const s=store[id]||{},p=sanitize({...sigBase(id,fallback),...copy(s)});
  for(const k of KEEP)actor.profile[k]=p[k];actor.character.build(actor.profile);actor.character.loaded=id}
@@ -36,16 +37,22 @@ document.addEventListener('click',e=>{if(e.target.closest('#sel [data-a="go"]'))
 const box=el('div',{id:'roster',hidden:true});document.body.append(box);
 function choose(){box.replaceChildren(el('h2',{textContent:'Select a player to edit'}),el('div',{className:'people'},...Object.keys(CHARS).map(id=>el('button',{type:'button',onclick:()=>edit(id)},el('img',{src:id+'_card.png',alt:''}),el('strong',{textContent:CHARS[id]}),...badgeFor(id)))),el('button',{type:'button',textContent:'Back',onclick:()=>{box.hidden=true}}));box.hidden=false}
 const oldOpen=openPanel;
-function edit(id){box.hidden=true;setPick(id);editing=store.last=id;persist();apply(me,id,base);me.character.model=id;loadModel(id);oldOpen('builder');$('ptitle').textContent=CHARS[id]}
+function edit(id){box.hidden=true;setPick(id);user.previewLook=null;editing=store.last=id;persist();apply(me,id,base);me.character.model=id;loadModel(id);oldOpen('builder');$('ptitle').textContent=CHARS[id]}
 openPanel=n=>{if(n=='builder')return choose();const id=pick.p1;oldOpen(n);
  if(n=='looks'){openTab(CHARS[id]);$('tabs').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'})}};
-delete PANELS.builder.tabs.Face;PANELS.builder.tabs.Colors=['hero','idle'];
+delete PANELS.builder.tabs.Face;PANELS.builder.tabs={Levels:['hero','idle'],Colors:['hero','idle'],...PANELS.builder.tabs};
 const PARTS=[['skin','Skin','#8a5433'],['shirt','Shirt / top','#c4122f'],['pants','Pants','#1c2a4a'],['shoes','Shoes','#f4f4f4'],['hair','Hair','#17110e']];
-const oldTab=renderTab;renderTab=()=>{if(ui.screen=='looks')return looksTab();if(ui.tab!='Colors')return oldTab();
- if(!unlocked(editing,6))return $('pbody').replaceChildren(el('div',{className:'cap',textContent:`Custom colors are Level 6. Earn ${LV[6][1]-repOf(editing)} more REP with ${CHARS[editing]} to unlock.`}));
- store[editing].look=6;
- const s=store[editing]||(store[editing]={}),t=s.tint||(s.tint={});
- $('pbody').replaceChildren(...PARTS.map(([k,label,d])=>el('div',{className:'row'},el('label',{textContent:label}),el('input',{type:'color',value:t[k]||d,'aria-label':label,oninput:e=>{t[k]=e.target.value;persist()}}),el('button',{type:'button',textContent:'Original',onclick:()=>{delete t[k];persist();renderTab()}}))))};
+const shownLook=id=>user.previewLook??store[id].look??0;
+function levelsTab(){const id=editing,s=store[id],i=shownLook(id),open=unlocked(id,i);
+ $('pbody').replaceChildren(el('div',{className:'repcard'},el('b',{textContent:`${CHARS[id]} · ${level(id).name}`}),bar(level(id).frac),el('small',{textContent:level(id).text})),
+  levelGrid(id,i,(n,ok)=>{user.previewLook=n;user.devLook=null;if(ok){s.look=n;persist()}levelsTab()},s.look||0),
+  open?el('button',{type:'button',textContent:`Customize ${lvName(id,i)} colors`,onclick:()=>openTab('Colors')})
+      :el('div',{className:'cap',textContent:`🔒 ${lvName(id,i)} can be customized at ${LV[i][1]} REP.`}))}
+const oldTab=renderTab;renderTab=()=>{if(ui.screen=='looks')return looksTab();if(ui.screen=='builder'&&ui.tab=='Levels')return levelsTab();if(ui.tab!='Colors')return oldTab();
+ const s=store[editing],i=shownLook(editing);
+ if(!unlocked(editing,i))return $('pbody').replaceChildren(el('div',{className:'cap',textContent:`🔒 ${lvName(editing,i)} is locked. Earn ${LV[i][1]-repOf(editing)} more REP with ${CHARS[editing]} to customize it.`}));
+ const t=s.tints[i]||(s.tints[i]={}),cur=looks(editing)[i];
+ $('pbody').replaceChildren(el('div',{className:'cap',textContent:`Colors for ${lvName(editing,i)} only.`}),...PARTS.map(([k,label,d])=>el('div',{className:'row'},el('label',{textContent:label}),el('input',{type:'color',value:cur[k]||d,'aria-label':label,oninput:e=>{t[k]=e.target.value;persist()}}),el('button',{type:'button',textContent:'Original',onclick:()=>{delete t[k];persist();renderTab()}}))))};
 PANELS.looks={title:'Unlocks',tabs:Object.fromEntries(Object.values(CHARS).map(n=>[n,['hero','dribble']]))};
 function looksTab(){const id=Object.keys(CHARS).find(i=>CHARS[i]==ui.tab),s=store[id];setPick(id);
  if(user.model!=id){apply(me,id,base);user.model=id;loadModel(id)}header();
@@ -53,7 +60,7 @@ function looksTab(){const id=Object.keys(CHARS).find(i=>CHARS[i]==ui.tab),s=stor
  $('pbody').replaceChildren(el('div',{className:'repcard'},el('b',{textContent:`${CHARS[id]} · ${l.name}`}),bar(l.frac),el('small',{textContent:l.text})),
   levelGrid(id,user.previewLook??s.look??0,(i,open)=>{user.previewLook=i;user.devLook=null;if(open){s.look=i;persist()}looksTab()},s.look||0),
   el('div',{className:'cap',textContent:`${feet(me.profile.body.heightCm)}, ${T.dribbleStyle[an.dribbleStyle].name} dribble, ${T.jumpBase[an.jumpBase].name} jumper.`}),
-  ...(unlocked(id,6)?[el('button',{type:'button',textContent:'Edit custom colors',onclick:()=>{editing=store.last=id;oldOpen('builder');$('ptitle').textContent=CHARS[id];openTab('Colors')}})]:[]))}
+  ...(unlocked(id,shownLook(id))?[el('button',{type:'button',textContent:'Customize these colors',onclick:()=>{editing=store.last=id;persist();oldOpen('builder');$('ptitle').textContent=CHARS[id];openTab('Colors')}})]:[]))}
 const tile=el('button',{className:'tile',type:'button',onclick:()=>{unlockAudio();sfx.ui();openPanel('looks')}},el('b',{textContent:'Unlocks'}),el('span',{textContent:'Earn REP, unlock new looks'}));
 tile.style.setProperty('--hue','#e0a020');$('carousel').append(tile);
 // REP: 70 for a win, 2 per point you score, 3 per green. Quitting and practice earn nothing.

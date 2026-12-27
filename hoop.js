@@ -62,9 +62,10 @@ function substep(b,events){const p=b.p,v=b.v,y0=p[1];integrate(p,v,b.w,HSTEP);
  if(!b.locked){hitBoxes(b,events);hitTorus(b,events)}
  if(p[1]<BR){p[1]=BR;const s=bounce(b,0,1,0,.76,.35);if(s>.5)events.push({type:'floor',v:s})}
  // keep a counted shot inside the ring without flattening its angle of entry
- if(b.locked&&b.stage==1){const d=hypot(p[0]-hoop[0],p[2]-hoop[2]);if(d>.11){const k=min(1,(d-.11)/d*14*HSTEP);p[0]+=(hoop[0]-p[0])*k;p[2]+=(hoop[2]-p[2])*k;v[0]*=1-6*HSTEP;v[2]*=1-6*HSTEP}}
+ if(b.locked&&b.stage==1){const d=hypot(p[0]-hoop[0],p[2]-hoop[2]);if(d>.11){const k=min(1,(d-.11)/d*14*HSTEP);p[0]+=(hoop[0]-p[0])*k;p[2]+=(hoop[2]-p[2])*k;v[0]*=1-6*HSTEP;v[2]*=1-6*HSTEP}
+  const e=hypot(p[0]-hoop[0],p[2]-hoop[2]);if(e>.17){p[0]=hoop[0]+(p[0]-hoop[0])*.17/e;p[2]=hoop[2]+(p[2]-hoop[2])*.17/e;v[0]*=.5;v[2]*=.5}} // once in, it can't slide out the side of the net
  const r=hypot(p[0]-hoop[0],p[2]-hoop[2]);
- if(y0>=hoop[1]&&p[1]<hoop[1]&&r<RR-.03&&v[1]<0){b.stage=1;events.push({type:'enter'})}
+ if(y0>=hoop[1]&&p[1]<hoop[1]&&r<RR-.03&&v[1]<0){b.stage=1;b.locked=true;events.push({type:'enter'})} // down through the ring = bucket
  if(b.stage==1&&p[1]>hoop[1]+.1)b.stage=0; // rattled back out
  if(b.stage==1&&y0>=hoop[1]-.36&&p[1]<hoop[1]-.36&&r<RR){b.stage=2;b.scored=true;b.locked=false;const clean=!b.grazed;
   events.push({type:'score',clean,v:[...v]});if(clean)HoopFX.onSwish();net.whip(v,clean,clean?null:b.hit,p)}

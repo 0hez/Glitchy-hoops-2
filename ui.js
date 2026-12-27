@@ -2,7 +2,7 @@
 // Menu front end: tile carousel, MyPLAYER builder, locker room and save/load.
 function el(tag,props={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(props))k in e?e[k]=v:e.setAttribute(k,v);e.append(...kids);return e}
 const ui={screen:'home',tab:'',view:'hero'};
-const TILES=[['MyCAREER','Rookie Night: 21 points in 90 seconds','#ff7a2f',()=>play('career')],['Park 1v1','Beat your rival to 11','#c4122f',()=>play('park')],
+const TILES=[['MyCAREER','Rookie Night: first to 21','#ff7a2f',()=>play('career')],['Park 1v1','Beat your rival to 11','#c4122f',()=>play('park')],
  ['Practice Court','Free shootaround','#3ddc6e',()=>play('practice')],['MyPLAYER','Body, face, attributes, signatures','#8a5cff',()=>openPanel('builder')],
  ['Locker Room','Fits, kicks and colorways','#1fb6c9',()=>openPanel('locker')],['Courts','Four parks, four times of day','#4aa8ff',()=>openPanel('courts')],['Save / Load','Your player as JSON','#ffd23f',()=>openPanel('save')]];
 function header(){const G=window.GHH,id=me.character.model;if(G&&CHARS[id]){const l=G.level(id);

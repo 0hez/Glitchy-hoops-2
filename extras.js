@@ -51,8 +51,8 @@ new MutationObserver(()=>{decorate();thumbs()}).observe(document.body,{childList
 // ---------- lock beside a locked player on the court
 const lock=el('div',{id:'courtlock',textContent:'🔒 Locked',hidden:true});document.body.append(lock);
 let view=null;const oCam=makeCamera;makeCamera=(...a)=>view=oCam(...a);
-const oRender=render;render=dt=>{oRender(dt);if(ui.screen!='looks')user.previewLook=null;
- const i=user.previewLook,on=ui.screen=='looks'&&i!=null&&!G.unlocked(user.model,i)&&me.J,p=on&&view.project(add(me.J.head,[0,.3,0]));lock.hidden=!p;if(p){lock.style.left=p[0]+'px';lock.style.top=max(70,p[1])+'px'}};
+const oRender=render;render=dt=>{oRender(dt);if(ui.screen!='looks'&&ui.screen!='builder')user.previewLook=null;
+ const i=user.previewLook,on=(ui.screen=='looks'||ui.screen=='builder')&&i!=null&&!G.unlocked(user.model,i)&&me.J,p=on&&view.project(add(me.J.head,[0,.3,0]));lock.hidden=!p;if(p){lock.style.left=p[0]+'px';lock.style.top=max(70,p[1])+'px'}};
 const oGoal=cameraGoal;cameraGoal=()=>{const g=oGoal();if(game.mode=='menu'&&ui.screen=='home'&&innerWidth<innerHeight)g.shift=[0,.42];return g};
 document.head.insertAdjacentHTML('beforeend',`<style>#carousel{flex-direction:column;overflow-x:hidden;overflow-y:auto;top:52%;perspective:none;gap:10px;padding:8px 14px;touch-action:pan-y;scroll-snap-type:none;-webkit-overflow-scrolling:touch}#carousel .tile{flex:0 0 auto;width:100%;height:76px;transform:none}#carousel .tile[hidden]{display:none}
 @media (orientation:landscape){#carousel{left:auto;top:80px;width:min(44%,360px)}}

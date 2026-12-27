@@ -47,10 +47,13 @@ function loadClips(){for(const k in CLIPS){if(k in clipBuf)continue;clipBuf[k]=n
  audio.decodeAudioData(Uint8Array.from(atob(CLIPS[k]),c=>c.charCodeAt(0)).buffer,b=>{clipBuf[k]=b},()=>{delete clipBuf[k]})}}
 function playClip(k,vol=1){if(!audio||muted||!clipBuf[k])return;const s=audio.createBufferSource(),g=audio.createGain();s.buffer=clipBuf[k];g.gain.value=vol;s.connect(g).connect(audio.destination);s.start()}
 const quiet=()=>{};
+// soft net swoosh (synthesized) for buckets that hit the rim first
+function netSwoosh(){if(!audio||muted)return;const d=.34,n=audio.sampleRate*d|0,buf=audio.createBuffer(1,n,audio.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=(random()*2-1)*pow(sin(PI*i/n),2);
+ const t=audio.currentTime,s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=buf;f.type='bandpass';f.Q.value=.8;f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(900,t+d);g.gain.value=.22;s.connect(f).connect(g).connect(audio.destination);s.start()}
 const sfx={
  dribble(){playClip('bounce',.3)},
  bounce(v){playClip('bounce',clamp(v/12,.12,.5))},
- swish(clean){if(clean)playClip('swish')},
+ swish(clean){clean?playClip('swish'):netSwoosh()},
  floor:quiet,rim(v){const a=clamp((v||3)/8,.25,1);tone(640,610,.22,.16*a,'triangle');tone(1470,1430,.12,.06*a);noise(.05,.25*a,2400,2)},board:quiet,green:quiet,slam:quiet,squeak:quiet,
  ui(){tone(520,780,.07,.08,'triangle')}};
 // ---------- Curved shot meter drawn beside the shooter
