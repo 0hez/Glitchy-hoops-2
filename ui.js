@@ -36,7 +36,7 @@ const feet=cm=>`${floor(cm/2.54/12)}'${Math.round(cm/2.54)%12}"`;
 function renderTab(){
  const p=profile,body=$('pbody'),top=body.scrollTop,add_=(...n)=>body.append(...n);body.replaceChildren();
  const redo=rebuild=>{changed(rebuild);renderTab()};
- if(ui.tab=='Parks')add_(el('div',{className:'cap',textContent:'Used by Park 1v1, MyCAREER and Practice.'}),chips(Object.entries(DATA.courts).map(([id,c])=>[id,c.name]),p.court,id=>{p.court=id;setCourt(id);redo()}));
+ if(ui.tab=='Parks')add_(el('div',{className:'cap',textContent:'Used by Park 1v1, MyCAREER and Practice.'}),chips(Object.entries(DATA.courts).map(([id,c])=>[id,c.name]),p.court,id=>{p.court=id;setCourt(id);redo()}),el('button',{type:'button',textContent:`Join ${DATA.courts[p.court].name}`,onclick:()=>play('practice')}));
  if(ui.tab=='Body'){
   const reach=el('div',{className:'cap'}),note=()=>{const d=me.character.dims;reach.textContent=`Standing reach ${(d.reach*100).toFixed(0)} cm. Mesh: ${Math.round(me.character.triangles)} triangles, ${me.character.drawCalls} draw calls.`};
   for(const[k,label,fmt]of[['heightCm','Height',v=>feet(v)],['weightKg','Weight',v=>`${Math.round(v*2.2046)} lb`],['wingspanCm','Wingspan',feet],['shoulder','Shoulders',v=>`${Math.round(v*100)}%`],['muscle','Muscle',v=>`${Math.round(v*100)}%`]]){

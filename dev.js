@@ -55,7 +55,11 @@ function playerSec(){const c=me.character,an=me.profile.animations,T=DATA.anims,
  return sec('Player: '+CHARS[c.model],pick('Model',Object.entries(CHARS),c.model,v=>{setPick(v);usePlayer(v);header()}),pick('Look',[['','Saved'],...[0,1,2,3,4,5,6].map(i=>[i,i+1])],c.devLook??'',v=>c.devLook=v===''?null:+v),
   body('Height','heightCm'),body('Weight','weightKg'),body('Wingspan','wingspanCm'),body('Shoulders','shoulder'),
   pick('Dribble',names(T.dribbleStyle),an.dribbleStyle,v=>set('dribbleStyle',v)),pick('Jumper',names(T.jumpBase),an.jumpBase,v=>set('jumpBase',v)),pick('Celebration',names(T.celebration),an.celebration,v=>{set('celebration',v);if(game.mode=='menu')setPreview('celebrate');else if(v!='auto'&&v!='none')game.celebrate={kind:v,t:0}}))}
-function draw(){if(pane.hidden)return;if(!open_())return loginForm();const w=where(),top=pane.scrollTop;
+// put a level version on the player display
+function view(id,i){if(cpu&&game.mode!='menu')return;usePlayer(id);me.character.previewLook=null;me.character.devLook=i;header()}
+function draw(){if(pane.hidden)return;if(!open_())return loginForm();
+ const P=window.GHH.picked;if(P){delete window.GHH.picked;S.ed=P.id;S.lv=P.i;S.open='model';save();setTimeout(()=>pane.querySelector('details[open]')?.scrollIntoView({block:'start'}),0)}
+ const w=where(),top=pane.scrollTop;
  const master=sec('Developer mode',btn(S.on?'On':'Off',()=>{S.on=!S.on;c2();setCourt(profile.court)},S.on),btn('Close',()=>pane.hidden=true),btn('Log out',()=>{auth=false;S.until=0;pane.hidden=true;c2();setCourt(profile.court)}));
  const unlock=sec('Unlocks',tog('unlockAll','Unlock every level and model look'));
  const match=sec('Match',tog('green','Always green'),tog('freezeCpu','Freeze CPU'),tog('noShoot','CPU never shoots'),tog('freezeClock','Freeze shot clock'),
@@ -70,8 +74,8 @@ function draw(){if(pane.hidden)return;if(!open_())return loginForm();const w=whe
  const size=(t,k)=>num(t,D0.body[k],v=>{const[lo,hi]=DATA.body[k];G.edit('players',id,{body:{...D0.body,[k]:clamp(v,lo,hi)}});reset()});
  const reset=()=>{const s=G.store[id];delete s.body;delete s.animations;G.persist();if(me.character.model==id&&!cpu)usePlayer(id)};
  const fold=(t,k,...kids)=>[el('details',{open:S.open==k},el('summary',{textContent:t,onclick:e=>{e.preventDefault();S.open=S.open==k?'':k;save();draw()}}),el('div',{},...kids))];
- const editor=[...fold('Edit models and levels','model',pick('Model',Object.entries(CHARS),id,v=>S.ed=v),text('Name',CHARS[id],v=>G.edit('names',id,v)),
-  pick('Level',G.LV.map((l,i)=>[i,G.lvName(id,i)]),lv,v=>S.lv=+v),text('Level name',G.lvName(id,lv),v=>G.edit('lvNames',id,{[lv]:v||''})),num('REP needed (all models)',G.LV[lv][1],v=>G.edit('rep',lv,v)),
+ const editor=[...fold('Edit models and levels','model',pick('Model',Object.entries(CHARS),id,v=>{S.ed=v;view(v,lv)}),text('Name',CHARS[id],v=>G.edit('names',id,v)),
+  pick('Level',G.LV.map((l,i)=>[i,G.lvName(id,i)]),lv,v=>{S.lv=+v;view(id,+v)}),text('Level name',G.lvName(id,lv),v=>G.edit('lvNames',id,{[lv]:v||''})),num('REP needed (all models)',G.LV[lv][1],v=>G.edit('rep',lv,v)),
   ...['skin','shirt','pants','shoes','hair'].map(color),btn('Show on court',()=>{if(!cpu){usePlayer(id);me.character.devLook=lv}}),
   num('My REP with this model',G.store[id].rep||0,v=>{G.store[id].rep=v;G.persist();header()})),
   ...fold('Edit size and moves','moves',el('b',{textContent:CHARS[id]}),size('Height cm','heightCm'),size('Weight kg','weightKg'),size('Wingspan cm','wingspanCm'),dflt('Dribble','dribbleStyle',T.dribbleStyle),dflt('Jumper','jumpBase',T.jumpBase),dflt('Release 1','release1',T.release),dflt('Release 2','release2',T.release),dflt('Size-up','sizeUp',T.sizeUp),dflt('Celebration','celebration',T.celebration),dflt('Dunk','dunk',T.dunk)),
@@ -82,5 +86,5 @@ function draw(){if(pane.hidden)return;if(!open_())return loginForm();const w=whe
  const parts=w=='play'?[match,courtSec(),playerSec(),unlock]:w=='courts'?[courtSec(),playerSec(),unlock]:w=='select'?[unlock,playerSec(),courtSec()]:[unlock,playerSec(),courtSec(),match];
  pane.replaceChildren(...[master,...(S.on?[...parts,editor,misc]:[])].flat());pane.scrollTop=top;pane.dataset.w=w}
 function c2(){me.character.devLook=rival.character.devLook=null}
-setInterval(()=>{if(!pane.hidden&&pane.dataset.w!=(open_()?where():'login'))draw()},400);
+setInterval(()=>{if(!pane.hidden&&(window.GHH.picked&&open_()||pane.dataset.w!=(open_()?where():'login')))draw()},400);
 })();

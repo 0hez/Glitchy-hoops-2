@@ -52,10 +52,10 @@ new MutationObserver(()=>{decorate();thumbs()}).observe(document.body,{childList
 const lock=el('div',{id:'courtlock',textContent:'🔒 Locked',hidden:true});document.body.append(lock);
 let view=null;const oCam=makeCamera;makeCamera=(...a)=>view=oCam(...a);
 const oRender=render;render=dt=>{oRender(dt);if(ui.screen!='looks'&&ui.screen!='builder')user.previewLook=null;
- const i=user.previewLook,on=(ui.screen=='looks'||ui.screen=='builder')&&i!=null&&!G.unlocked(user.model,i)&&me.J,p=on&&view.project(add(me.J.head,[0,.3,0]));lock.hidden=!p;if(p){lock.style.left=p[0]+'px';lock.style.top=max(70,p[1])+'px'}};
+ const i=user.previewLook,on=(ui.screen=='looks'||ui.screen=='builder')&&i!=null&&!G.unlocked(user.model,i)&&me.J,p=on;lock.hidden=!p};
 const oGoal=cameraGoal;cameraGoal=()=>{const g=oGoal();if(game.mode=='menu'&&ui.screen=='home'&&innerWidth<innerHeight)g.shift=[0,.42];return g};
 document.head.insertAdjacentHTML('beforeend',`<style>#carousel{flex-direction:column;overflow-x:hidden;overflow-y:auto;top:52%;perspective:none;gap:10px;padding:8px 14px;touch-action:pan-y;scroll-snap-type:none;-webkit-overflow-scrolling:touch}#carousel .tile{flex:0 0 auto;width:100%;height:76px;transform:none}#carousel .tile[hidden]{display:none}
 @media (orientation:landscape){#carousel{left:auto;top:80px;width:min(44%,360px)}}
-#courtlock{position:fixed;z-index:19;transform:translate(-50%,-100%);background:#000c;color:#fff;border:2px solid #ffd23f;border-radius:20px;padding:5px 14px;font:800 16px 'Big Shoulders Display',Impact,sans-serif;pointer-events:none}</style>`);
+#courtlock{position:fixed;z-index:30;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);background:#000c;color:#fff;border:2px solid #ffd23f;border-radius:20px;padding:5px 14px;font:800 16px 'Big Shoulders Display',Impact,sans-serif;pointer-events:none}</style>`);
 applyMods();thumbs();
 })();
