@@ -115,7 +115,7 @@ const sb=el('sb','<div>OPPONENT<b></b></div><div class="me">YOUR TEAM<b></b></di
 const dpad=el('dpad','<button data-d="auto">AUTO D</button><button data-d="steal">STEAL</button><button data-d="block">BLOCK</button>',$('hud'));
 dpad.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const d=e.target.dataset.d;if(d=='block')doBlock();if(d=='steal')doSteal();if(d=='auto'){auto=!auto;e.target.classList.toggle('on',auto)}});
 const oldPoss=endPossession;
-endPossession=()=>{if(game.phase=='flight'&&!landed&&game.ball.age<5)return;landed=false;if(!hasDefender())return oldPoss();const made=game.ball.scored,cap=game.mode=='park'?11:21;
+endPossession=()=>{if(game.phase=='flight'&&!landed&&game.ball.age<5)return;landed=false;if(!hasDefender())return oldPoss();const made=game.ball.scored,cap=capOf();
  why='';loose=null;plan=null;clock=24;rival.act=me.act=null;rival.stun=me.stun=0;
  const over=game.score>=cap||game.oppScore>=cap;
  if(made&&!over&&!game.over)swapRoles();oldPoss();

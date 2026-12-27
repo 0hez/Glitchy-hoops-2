@@ -14,7 +14,7 @@ const repOf=id=>store[id]?.rep||0;
 // A level needs the REP to unlock it AND a one-time VC purchase, per player
 const PRICE=[0,500,1000,2000,3500,5500,8000];
 const earned=(id,i)=>repOf(id)>=LV[i][1];
-const unlocked=(id,i)=>window.DEV?.on('unlockAll')||i==0||earned(id,i)&&!!store[id].bought?.[i];
+const unlocked=(id,i)=>i==0||id!='custom'&&window.DEV?.on('unlockAll')||id!='custom'&&earned(id,i)&&!!store[id].bought?.[i];
 function buy(id,i){if(profile.vc<PRICE[i]){flash('Not enough VC');return false}
  profile.vc-=PRICE[i];(store[id].bought||={})[i]=1;persist();saveProfile();header();sfx.ui();return true}
 for(const id in CHARS)if(store[id].look&&!unlocked(id,store[id].look))store[id].look=0;
@@ -26,7 +26,7 @@ function level(id){const rep=repOf(id);let i=0;while(i<LV.length-1&&rep>=LV[i+1]
 const bar=f=>{const b=el('span',{className:'rep'},el('span'));b.firstChild.style.width=f*100+'%';return b};
 const badgeFor=id=>{const l=level(id);return[el('em',{textContent:l.name}),bar(l.frac),el('small',{textContent:l.text})]};
 // one level grid, shared by player select and Unlocks
-function levelGrid(id,shown,pickLevel,equippedLook){return el('div',{className:'levels'},...LV.map(([,need],i)=>{const open=unlocked(id,i);
+function levelGrid(id,shown,pickLevel,equippedLook){if(id=='custom')return el('div',{className:'cap',textContent:'Fully customisable in MyPLAYER. No levels.'});return el('div',{className:'levels'},...LV.map(([,need],i)=>{const open=unlocked(id,i);
  return el('button',{type:'button',className:(i==shown?'on ':'')+(open?'':'locked'),onclick:e=>{e.stopPropagation();window.GHH.picked={id,i}; // the dev tool opens on this version
   // first tap previews, second tap buys
   pickLevel(i,open||i==shown&&earned(id,i)&&buy(id,i))}},
@@ -45,10 +45,11 @@ document.addEventListener('click',e=>{if(e.target.closest('#sel [data-a="go"]'))
 const box=el('div',{id:'roster',hidden:true});document.body.append(box);
 function choose(){box.replaceChildren(el('h2',{textContent:'Select a player to edit'}),el('div',{className:'people'},...Object.keys(CHARS).map(id=>el('button',{type:'button',onclick:()=>edit(id)},el('img',{src:id+'_card.png',alt:''}),el('strong',{textContent:CHARS[id]}),...badgeFor(id)))),el('button',{type:'button',textContent:'Back',onclick:()=>{box.hidden=true}}));box.hidden=false}
 const oldOpen=openPanel;
-function edit(id){box.hidden=true;setPick(id);user.previewLook=null;editing=store.last=id;persist();apply(me,id,base);me.character.model=id;loadModel(id);oldOpen('builder');$('ptitle').textContent=CHARS[id]}
-openPanel=n=>{if(n=='builder')return choose();const id=pick.p1;oldOpen(n);
+let levelTabs=null;const animTabs=()=>({Body:['hero','idle'],Face:['face','idle'],...PANELS.locker.tabs,Attributes:levelTabs.Attributes,Animations:levelTabs.Animations});
+function edit(id){box.hidden=true;setPick(id);user.previewLook=null;editing=store.last=id;persist();apply(me,id,base);me.character.model=id;loadModel(id);PANELS.builder.tabs=id=='custom'?animTabs():levelTabs;oldOpen('builder');$('ptitle').textContent=CHARS[id]}
+openPanel=n=>{if(n=='builder')return choose();const id=pick.p1=='custom'&&n=='looks'?'ch01':pick.p1;oldOpen(n);
  if(n=='looks'){openTab(CHARS[id]);$('tabs').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'})}};
-delete PANELS.builder.tabs.Face;PANELS.builder.tabs={Levels:['hero','idle'],Colors:['hero','idle'],...PANELS.builder.tabs};
+delete PANELS.builder.tabs.Face;PANELS.builder.tabs={Levels:['hero','idle'],Colors:['hero','idle'],...PANELS.builder.tabs};levelTabs=PANELS.builder.tabs;
 const PARTS=[['skin','Skin','#8a5433'],['shirt','Shirt / top','#c4122f'],['pants','Pants','#1c2a4a'],['shoes','Shoes','#f4f4f4'],['hair','Hair','#17110e']];
 const shownLook=id=>user.previewLook??store[id].look??0;
 function levelsTab(){const id=editing,s=store[id],i=shownLook(id),open=unlocked(id,i);
@@ -61,7 +62,7 @@ const oldTab=renderTab;renderTab=()=>{if(ui.screen=='looks')return looksTab();if
  if(!unlocked(editing,i))return $('pbody').replaceChildren(el('div',{className:'cap',textContent:`🔒 ${lvName(editing,i)} is locked. Get ${LV[i][1]} REP with ${CHARS[editing]}, then buy it for ${PRICE[i]} VC.`}));
  const t=s.tints[i]||(s.tints[i]={}),cur=looks(editing)[i];
  $('pbody').replaceChildren(el('div',{className:'cap',textContent:`Colors for ${lvName(editing,i)} only.`}),...PARTS.map(([k,label,d])=>el('div',{className:'row'},el('label',{textContent:label}),el('input',{type:'color',value:cur[k]||d,'aria-label':label,oninput:e=>{t[k]=e.target.value;persist()}}),el('button',{type:'button',textContent:'Original',onclick:()=>{delete t[k];persist();renderTab()}}))))};
-PANELS.looks={title:'Unlocks',tabs:Object.fromEntries(Object.values(CHARS).map(n=>[n,['hero','dribble']]))};
+PANELS.looks={title:'Unlocks',tabs:Object.fromEntries(Object.keys(CHARS).filter(i=>i!='custom').map(i=>[CHARS[i],['hero','dribble']]))};
 function looksTab(){const id=Object.keys(CHARS).find(i=>CHARS[i]==ui.tab),s=store[id];setPick(id);
  if(user.model!=id){apply(me,id,base);user.model=id;loadModel(id)}header();
  const T=DATA.anims,an=me.profile.animations,l=level(id);
@@ -75,7 +76,7 @@ const oldPanelTab=renderTab;renderTab=()=>{oldPanelTab();if(ui.screen=='builder'
 // REP: 70 for a win, 2 per point you score, 3 per green. Quitting and practice earn nothing.
 let greens=0;const oldBegin=startMode;startMode=m=>{greens=0;oldBegin(m)};
 const oldEnd=endGame;endGame=(won,title)=>{const counted=!game.over,id=user.model;oldEnd(won,title);if(!counted||!store[id])return;
- const before=level(id).i,gain=(won?70:0)+game.score*2+min(greens,10)*3;store[id].rep=repOf(id)+gain;persist();const l=level(id);
+ const before=level(id).i,full=(won?70*(arcadeTarget?min(1,arcadeTarget/11):1):0)+game.score*2+min(greens,10)*3,gain=Math.round(full*(arcadeTarget?.4:1)); // arcade pays 40% REPstore[id].rep=repOf(id)+gain;persist();const l=level(id);
  $('endText').append(el('div',{className:'repcard'},el('b',{textContent:`+${gain} REP`}),el('span',{textContent:l.i>before?`${CHARS[id]} ${l.name} is ready to buy!`:`${CHARS[id]} · ${l.name}`}),bar(l.frac),el('small',{textContent:l.text})))};
 // ---------- CPU offence: shake free, and punish every jump
 const oldThink=think;think=dt=>{oldThink(dt);const I=ai.in;if(game.over||game.phase!='dribble'||game.shot)return;

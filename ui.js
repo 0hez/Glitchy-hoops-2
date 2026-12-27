@@ -2,13 +2,18 @@
 // Menu front end: tile carousel, MyPLAYER builder, locker room and save/load.
 function el(tag,props={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(props))k in e?e[k]=v:e.setAttribute(k,v);e.append(...kids);return e}
 const ui={screen:'home',tab:'',view:'hero'};
-const TILES=[['MyCAREER','Rookie Night: first to 21','#ff7a2f',()=>play('career')],['Park 1v1','Beat your rival to 11','#c4122f',()=>play('park')],
+// Arcade: a 1v1 to whatever score you type in
+function arcade(){const input=el('input',{type:'number',min:1,max:999,value:15,inputMode:'numeric','aria-label':'Target score'}),box=el('div',{id:'arcadebox'});
+ box.style.cssText='position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:#000c';
+ input.style.cssText='width:140px;font-size:32px;text-align:center';
+ box.append(el('b',{textContent:'Play to what score?'}),input,el('button',{type:'button',textContent:'Start',onclick:()=>{const n=clamp(Math.round(+input.value)||15,1,999);box.remove();play('park',n)}}),el('button',{type:'button',textContent:'Back',onclick:()=>box.remove()}));document.body.append(box)}
+const TILES=[['Arcade','Pick your own target score','#ff3df0',()=>arcade()],['MyCAREER','Rookie Night: first to 21','#ff7a2f',()=>play('career')],['Park 1v1','Beat your rival to 11','#c4122f',()=>play('park')],
  ['Practice Court','Free shootaround','#3ddc6e',()=>play('practice')],['MyPLAYER','Body, face, attributes, signatures','#8a5cff',()=>openPanel('builder')],
  ['Locker Room','Fits, kicks and colorways','#1fb6c9',()=>openPanel('locker')],['Courts','Four parks, four times of day','#4aa8ff',()=>openPanel('courts')],['Save / Load','Your player as JSON','#ffd23f',()=>openPanel('save')]];
 function header(){const G=window.GHH,id=me.character.model;if(G&&CHARS[id]){const l=G.level(id);
  $('who').replaceChildren(el('b',{textContent:CHARS[id]}),el('em',{textContent:l.name}),G.bar(l.frac),el('small',{textContent:l.text}))}$('vc').textContent=`${profile.vc} VC`}
 function show(screen){ui.screen=screen;$('top').hidden=screen=='play';$('carousel').hidden=screen!='home';$('panel').hidden=screen=='home'||screen=='play';$('hud').hidden=screen!='play';$('end').hidden=true;header()}
-function play(mode){unlockAudio();sfx.ui();show('play');startMode(mode)}
+function play(mode,target=0){arcadeTarget=target;unlockAudio();sfx.ui();show('play');startMode(mode)}
 function goHome(){show('home');ui.view='hero';enterMenu()}
 for(const[title,sub,hue,go]of TILES){const t=el('button',{className:'tile',type:'button'},el('b',{textContent:title}),el('span',{textContent:sub}));t.style.setProperty('--hue',hue);
  t.onpointermove=e=>{const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;t.style.setProperty('--ry',x*14+'deg');t.style.setProperty('--rx',-y*12+'deg');t.style.setProperty('--px',x*30+'px');t.style.setProperty('--py',y*24+'px')};
@@ -52,14 +57,16 @@ function renderTab(){
   add_(group('Badges',...Object.entries(DATA.badges).map(([id,b])=>{const t=badge(p,id),m=badgeTier(attrCap(p,b.attr)),name=i=>i<0?'Locked':DATA.badgeTiers[i][0];
    return el('div',{className:'row'},el('label',{textContent:b.name}),el('span',{className:'tier',textContent:name(t)}),el('span',{className:'cap',textContent:`max ${name(m)}. ${b.info}`}))})))}
  if(ui.tab=='Animations'){const an=p.animations,T=DATA.anims;
-  const pick=(title,key,table,pv)=>group(title,chips(Object.entries(table).map(([id,o])=>[id,o.name]),an[key],id=>{an[key]=id;setPreview(pv);redo()}));
+  // My Player buys each animation once with VC
+  const paid=me.character.model=='custom',free=defaultProfile().animations,has=(key,id)=>!paid||key=='meter'||free[key]==id||p.owned.includes(`a:${key}:${id}`);
+  const pick=(title,key,table,pv)=>group(title,chips(Object.entries(table).map(([id,o])=>[id,has(key,id)?o.name:`${o.name} (300 VC)`]),an[key],id=>{if(!has(key,id)){if(p.vc<300){flash('Not enough VC');return}p.vc-=300;p.owned.push(`a:${key}:${id}`)}an[key]=id;setPreview(pv);redo()}));
   add_(pick('Jumpshot base','jumpBase',T.jumpBase,'shot'),pick('Upper release 1','release1',T.release,'shot'),pick('Upper release 2','release2',T.release,'shot'),
    slider('Release blend',an.releaseBlend,0,1,.05,v=>`${Math.round(v*100)}% #2`,v=>{an.releaseBlend=v;changed();if(game.preview.kind!='shot')setPreview('shot')}),
    pick('Dribble style','dribbleStyle',T.dribbleStyle,'dribble'),pick('Signature size-up','sizeUp',T.sizeUp,'sizeup'),pick('Dunk package','dunk',T.dunk,'dunk'),
    pick('Green celebration','celebration',T.celebration,'celebrate'),pick('Green effect','greenFx',T.greenFx,'shot'),pick('Shot meter','meter',T.meter,'shot'))}
  const slotsFor={Tops:['top'],Bottoms:['bottom','socks'],Kicks:['shoes'],Extras:['sleeve','head']}[ui.tab];
  if(slotsFor)for(const slot of slotsFor){
-  const owned=(id,it)=>!it.price||p.owned.includes(id),cur=p.equipped[slot];
+  const owned=(id,it)=>me.character.model=='custom'||!it.price||p.owned.includes(id),cur=p.equipped[slot];
   add_(group({top:'Tops',bottom:'Bottoms',socks:'Socks',shoes:'Sneakers',sleeve:'Sleeve',head:'Headwear'}[slot],
    chips(Object.entries(DATA.clothing[slot]).map(([id,it])=>[id,owned(id,it)?it.name:`${it.name} (${it.price} VC)`]),cur,id=>{const it=DATA.clothing[slot][id];
     if(!owned(id,it)){if(p.vc<it.price){flash('Not enough VC');return}p.vc-=it.price;p.owned.push(id)}p.equipped[slot]=id;redo(true)})));

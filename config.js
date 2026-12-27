@@ -88,3 +88,6 @@ DATA.models=Object.fromEntries(Object.entries({
  survivor:[[178,74,183,.95,.3],'rocker','fade','classic','low',.3,'rhythm','heart',['#7a5c36','#3f5f4a','#c4122f']],
  yaku:[[199,100,208,1.08,.8],'side','split','push','high',.7,'showtime','three',['#111116','#c4122f','#e8e8ef']]
 }).map(([id,[b,ds,jb,r1,r2,bl,su,ce,c]])=>[id,{colors:c,body:{heightCm:b[0],weightKg:b[1],wingspanCm:b[2],shoulder:b[3],muscle:b[4]},anim:{dribbleStyle:ds,jumpBase:jb,release1:r1,release2:r2,releaseBlend:bl,sizeUp:su,celebration:ce}}]));
+
+// the built-in coded character: fully customisable, no levels
+DATA.models.custom={colors:['#1c2a6b','#f2f2f7','#ff7a2f'],body:Object.fromEntries(Object.entries(DATA.body).map(([k,v])=>[k,v[2]])),anim:{dribbleStyle:'basic',jumpBase:'set',release1:'classic',release2:'high',releaseBlend:.3,sizeUp:'rhythm',celebration:'auto',dunk:'one'}};

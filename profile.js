@@ -26,7 +26,7 @@ function sanitize(raw){
  a.releaseBlend=num(A.releaseBlend,0,1,a.releaseBlend);
  for(const slot in p.equipped)p.equipped[slot]=pick(raw.equipped?.[slot],DATA.clothing[slot],p.equipped[slot]);
  for(const id in p.colors){p.colors[id]=p.colors[id].map((d,i)=>color(raw.colors?.[id]?.[i],d));p.fabrics[id]=Math.round(num(raw.fabrics?.[id],0,DATA.fabrics.length-1,p.fabrics[id]))}
- if(Array.isArray(raw.owned))p.owned=raw.owned.filter(x=>typeof x=='string').slice(0,64);
+ if(Array.isArray(raw.owned))p.owned=raw.owned.filter(x=>typeof x=='string').slice(0,400);
  p.vc=Math.round(num(raw.vc,0,1e7,p.vc));
  if(raw.grant!==1)p.vc=max(p.vc,3000); // one-time top-up for players saved before the 3,000 VC start
  p.court=pick(raw.court,DATA.courts,p.court);

@@ -17,10 +17,10 @@ const attr=k=>TEST_MAX?99:me.profile.attributes[k];
 function startMode(mode){
  Object.assign(game,{mode,phase:'dribble',shot:null,drive:null,pass:null,celebrate:null,score:0,oppScore:0,streak:0,over:false,timer:0,sizeQueue:[],loop:null,meter:null,hitstop:0,pulse:0,contest:0,freeze:0});
  game.slide=null;game.handler.reset(1);me.place(0,1.2,PI);me.stamina=1;rival.place(0,-.2,0);rival.rag=null;rival.ankle=null;fx.clear();game.ball=createBall();input.shoot=false;input.queue=null;input.sizeUp=false;input.dunk=false;
- flash({practice:'Practice Court',career:'Rookie Night: first to 21',park:'Park 1v1: first to 11'}[mode])}
+ flash({practice:'Practice Court',career:'Rookie Night: first to 21',park:arcadeTarget?`Arcade: first to ${arcadeTarget}`:'Park 1v1: first to 11'}[mode])}
 function enterMenu(){game.mode='menu';game.meter=null;fx.clear();me.place(0,1.2,0);game.handler.reset(1);setPreview('idle');game.ball=createBall();$('msg').textContent=''}
 function setPreview(kind){game.preview={kind,t:0};game.handler.reset(1);game.shot=game.drive=game.celebrate=null;game.sizeQueue=[];me.blender=createBlender();fx.clear()}
-function endGame(won,title){game.over=true;const bonus=won?(game.mode=='career'?250:150):0;me.profile.vc+=bonus;if(won&&game.mode=='career')me.profile.stats.careerWins++;saveProfile();
+function endGame(won,title){game.over=true;const bonus=won?(game.mode=='career'?250:arcadeTarget?Math.round(150*min(1,arcadeTarget/11)):150):0;me.profile.vc+=bonus;if(won&&game.mode=='career')me.profile.stats.careerWins++;saveProfile();
  $('endTitle').textContent=title;$('endText').textContent=won?`You earned ${bonus} VC`:'Run it back?';$('end').hidden=false}
 const hasDefender=()=>game.mode=='career'||game.mode=='park';
 // ---------- Shot and dunk
@@ -89,7 +89,7 @@ function onBallEvents(events){
 function endPossession(){
  const b=game.ball;if(!b.scored){game.streak=0;if(game.mode=='park'){game.oppScore++}}
  game.phase='pass';game.pass={t:0,from:[...b.p]};game.shot=null;game.drive=null;game.celebrate=null;b.locked=false;
- if(!game.over){if(game.mode=='park'&&game.score>=11)endGame(true,'You win the park run');else if(game.mode=='park'&&game.oppScore>=11)endGame(false,'Rival wins');
+ if(!game.over){if(game.mode=='park'&&game.score>=capOf())endGame(true,'You win the park run');else if(game.mode=='park'&&game.oppScore>=capOf())endGame(false,'Rival wins');
   else if(game.mode=='career'&&game.score>=21)endGame(true,'Rookie Night: cleared');}}
 // ---------- Contact dunk: defender becomes a muscle-damped physics body
 function posterize(){

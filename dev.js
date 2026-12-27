@@ -5,7 +5,7 @@ const HASH=3139047768,KEY='ghh-dev',fnv=s=>{let h=2166136261;for(const c of s)h=
 let auth=false,build='';
 let S={until:0,build:'',on:true,t:{},court:{},speed:1,zoom:1,weather:'none'};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},on=k=>auth&&S.on&&!!S.t[k];
-window.DEV={on};
+window.DEV={on,speed:()=>auth&&S.on?S.speed:1};
 // ---------- hooks: each one does nothing while developer mode is off
 const oSet=setCourt;setCourt=id=>{const o=DATA.courts[id];if(auth&&S.on&&S.court[id])DATA.courts[id]={...o,...S.court[id]};oSet(id);DATA.courts[id]=o};
 const live=()=>auth&&S.on,oUp=update;update=dt=>{oUp(dt*(live()?S.speed:1));if(on('vc'))me.profile.vc=999999};

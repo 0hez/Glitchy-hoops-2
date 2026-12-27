@@ -10,7 +10,7 @@ function applyMods(){const m=merged();G.mods=m;for(const id in CHARS)CHARS[id]=m
  G.LV.forEach((l,i)=>{if(m.rep[i]!=null)l[1]=m.rep[i]});
  for(const id in m.players){const p=m.players[id];Object.assign(DATA.models[id].body,p.body);Object.assign(DATA.models[id].anim,p.anim)}
  tiles.forEach((t,i)=>{const e=m.tiles[i]||{};t.querySelector('b').textContent=e.title||tileText[i][0];t.querySelector('span').textContent=e.sub||tileText[i][1];t.hidden=!!e.hidden});
- PANELS.looks.tabs=Object.fromEntries(Object.values(CHARS).map(n=>[n,['hero','dribble']]))}
+ PANELS.looks.tabs=Object.fromEntries(Object.keys(CHARS).filter(i=>i!='custom').map(i=>[CHARS[i],['hero','dribble']]))}
 G.edit=(k,i,v)=>{const o=local[k]||(local[k]={});if(v===undefined)delete o[i];else o[i]=v&&typeof v=='object'&&!Array.isArray(v)?{...o[i],...v}:v;try{localStorage.setItem(MK,JSON.stringify(local))}catch{}applyMods();cache.clear();header()};
 G.exportMods=()=>JSON.stringify(merged(),null,1);
 G.importMods=t=>{local=JSON.parse(t);localStorage.setItem(MK,t);applyMods();cache.clear()};
@@ -21,7 +21,7 @@ const W=200,H=320,cache=new Map(),dolls={},queue=[];let fbo=null,busy=false;
 function target(){fbo=gl.createFramebuffer();const t=gl.createTexture(),d=gl.createRenderbuffer();gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,W,H);
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0)}
 function shot(id,look){let c=dolls[id];if(!c){c=dolls[id]=createCharacter();c.model=id;skinModel(c)}
- const body=DATA.models[id].body,key=JSON.stringify(body);if(c.key!==key){c.key=key;c.build(sanitize({body}))}
+ const body=DATA.models[id].body,raw=id=='custom'?{...profile,body:G.store.custom?.body||body}:{body},key=JSON.stringify(raw);if(c.key!==key){c.key=key;c.build(sanitize(raw))}
  const D=c.dims,k=D.k,a={x:0,z:0,yaw:0},feet=createFeet(0,0);for(const f of feet){f.p=toWorld(a,[f.s*.17*k,D.ankle,0]);f.pitch=0}
  const J=solveSkeleton(D,toRigPose(a,relaxedPose(k,0,0),0,0,feet)),view=makeCamera([0,1.05*k,4.2],[0,1.02*k,0],1.14*k/4.2,W/H,[0,0]);
  const keep=[[...sun],[...sunColor],night];sun.splice(0,3,...norm([.3,.7,.65]));sunColor.splice(0,3,1,.95,.9);night=0;
@@ -34,7 +34,7 @@ function pump(){if(busy||!queue.length)return;busy=true;const q=queue.shift();lo
   try{if(models[q.id]?.ready){let u=cache.get(q.key);if(!u){u=shot(q.id,q.look);cache.set(q.key,u)}q.img.src=u}}catch(e){console.error(e)}q.img.style.visibility='';busy=false;setTimeout(pump,0)};go(0)}
 const equipped=id=>G.store[id]?.look||0;
 function thumbs(){for(const img of document.querySelectorAll('img[src$="_card.png"]')){const id=img.getAttribute('src').replace('_card.png','');if(!CHARS[id])continue;
- const look=G.looks(id)[img.dataset.look??equipped(id)],key=id+JSON.stringify([look,DATA.models[id].body]);
+ const look=G.looks(id)[img.dataset.look??equipped(id)],key=id+JSON.stringify([look,DATA.models[id].body,id=='custom'&&[profile.look,profile.equipped,profile.colors,G.store.custom?.body]]);
  if(cache.has(key)){img.src=cache.get(key);continue}img.style.visibility='hidden';img.setAttribute('src','');queue.push({img,id,look,key})}pump()}
 // ---------- player select: every look of the highlighted model
 const sel=$('sel');let seen=null;

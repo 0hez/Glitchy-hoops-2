@@ -1,7 +1,7 @@
 'use strict';
 // Downloaded characters on the game's own skeleton, CPU offence, and player select.
 // No animation code is changed: every move is the same one the coded player uses.
-const CHARS={ch01:'Ace',ch16:'Doc',ch17:'Foreman',parasite:'Parasite',ch02:'Sunny',ch23:'Blazer',ch32:'Jumpsuit',copzombie:'Cop Zombie',survivor:'Survivor',yaku:'Yaku'};
+const CHARS={ch01:'Ace',ch16:'Doc',ch17:'Foreman',parasite:'Parasite',ch02:'Sunny',ch23:'Blazer',ch32:'Jumpsuit',copzombie:'Cop Zombie',survivor:'Survivor',yaku:'Yaku',custom:'My Player'};
 let tintFor={};
 // Which part each vertex belongs to (0 skin, 1 top, 2 pants, 3 shoes, 4 hair, 6 never tinted).
 // Each separate piece of the mesh gets one part, so color covers the whole garment with clean edges.
@@ -24,13 +24,15 @@ function tagParts(v,ix,img,J,skinRef){const c=document.createElement('canvas');c
   for(const e of list){part[e.i]=p;eff[e.i]=p!=5?p:q[e.i*3+2]?0:q[e.i*3]<0?3:q[e.i*3+1]<0?2:1}}
  return{part,lum,q,eff}}
 const BN=['Hips','Spine2','Head','RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand','RightUpLeg','RightLeg','RightFoot','LeftUpLeg','LeftLeg','LeftFoot'];
-const mProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 nn;layout(location=2)in vec2 t;layout(location=3)in vec3 sk;layout(location=4)in float rg;layout(location=5)in vec3 qq;flat out int r;out vec3 s;
+const mProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 nn;layout(location=2)in vec2 t;layout(location=3)in vec3 sk;layout(location=4)in float rg;layout(location=5)in vec3 qq;flat out int r;out vec3 s;out vec3 rest;
 uniform mat4 VP,bones[15];out vec3 p,n;out vec2 uv;
-void main(){mat4 m=bones[int(sk.x)]*sk.z+bones[int(sk.y)]*(1.-sk.z);p=(m*vec4(a,1)).xyz;n=mat3(m)*nn;uv=t;r=int(rg+.5);s=qq;gl_Position=VP*vec4(p,1);}`,
-lit+`in vec3 p,n;in vec2 uv;out vec4 o;uniform sampler2D map;flat in int r;in vec3 s;uniform vec4 tint[5];uniform float avg[5];
-void main(){vec4 c=texture(map,uv);if(c.a<.4)discard;int k=r;if(r==5)k=s.z>.5?0:s.x<0.?3:s.y<0.?2:1;if(k<5&&tint[k].a>.5){float l=dot(c.rgb,vec3(.3,.6,.1));c.rgb=tint[k].rgb*clamp(l/max(avg[k],.08),.6,1.4);}vec3 N=normalize(n);if(dot(N,eye-p)<0.)N=-N;o=vec4(shade(c.rgb,N,p,.7,.025),0);}`);
+void main(){mat4 m=bones[int(sk.x)]*sk.z+bones[int(sk.y)]*(1.-sk.z);p=(m*vec4(a,1)).xyz;n=mat3(m)*nn;uv=t;r=int(rg+.5);s=qq;rest=a;gl_Position=VP*vec4(p,1);}`,
+lit+`in vec3 p,n;in vec2 uv;out vec4 o;uniform sampler2D map;flat in int r;in vec3 s;uniform vec4 tint[5];uniform float avg[5];in vec3 rest;
+void main(){vec4 c=texture(map,uv);if(c.a<.4)discard;int k=r;if(r==5)k=s.z>.5?0:s.x<0.?3:s.y<0.?2:1;if(k<5&&tint[k].a>.5){float l=dot(c.rgb,vec3(.3,.6,.1));c.rgb=tint[k].rgb*clamp(l/max(avg[k],.08),.6,1.4);
+if(k==1){float row=floor(rest.y*30.),g=hs(vec2(floor((rest.x+rest.z*.6)*13.+hs(vec2(row,3.))*9.),row));
+ if(g>.84)c.rgb*=.3;else if(g>.76)c.rgb=mix(c.rgb,vec3(0.,.95,1.),.75);else if(g>.68)c.rgb=mix(c.rgb,vec3(1.,.1,.75),.75);else if(g>.62)c.rgb=mix(c.rgb,vec3(1.),.55);}}vec3 N=normalize(n);if(dot(N,eye-p)<0.)N=-N;o=vec4(shade(c.rgb,N,p,.7,.025),0);}`);
 const models={};
-function loadModel(id){if(models[id])return;const M=models[id]={ready:false};
+function loadModel(id){if(models[id])return;if(id=='custom'){models[id]={ready:true,coded:true};return}const M=models[id]={ready:false};
  fetch(`${id}.bin`).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(async buf=>{
   const n=new DataView(buf).getUint32(0,true),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));let o=4+n;
   M.joints=meta.joints;M.groups=[];const skinRef={},sum=[0,0,0,0,0],cnt=[0,0,0,0,0];
@@ -60,7 +62,7 @@ function fitModel(M,D){const{limbs:L}=bodyParts(D),J=M.joints,P=D.pelvis,ky=(D.t
   for(let i=0;i<n;i++)out.set(norm([N[i*3],N[i*3+1],N[i*3+2]]),i*15+3);
   g.out=out}}
 function skinModel(c){const orig=c.draw.bind(c);let key='',vaos=[];
- c.draw=(cam,bones,tint)=>{const M=models[c.model];if(!M||!M.ready)return orig(cam,bones,tint);
+ c.draw=(cam,bones,tint)=>{const M=models[c.model];if(!M||!M.ready||M.coded)return orig(cam,bones,tint);
   const k=c.model+JSON.stringify([c.dims.k,c.dims.w,c.dims.sw]);
   if(k!==key){key=k;fitModel(M,c.dims);vaos=M.groups.map(g=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,g.out,gl.STATIC_DRAW);
     [3,3,2,3,1,3].reduce((off,s,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,60,off*4);return off+s},0);
@@ -98,8 +100,8 @@ updateRival=dt=>{if(!cpu||rival.rag||rival.ankle)return baseRival(dt);const a=ri
  stepFeet(a.feet,a,D,dt,[],jump>.03?jump:null);a.J=solveSkeleton(D,toRigPose(a,pose,jump,0,a.feet))};
 onBallEvents=events=>{const s=game.score;baseBall(events);if(cpu){game.oppScore+=game.score-s;game.score=s}};
 endPossession=()=>{if(!hasDefender())return basePoss();
- if(game.score>=(game.mode=='park'?11:21))return endGame(true,'You win');
- if(game.oppScore>=(game.mode=='park'?11:21))return endGame(false,'CPU wins');
+ if(game.score>=capOf())return endGame(true,'You win');
+ if(game.oppScore>=capOf())return endGame(false,'CPU wins');
  if(game.over)return;swapRoles();newPlay();
  me.place(0,1.2,PI);rival.place(0,-.2,0);me.rag=rival.rag=me.ankle=rival.ankle=null;
  Object.assign(game,{phase:'dribble',shot:null,drive:null,pass:null,celebrate:null,sizeQueue:[],loop:null,meter:null,streak:0,freeze:0,contest:0,sb:0,ball:createBall()});
