@@ -11,7 +11,13 @@ for(const id in CHARS){const s=store[id]||(store[id]={});if(!s.sig){delete s.bod
 for(const id in CHARS){const s=store[id];if(!s.tints)s.tints=s.tint?{6:s.tint}:{}}persist();
 const sigBase=(id,fb)=>({...copy(fb),body:{...DATA.models[id].body},animations:{...fb.animations,...DATA.models[id].anim}});
 const repOf=id=>store[id]?.rep||0;
-const unlocked=(id,i)=>window.DEV?.on('unlockAll')||repOf(id)>=LV[i][1];
+// A level needs the REP to unlock it AND a one-time VC purchase, per player
+const PRICE=[0,500,1000,2000,3500,5500,8000];
+const earned=(id,i)=>repOf(id)>=LV[i][1];
+const unlocked=(id,i)=>window.DEV?.on('unlockAll')||i==0||earned(id,i)&&!!store[id].bought?.[i];
+function buy(id,i){if(profile.vc<PRICE[i]){flash('Not enough VC');return false}
+ profile.vc-=PRICE[i];(store[id].bought||={})[i]=1;persist();saveProfile();header();sfx.ui();return true}
+for(const id in CHARS)if(store[id].look&&!unlocked(id,store[id].look))store[id].look=0;
 const lvName=(id,i)=>window.GHH.mods?.lvNames[id]?.[i]||'Level '+LV[i][0];
 // highest level earned with this player, and progress toward the next one
 function level(id){const rep=repOf(id);let i=0;while(i<LV.length-1&&rep>=LV[i+1][1])i++;
@@ -21,9 +27,11 @@ const bar=f=>{const b=el('span',{className:'rep'},el('span'));b.firstChild.style
 const badgeFor=id=>{const l=level(id);return[el('em',{textContent:l.name}),bar(l.frac),el('small',{textContent:l.text})]};
 // one level grid, shared by player select and Unlocks
 function levelGrid(id,shown,pickLevel,equippedLook){return el('div',{className:'levels'},...LV.map(([,need],i)=>{const open=unlocked(id,i);
- return el('button',{type:'button',className:(i==shown?'on ':'')+(open?'':'locked'),onclick:e=>{e.stopPropagation();pickLevel(i,open)}},
+ return el('button',{type:'button',className:(i==shown?'on ':'')+(open?'':'locked'),onclick:e=>{e.stopPropagation();
+  // first tap previews, second tap buys
+  pickLevel(i,open||i==shown&&earned(id,i)&&buy(id,i))}},
   el('img',{src:id+'_card.png',alt:'','data-look':i}),el('b',{textContent:lvName(id,i)}),bar(open?1:repOf(id)/need),
-  el('small',{textContent:open?(i==equippedLook?'Equipped':'Unlocked'):`🔒 ${repOf(id)}/${need}`}))}))}
+  el('small',{textContent:open?(i==equippedLook?'Equipped':'Owned'):earned(id,i)?`${i==shown?'Buy':''} ${PRICE[i]} VC`:`🔒 ${need} REP · ${PRICE[i]} VC`}))}))}
 function looks(id){const[a,b,c]=DATA.models[id].colors;return[{},{shirt:a},{shirt:a,pants:b},{shirt:b,pants:b,shoes:c},{shirt:c,pants:'#15151a',shoes:a,hair:a},{skin:'#5c3a28',hair:'#0c0a09',shirt:'#111116',pants:a,shoes:'#f4f4f4'},{}].map((l,i)=>({...(window.GHH.mods?.looks[id]?.[i]||l),...store[id].tints[i]}))}
 window.GHH={store,persist,LV,looks,unlocked,lvName,level,bar,levelGrid};
 function apply(actor,id,fallback){const s=store[id]||{},p=sanitize({...sigBase(id,fallback),...copy(s)});
@@ -47,10 +55,10 @@ function levelsTab(){const id=editing,s=store[id],i=shownLook(id),open=unlocked(
  $('pbody').replaceChildren(el('div',{className:'repcard'},el('b',{textContent:`${CHARS[id]} · ${level(id).name}`}),bar(level(id).frac),el('small',{textContent:level(id).text})),
   levelGrid(id,i,(n,ok)=>{user.previewLook=n;user.devLook=null;if(ok){s.look=n;persist()}levelsTab()},s.look||0),
   open?el('button',{type:'button',textContent:`Customize ${lvName(id,i)} colors`,onclick:()=>openTab('Colors')})
-      :el('div',{className:'cap',textContent:`🔒 ${lvName(id,i)} can be customized at ${LV[i][1]} REP.`}))}
+      :el('div',{className:'cap',textContent:earned(id,i)?`Tap ${lvName(id,i)} again to buy it for ${PRICE[i]} VC.`:`🔒 ${lvName(id,i)} needs ${LV[i][1]} REP, then ${PRICE[i]} VC.`}))}
 const oldTab=renderTab;renderTab=()=>{if(ui.screen=='looks')return looksTab();if(ui.screen=='builder'&&ui.tab=='Levels')return levelsTab();if(ui.tab!='Colors')return oldTab();
  const s=store[editing],i=shownLook(editing);
- if(!unlocked(editing,i))return $('pbody').replaceChildren(el('div',{className:'cap',textContent:`🔒 ${lvName(editing,i)} is locked. Earn ${LV[i][1]-repOf(editing)} more REP with ${CHARS[editing]} to customize it.`}));
+ if(!unlocked(editing,i))return $('pbody').replaceChildren(el('div',{className:'cap',textContent:`🔒 ${lvName(editing,i)} is locked. Get ${LV[i][1]} REP with ${CHARS[editing]}, then buy it for ${PRICE[i]} VC.`}));
  const t=s.tints[i]||(s.tints[i]={}),cur=looks(editing)[i];
  $('pbody').replaceChildren(el('div',{className:'cap',textContent:`Colors for ${lvName(editing,i)} only.`}),...PARTS.map(([k,label,d])=>el('div',{className:'row'},el('label',{textContent:label}),el('input',{type:'color',value:cur[k]||d,'aria-label':label,oninput:e=>{t[k]=e.target.value;persist()}}),el('button',{type:'button',textContent:'Original',onclick:()=>{delete t[k];persist();renderTab()}}))))};
 PANELS.looks={title:'Unlocks',tabs:Object.fromEntries(Object.values(CHARS).map(n=>[n,['hero','dribble']]))};
@@ -67,7 +75,7 @@ tile.style.setProperty('--hue','#e0a020');$('carousel').append(tile);
 let greens=0;const oldBegin=startMode;startMode=m=>{greens=0;oldBegin(m)};
 const oldEnd=endGame;endGame=(won,title)=>{const counted=!game.over,id=user.model;oldEnd(won,title);if(!counted||!store[id])return;
  const before=level(id).i,gain=(won?70:0)+game.score*2+min(greens,10)*3;store[id].rep=repOf(id)+gain;persist();const l=level(id);
- $('endText').append(el('div',{className:'repcard'},el('b',{textContent:`+${gain} REP`}),el('span',{textContent:l.i>before?`${CHARS[id]} ${l.name} unlocked!`:`${CHARS[id]} · ${l.name}`}),bar(l.frac),el('small',{textContent:l.text})))};
+ $('endText').append(el('div',{className:'repcard'},el('b',{textContent:`+${gain} REP`}),el('span',{textContent:l.i>before?`${CHARS[id]} ${l.name} is ready to buy!`:`${CHARS[id]} · ${l.name}`}),bar(l.frac),el('small',{textContent:l.text})))};
 // ---------- CPU offence: shake free, and punish every jump
 const oldThink=think;think=dt=>{oldThink(dt);const I=ai.in;if(game.over||game.phase!='dribble'||game.shot)return;
  if(ai.jump<1){ai.bit=(ai.bit||0)+dt;I.queue=null;I.sizeUp=false;I.dunk=false;I.shoot=ai.bit>.18;if(I.shoot)ai.fooled=true;return}

@@ -29,7 +29,11 @@ const MOVES={
   hip:[[0,.21],[.22,.42],[.46,.42],[.79,.22]],shift:[[0,0],[.79,0]],lean:[[0,.32],[.24,.56],[.5,.24],[.79,.32]],
   roll:[[0,0],[.79,0]],turn:[[0,0],[.5,.18],[.79,0]],steps:[{t:.06,foot:-1,to:[.34,.52],d:.18},{t:.44,foot:-1,to:[.42,.02],d:.18},{t:.48,foot:1,to:[.44,-.36],d:.18}],push:{t:.4,side:0,fwd:-3.8}}
 };
-function cycleMove(style,speed){const h=style.height,w=style.wide,run=clamp(speed/3.8,0,1),y=v=>BR+(v-BR)*h*(1-run*.05),x=.57*w,f=.18+run*.16+(style.front||0),r=1/style.rate,yo=style.yoyo||0;
+// Upright dribbling: lift every hand contact toward the waist and shorten the footwork
+for(const [name,m] of Object.entries(MOVES)){
+ for(const g of m.segs)if(g.to[1]>BR+1e-6)g.to[1]=.55+.48*g.to[1];
+ for(const s of m.steps)s.to=[min(.25,s.to[0]),s.to[1]*(name=='between'?.7:.4)];}
+function cycleMove(style,speed){const h=style.height,w=style.wide,run=clamp(speed/3.8,0,1),y=v=>v+(h-1)*.25,x=.57*w,f=.18+run*.16+(style.front||0),r=1/style.rate,yo=style.yoyo||0;
  return{end:1,segs:[{d:.16*r*(style.hold||1),to:[x+.03+(style.swing||0),y(.98),f+yo],who:1,n:[.3,1,-.05],ease:'out'},{d:.13*r,to:[x,y(.72),f+.09+yo],who:1,n:[.25,1,-.2],ease:'in'},
   {d:.13*r,to:[x-.02,BR,f+.16+yo*.6],who:0},{d:.2*r,to:[x,y(.86),f-yo*.4],who:0,n:[.3,1,0]}]}}
 const startPoint=m=>[m.segs[m.segs.length-1].to[0]*(m.end>0?1:-1),m.segs[m.segs.length-1].to[1],m.segs[m.segs.length-1].to[2]];
@@ -95,9 +99,12 @@ function createHandler(){
    const hip=key('hip',hipRun+.025*sin(PI*clamp(t/E.len,0,1))),b=[hip*k,key('shift',0)*s,0,key('lean',.3+hypot(A.vx,A.vz)*.04),key('roll',0)*s,-key('turn',0)*s,key('turn',0)*s*.5,.03];
    const run=clamp(hypot(A.vx,A.vz)/3,0,1);const P=style,c=this.clock=(this.clock||0)+dt,sw=(P.sway||0)*sin(c*3);
    b[0]+=((P.hip||0)+(P.bob||0)*abs(sin(c*6)))*k;b[1]+=sw;b[3]+=(P.lean||0)+(P.rock||0)*sin(c*3.4);b[4]+=(P.roll||0)*s+sw*1.4;b[5]-=(P.turn||0)*s;b[6]+=(P.turn||0)*s*.8;
-   A.stanceW=(.4-.14*run)*(P.sw||1);A.stanceF=(-.17-(P.sf||0))*s*(1-.6*run);const h=moveHands(E,t,s,k,b[0]);
+   // Posture limits for every style and move: tall hips, level waist, feet about shoulder width
+   b[0]=clamp(hip*.18+(P.hip||0)*.12+(P.bob||0)*.3*abs(sin(c*6)),0,.08)*k;
+   b[1]=clamp(b[1]*.3,-.05,.05);b[3]=clamp(b[3]*.35,-.04,.13);b[4]=clamp(b[4]*.35,-.06,.06);b[5]*=.6;b[6]*=.6;
+   A.stanceW=.22*clamp(P.sw||1,.9,1.15);A.stanceF=-(.04+clamp(P.sf||0,0,.1))*s*(1-.6*run);const h=moveHands(E,t,s,k,b[0]);
    this.ease=this.name=='cycle'?min(1,(this.ease||0)+dt*5):0;
-   if(P.arm&&this.ease){const i=s>0?1:0,[x,y,z]=P.arm;h[i]=mixHand(h[i],outsideTorso({w:[-s*x*k,y*k-b[0],z],f:norm([-s*.2,.1,1]),n:[s,0,0],pole:[s,-.7,-.4]},k,b[0]),smooth(this.ease))}
+   if(P.arm&&this.ease){const i=s>0?1:0,[x,ay,z]=P.arm,y=max(.95,ay);h[i]=mixHand(h[i],outsideTorso({w:[-s*x*k,y*k-b[0],z],f:norm([-s*.2,.1,1]),n:[s,0,0],pole:[s,-.7,-.4]},k,b[0]),smooth(this.ease))}
    out.pose={b,h};out.holdGlide=m.hold&&t>m.hold[0]&&t<m.hold[1];
    out.finished=t>=E.len&&this.name!='cycle'?this.name:null;
    if(t>=E.len){if(this.name!='cycle'){const l=m.segs[m.segs.length-1].to;this.carry=[l[0]*this.hand,l[1]*k,l[2]]}this.hand*=m.end;this.move=null;this.t=0;this.lastSeg=-1}
