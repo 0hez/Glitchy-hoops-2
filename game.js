@@ -164,7 +164,7 @@ function updatePlayer(dt){
    me.vx=steer?m[2]:-n[0]*1.8;me.vz=steer?m[3]:-n[2]*1.8;me.feet.forEach(f=>{f.t=1;f.local=null})}
   else if(d.u>=1){me.vx=me.vz=0;if(d.stumble)me.vx=(me.x<0?-1:1)*1.2,me.vz=-2;me.feet.forEach(f=>{f.t=1;f.local=null})}}
  else if(game.shot&&game.shot.u<1){const s=game.shot,len=s.st.len;s.u=min(s.released?1:SET,s.u+dt/len);if(!s.released)s.mt=(s.mt||0)+dt;
-  const f=shotFrame(s.st,D,s.u,s.from);pose=f.pose;jump=f.jump;key='shot';if(s.u>.36&&s.u<.88)air=jump;
+  const f=shotFrame(s.st,D,s.u,s.from);pose=f.pose;jump=f.jump;legs=f.legs;key='shot';if(s.u>.36&&s.u<.88)air=jump;
   if(!s.released){game.ball.p=toWorld(me,f.ball);if((!input.shoot&&s.mt>.12)||s.mt>METER_T*1.7)release()}}
  else if(game.celebrate){const c=game.celebrate;c.t+=dt;const[p,turn]=celebratePose(c.kind,D,c.t,relaxedPose(k,hypot(me.vx,me.vz),game.clock));pose=p;yawAdd=turn;key='celebrate';if(c.t>=CELEBRATE_T)game.celebrate=null}
  else if(game.phase=='dribble'){const r=dribbleStep(dt,me.profile);pose=r.pose;events=r.events;key='dribble'+game.handler.count;
@@ -223,7 +223,7 @@ function updateMenu(dt){
   if(pv.kind=='dribble'&&game.handler.name=='cycle'&&!game.handler.queue.length&&pv.t>1.2){game.handler.queue=['cross'];pv.t=0}
   const r=dribbleStep(dt,me.profile);pose=r.pose;events=r.events}
  else if(pv.kind=='shot'){const st=shotStyle(an),u=(pv.t%(st.len+.7))/st.len;
-  if(u<1){const f=shotFrame(st,D,u,[.35,1,.3]);pose=f.pose;jump=f.jump;if(u>.36&&u<.88)air=jump;game.ball.p=toWorld(me,u<.66?f.ball:[.14,st.relU*k+(u-.66)*3,st.relF+(u-.66)*4])}
+  if(u<1){const f=shotFrame(st,D,u,[.35,1,.3]);pose=f.pose;jump=f.jump;legs=f.legs;if(u>.36&&u<.88)air=jump;game.ball.p=toWorld(me,u<.66?f.ball:[.14,st.relU*k+(u-.66)*3,st.relF+(u-.66)*4])}
   else{pose=relaxedPose(k,0,game.clock);game.ball.p=toWorld(me,[.35,1,.3])}}
  else if(pv.kind=='dunk'){const u=min(1,(pv.t%(DUNK_T+.6))/DUNK_T),f=dunkFrame(an.dunk,D,u,[.35,1,.3]);pose=f.pose;jump=f.jump*.45;legs=f.legs;game.ball.p=toWorld(me,u<SLAM?f.ball:[.05,max(BR,hoop[1]-(u-SLAM)*9),.45])}
  else if(pv.kind=='celebrate'){const t=pv.t%(CELEBRATE_T+.4),kind=an.celebration=='auto'?'goggles':an.celebration,c=celebratePose(kind,D,min(t,CELEBRATE_T),relaxedPose(k,0,game.clock));pose=c[0];yawAdd=c[1];game.ball.p=[.9,BR,1.4]}

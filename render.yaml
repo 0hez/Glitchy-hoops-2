@@ -3,7 +3,7 @@ services:
     name: golden-hour-hoops
     runtime: static
     staticPublishPath: .
-    buildCommand: ""
+    buildCommand: "date +%s > build.txt"
     headers:
       - path: /*
         name: Cache-Control

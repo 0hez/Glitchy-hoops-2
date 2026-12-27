@@ -29,9 +29,9 @@ const MOVES={
   hip:[[0,.21],[.22,.42],[.46,.42],[.79,.22]],shift:[[0,0],[.79,0]],lean:[[0,.32],[.24,.56],[.5,.24],[.79,.32]],
   roll:[[0,0],[.79,0]],turn:[[0,0],[.5,.18],[.79,0]],steps:[{t:.06,foot:-1,to:[.34,.52],d:.18},{t:.44,foot:-1,to:[.42,.02],d:.18},{t:.48,foot:1,to:[.44,-.36],d:.18}],push:{t:.4,side:0,fwd:-3.8}}
 };
-function cycleMove(style,speed){const h=style.height,w=style.wide,run=clamp(speed/3.8,0,1),y=v=>BR+(v-BR)*h*(1-run*.05),x=.57*w,f=.18+run*.16,r=1/style.rate;
- return{end:1,segs:[{d:.16*r,to:[x+.03,y(.98),f],who:1,n:[.3,1,-.05],ease:'out'},{d:.13*r,to:[x,y(.72),f+.09],who:1,n:[.25,1,-.2],ease:'in'},
-  {d:.13*r,to:[x-.02,BR,f+.16],who:0},{d:.2*r,to:[x,y(.86),f],who:0,n:[.3,1,0]}]}}
+function cycleMove(style,speed){const h=style.height,w=style.wide,run=clamp(speed/3.8,0,1),y=v=>BR+(v-BR)*h*(1-run*.05),x=.57*w,f=.18+run*.16+(style.front||0),r=1/style.rate,yo=style.yoyo||0;
+ return{end:1,segs:[{d:.16*r*(style.hold||1),to:[x+.03+(style.swing||0),y(.98),f+yo],who:1,n:[.3,1,-.05],ease:'out'},{d:.13*r,to:[x,y(.72),f+.09+yo],who:1,n:[.25,1,-.2],ease:'in'},
+  {d:.13*r,to:[x-.02,BR,f+.16+yo*.6],who:0},{d:.2*r,to:[x,y(.86),f-yo*.4],who:0,n:[.3,1,0]}]}}
 const startPoint=m=>[m.segs[m.segs.length-1].to[0]*(m.end>0?1:-1),m.segs[m.segs.length-1].to[1],m.segs[m.segs.length-1].to[2]];
 // Wrist position and hand orientation for a hand resting on the ball at "ball" with contact direction n
 function grip(ball,n,s,fingers){n=norm(n);let f=fingers||(n[2]>.45?[s*.1,-1,.15]:[-s*.22,-.2,1]);f=norm(sub(f,mul(n,dot(f,n))));
@@ -72,10 +72,10 @@ function moveHands(E,t,side,k,hip){
 // ---------- Ball handler: runs the dribble cycle and queued moves
 function createHandler(){
  return{hand:1,t:.02,move:null,name:'cycle',queue:[],world:null,count:0,release:null,floor:null,lastSeg:-1,bounced:false,
-  reset(hand=this.hand){this.hand=hand;this.t=0;this.move=null;this.name='cycle';this.queue=[];this.lastSeg=-1},
+  reset(hand=this.hand){this.hand=hand;this.t=0;this.move=null;this.name='cycle';this.queue=[];this.lastSeg=-1;this.carry=null},
   step(dt,A,k,style){
    if(!this.move){this.move=cycleMove(style,hypot(A.vx,A.vz));this.name='cycle';this.move.start=this.move.start||null}
-   if(!this.move.start){const p=startPoint(this.move);this.move.start=[p[0]*this.hand,p[1]*k,p[2]]}
+   if(!this.move.start){const p=startPoint(this.move);this.move.start=this.carry||[p[0]*this.hand,p[1]*k,p[2]];this.carry=null}
    const M=this.move;let E=evalMove(M,this.t,this.hand,k);
    // queued move starts while the ball is in the hand, so there is never a teleport
    // a new move cancels the current one as soon as the ball touches either hand
@@ -93,9 +93,14 @@ function createHandler(){
    else{const l=moveBallLocal(g,u),c=toWorld(A,g.to);this.world=[mix(this.floor[0],c[0],u),l[1],mix(this.floor[2],c[2],u)]}
    const t=this.t,hipRun=.21+hypot(A.vx,A.vz)*.012,key=(n,d)=>m[n]?keyed(m[n],t):d,s=this.hand;
    const hip=key('hip',hipRun+.025*sin(PI*clamp(t/E.len,0,1))),b=[hip*k,key('shift',0)*s,0,key('lean',.3+hypot(A.vx,A.vz)*.04),key('roll',0)*s,-key('turn',0)*s,key('turn',0)*s*.5,.03];
-   const run=clamp(hypot(A.vx,A.vz)/3,0,1);A.stanceW=.4-.14*run;A.stanceF=-.17*s*(1-.6*run);out.pose={b,h:moveHands(E,t,s,k,b[0])};out.holdGlide=m.hold&&t>m.hold[0]&&t<m.hold[1];
+   const run=clamp(hypot(A.vx,A.vz)/3,0,1);const P=style,c=this.clock=(this.clock||0)+dt,sw=(P.sway||0)*sin(c*3);
+   b[0]+=((P.hip||0)+(P.bob||0)*abs(sin(c*6)))*k;b[1]+=sw;b[3]+=(P.lean||0)+(P.rock||0)*sin(c*3.4);b[4]+=(P.roll||0)*s+sw*1.4;b[5]-=(P.turn||0)*s;b[6]+=(P.turn||0)*s*.8;
+   A.stanceW=(.4-.14*run)*(P.sw||1);A.stanceF=(-.17-(P.sf||0))*s*(1-.6*run);const h=moveHands(E,t,s,k,b[0]);
+   this.ease=this.name=='cycle'?min(1,(this.ease||0)+dt*5):0;
+   if(P.arm&&this.ease){const i=s>0?1:0,[x,y,z]=P.arm;h[i]=mixHand(h[i],outsideTorso({w:[-s*x*k,y*k-b[0],z],f:norm([-s*.2,.1,1]),n:[s,0,0],pole:[s,-.7,-.4]},k,b[0]),smooth(this.ease))}
+   out.pose={b,h};out.holdGlide=m.hold&&t>m.hold[0]&&t<m.hold[1];
    out.finished=t>=E.len&&this.name!='cycle'?this.name:null;
-   if(t>=E.len){this.hand*=m.end;this.move=null;this.t=0;this.lastSeg=-1}
+   if(t>=E.len){if(this.name!='cycle'){const l=m.segs[m.segs.length-1].to;this.carry=[l[0]*this.hand,l[1]*k,l[2]]}this.hand*=m.end;this.move=null;this.t=0;this.lastSeg=-1}
    return out},
   begin(name,held,k){const src=MOVES[name],s=this.hand;
    this.move={...src,segs:src.segs,start:held,steps:src.steps.map(x=>({...x})),pushed:false};this.name=name;this.t=0;this.lastSeg=-1;this.count++}}}
@@ -136,7 +141,8 @@ function shotFrame(st,D,u,from){const k=D.k,jump=shotJump(st,u),hip=keyed([[0,.1
  const follow={w:[rel[0]*.9,rel[1]+lift-.07,rel[2]-.04],f:norm([0,-.75,1]),n:norm([0,-1,-.75]),pole:[-.4,-.3,1]};
  const off={w:[-.3*k,rel[1]+lift-.28,.3],f:[0,1,0],n:[1,0,0],pole:[1,-.5,.2]},w=smooth((u-.66)/.08),down=smooth((u-.86)/.14);
  const h=[mixHand(mixHand(shoot,follow,w),guardHand(1,k,hip),down*.6),mixHand(mixHand(guide,off,w),guardHand(-1,k,hip),down)];
- return{pose:{b:[hip,0,0,keyed([[0,.2],[.24,.24],[.4,.03],[.62,-.03],[1,.06]],u),0,keyed([[0,0],[.35,.16],[.8,.12],[1,0]],u),-.08,keyed([[0,0],[.5,-.12],[1,0]],u)],h},ball,jump}}
+ const air=keyed([[0,0],[.3,0],[.55,1],[.82,1],[1,0]],u),sp=(st.spread||0)*air,legs=(st.kick||sp)&&jump>.03?[[.17+sp,0,(st.kick||0)*air],[-.17-sp,0,-(st.kick||0)*.4*air]]:null;
+ return{legs,pose:{b:[hip,0,0,keyed([[0,.2],[.24,.24],[.4,.03],[.62,-.03],[1,.06]],u)-(st.lean||0)*air,0,keyed([[0,0],[.35,.16],[.8,.12],[1,0]],u)+(st.tw||0)*air,-.08,keyed([[0,0],[.5,-.12],[1,0]],u)],h},ball,jump}}
 // ---------- Finishes at the rim. "legs" are scripted foot positions [r, height above the body's ground, f].
 const DUNK_T=1.55,SLAM=.62,LAYUP_T=1.05,LAYUP_RELEASE=.68;
 const legsAt=(keys,u)=>keys.map(k=>keyedV(k,u));
@@ -199,8 +205,8 @@ function layupFrame(D,u,from,side){const k=D.k,J=.74*k;
  const start=[from[0]*side,from[1],from[2]]; // everything below is authored right-handed
  const ball=keyedV([[0,start],[.2,[.22,1.04*k-hip,.3]],[.4,[.3,1.18*k-hip,.2]],[.54,[.28,1.85*k+lift,.26]],[LAYUP_RELEASE,[.16,D.reach+lift+.02,.34]]],u);
  const shoot=grip(ball,keyedV([[0,[.8,.3,-.2]],[.3,[.3,-.3,-.9]],[.54,[0,-.85,-.5]],[.68,[0,-.95,-.25]]],u),1,keyedV([[0,[-.2,0,1]],[.4,[0,.4,.8]],[.68,[0,.75,.65]]],u));shoot.pole=[.6,-.6,.5];
- const guide=grip(ball,[-.95,.15,.1],-1,[0,.2,1]);guide.pole=[-1,-.4,-.2];
- const roll={w:[.15,D.reach+lift-.06,.36],f:norm([0,.55,.85]),n:norm([0,.8,-.55]),pole:[.6,-.4,.5]},guard={w:[-.34,1.62*k+lift,.34],f:norm([.4,.8,.3]),n:[1,0,0],pole:[-1,-.6,.2]};
+ const guide=grip(ball,[-.95,.15,.1],-1,[0,.2,1]);guide.pole=[1,-.6,-.3];
+ const roll={w:[.15,D.reach+lift-.06,.36],f:norm([0,.55,.85]),n:norm([0,.8,-.55]),pole:[.6,-.4,.5]},guard={w:[-.44*k,1.48*k+lift,.28],f:norm([.1,.75,.65]),n:[1,0,0],pole:[1,-.8,-.3]};
  const h0=mixHand(mixHand(shoot,roll,smooth((u-.68)/.07)),restHand(1,k,hip),smooth((u-.84)/.16)),h1=mixHand(mixHand(guide,guard,smooth((u-.52)/.1)),restHand(-1,k,hip),smooth((u-.82)/.18));
  let pose={b:[hip,0,0,keyed([[0,.2],[.4,.28],[.55,.02],[.68,-.06],[.92,.28],[1,.14]],u),0,keyed([[0,0],[.55,.18],[.75,.1],[1,0]],u),-.06,keyed([[0,0],[.6,-.24],[.85,0]],u)],h:[h0,h1]},legs=legsAt([LAY_R,LAY_L],u),b=ball;
  if(side<0){const flip=v=>[-v[0],v[1],v[2]],hand=h=>({w:flip(h.w),f:flip(h.f),n:flip(h.n),pole:h.pole&&flip(h.pole)});
@@ -211,6 +217,7 @@ const CELEBRATE_T=1.8;
 function celebratePose(kind,D,t,base){const k=D.k,w=smooth(t/.28)*smooth((CELEBRATE_T-t)/.35),p=mixPose(base,base,0);
  if(kind=='fist'){const pump=abs(sin(t*6.2)),c={b:[.1*k*(1-pump),0,0,.14,0,0,0,-.05],h:[{w:[.3*k,(1.28+.3*pump)*k,.3],f:norm([-.3,1,-.2]),n:[-1,0,0],pole:[-.3,-1,0]},restHand(-1,k,.08)]};return[mixPose(p,c,w),0]}
  if(kind=='goggles'){const eye=D.head+.0,c={b:[.02,.04*sin(t*5),0,-.04,0,0,0,-.04],h:[1,-1].map(s=>({w:[s*.17*k,eye-.09,.2],f:norm([-s*.75,.65,0]),n:[0,0,-1],pole:[-s,-.6,.3]}))};return[mixPose(p,c,w),0]}
+ const x=extraCelebration(kind,D,t);if(x)return[mixPose(p,x,w),0];
  const c={b:[.04,0,0,.02,0,0,0,-.08],h:[{w:[.3*k,2.12*k,.1],f:[0,1,0],n:[0,0,1],pole:[-1,-.2,.2]},restHand(-1,k,.04,sin(t*8)*.5)]};
  return[mixPose(p,c,w),PI*smooth(t/.5)*smooth((CELEBRATE_T-t)/.45)]}
 // Short decaying offset whenever the animation source changes, so nothing snaps
@@ -223,3 +230,20 @@ function toRigPose(A,pose,jump,yawAdd,feet){const a={x:A.x,z:A.z,yaw:A.yaw+yawAd
  const dir=v=>norm(add(add([0,v[1],0],R,v[0]),F,v[2]));
  return{x:a.x,z:a.z,yaw:a.yaw,jump,hip,shift,fz,lean,roll,twist,headYaw,headPitch,feet,
   arms:pose.h.map(h=>({wrist:add(toWorld(a,[h.w[0],h.w[1],h.w[2]]),[0,0,0],0),finger:dir(h.f),palm:dir(h.n),pole:h.pole?[h.pole[0],h.pole[1],h.pole[2]]:null}))}}
+// s: 1 right hand, -1 left. x is distance out from the middle, y is height
+function extraCelebration(kind,D,t){const k=D.k,e=D.head,a=sin(t*9),H=(s,x,y,z,f=[0,1,0],n=[-s,0,0],px=1)=>({w:[s*x*k,y,z],f:norm(f),n,pole:[-s*px,-.6,-.2]});
+ const rest=s=>restHand(s,k,0),P=(r,l,b={})=>({b:[b.hip||0,b.shift||0,0,b.lean||0,b.roll||0,b.twist||0,b.yaw||0,b.head||0],h:[r,l]});
+ switch(kind){
+  case'bow':return P(H(1,.08,e-.1,.12,[-1,0,0]),H(-1,.2,e-.12,.62,[0,0,1]),{twist:.4,yaw:-.3});
+  case'sleep':return P(H(1,.02,e-.06,.14,[-1,.5,0]),H(-1,.06,e-.12,.14,[1,.5,0]),{roll:.22,head:.18});
+  case'small':return P(H(1,.26,.95*k+a*.04,.42,[0,0,1],[0,-1,0]),rest(-1),{hip:.14*k,lean:.3,head:.2});
+  case'shrug':return P(H(1,.52,1.45*k+abs(a)*.02,.2,[1,0,.4],[0,1,0]),H(-1,.52,1.45*k+abs(a)*.02,.2,[-1,0,.4],[0,1,0]),{head:-.1});
+  case'three':return P(H(1,.13,e+.02+a*.03,.1,[-.6,.6,0]),rest(-1),{roll:a*.03});
+  case'ice':return P(H(1,.12,1.05*k+abs(a)*.05,.3,[-.5,0,1],[0,1,0]),H(-1,.2,1.12*k,.38,[1,0,.3],[0,1,0]),{lean:.1});
+  case'shimmy':return P(H(1,.4,1.2*k,.2,[0,0,1]),H(-1,.4,1.2*k,.2,[0,0,1]),{twist:sin(t*18)*.28,lean:-.1});
+  case'flex':return P(H(1,.34,1.86*k,.02,[-.7,.7,0]),H(-1,.34,1.86*k,.02,[.7,.7,0]),{lean:-.14,hip:.05*k});
+  case'crown':return P(H(1,.14,e+.2,.02,[-1,0,0],[0,-1,0]),H(-1,.14,e+.2,.02,[1,0,0],[0,-1,0]));
+  case'heart':return P(H(1,.02,1.38*k,.2+max(0,a)*.08,[-1,.2,0],[0,0,-1]),rest(-1));
+  case'airplane':return P(H(1,.82,1.56*k,0,[1,0,0],[0,-1,0]),H(-1,.82,1.56*k,0,[-1,0,0],[0,-1,0]),{roll:sin(t*4)*.3,lean:.2});
+  case'salute':return P(H(1,.1,e+.05,.11,[-1,.3,0],[0,-1,0]),rest(-1),{lean:-.04})}
+ return null}

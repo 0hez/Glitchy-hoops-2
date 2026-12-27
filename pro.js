@@ -138,7 +138,7 @@ update=dt=>{const live=game.mode!='menu';sb.style.display=live&&!selecting?'flex
   if(loose){if(loose.t<.7&&!cpu){me.vx*=.8;me.vz*=.8}stepLoose(dt)}
   else if(game.phase=='flight'){if(game.ball.age>.3&&game.ball.p[1]<=BR+.06)landed=true;
    if((landed||game.ball.age>5)&&!(game.drive&&game.drive.u<1))endPossession()}}
- if(live&&!selecting&&!game.over&&hasDefender()&&game.phase=='dribble'){clock=max(0,clock-dt);if(!clock){why='SHOT CLOCK';game.ball.scored=false;endPossession()}}};
+ if(live&&!selecting&&!game.over&&hasDefender()&&game.phase=='dribble'){clock=max(0,clock-(window.DEV?.on('freezeClock')?0:dt));if(!clock){why='SHOT CLOCK';game.ball.scored=false;endPossession()}}};
 // ---------- A random one of your characters in the main menu
 const showRandom=()=>{const ids=Object.keys(CHARS),id=ids[random()*ids.length|0];me.character.model=id;loadModel(id)};
 const oldMenu=enterMenu;enterMenu=()=>{loose=null;landed=false;oldMenu();showRandom()};showRandom();

@@ -56,3 +56,35 @@ const DATA={
  hair:['Bald','Waves','Afro','High Top','Locs'],
  skins:['#f1c7a3','#d9a070','#b3754a','#8a5433','#6b3f27','#4a2a1b']
 };
+
+// ---------- Signature packs. hip=crouch, lean/roll/turn=torso, sw/sf=stance, arm=free hand [out,height,forward]
+{const S=(name,rate,height,wide,o)=>({name,rate,height,wide,...o});Object.assign(DATA.anims.dribbleStyle,{
+ shadow:S('Shadow Low',1.3,.62,1,{hip:.2,lean:.25,arm:[.3,.8,.5]}),
+ tall:S('Tall Sway',.78,1.22,1,{hip:-.09,lean:-.16,sway:.07,sw:.75,arm:[.55,.95,.05]}),
+ side:S('Side Shield',1,.85,1.05,{turn:.55,sf:.22,hip:.08,front:-.14,arm:[.12,1.25,.62]}),
+ hostage:S('Hostage',1.15,.8,.9,{hold:3,lean:-.1,roll:.12,front:-.1,arm:[.6,1.1,.25]}),
+ yoyo:S('Yo-Yo',1,.9,.95,{yoyo:.3,sf:.28,hip:.07,lean:.08,arm:[.5,1,-.1]}),
+ pendulum:S('Pendulum',.9,.95,1.3,{swing:.18,sway:.14,sw:1.2,arm:[.62,1.15,.1]}),
+ rocker:S('Rocker',.95,1,1,{rock:.22,sf:.2,hip:.05,arm:[.42,.85,.3]}),
+ base:S('Wide Base',1.1,.75,1.25,{hip:.16,lean:-.14,sw:1.55,arm:[.7,1.05,.2]}),
+ general:S('Floor General',1.35,.9,.75,{hip:-.05,lean:-.08,sw:.7,arm:[.25,1.4,.55]}),
+ shifty:S('Shifty Bounce',1.2,.9,1.1,{bob:.09,sway:.05,turn:-.22,hip:.06,arm:[.5,1.2,.35]})});
+const J=(name,len,dip,jump,o={})=>({name,len,dip,jump,...o});Object.assign(DATA.anims.jumpBase,{
+ fade:J('Fadeaway',1.18,.24,.46,{lean:.34,kick:.34}),hop:J('Leg Kick',1.1,.22,.44,{kick:.5,lean:.14}),slow:J('Slow Motion',1.5,.32,.5),
+ rocket:J('Rocket',.9,.16,.66),set2:J('Flat Foot',1.02,.14,.14),split:J('Splay',1.16,.27,.45,{spread:.24}),turnj:J('Shoulder Turn',1.2,.25,.47,{tw:.45,kick:.12})});
+const R=(name,setU,setF,side,relU,relF)=>({name,setU,setF,side,relU,relF});Object.assign(DATA.anims.release,{
+ sling:R('Side Sling',2.02,.14,.34,2.34,.38),behind:R('Behind Head',2.2,-.12,.12,2.48,.2),low:R('Chest Load',1.62,.34,.1,2.3,.5)});
+Object.assign(DATA.anims.celebration,Object.fromEntries(Object.entries({bow:'Bow and Arrow',sleep:'Goodnight',small:'Too Small',shrug:'Shrug',three:'Three to the Dome',ice:'Ice in the Veins',shimmy:'Shimmy',flex:'Flex',crown:'Crown Me',heart:'Heart Tap',airplane:'Airplane',salute:'Salute'}).map(([k,name])=>[k,{name}])));}
+// per model: [height, weight, wingspan, shoulders, muscle], dribble, jumpshot, releases, blend, size-up, celebration, look colours
+DATA.models=Object.fromEntries(Object.entries({
+ ch01:[[191,88,200,1,.4],'general','quick','classic','high',.3,'rhythm','ice',['#c4122f','#1c2a6b','#ffd23f']],
+ ch16:[[213,112,229,1.06,.5],'tall','high','high','behind',.4,'cross','salute',['#1fb6c9','#f2f2f7','#0b5d4a']],
+ ch17:[[203,130,214,1.15,.9],'base','set2','push','low',.5,'cross','flex',['#ff7a2f','#3a3a42','#ffd23f']],
+ parasite:[[218,104,235,1.1,1],'pendulum','slow','behind','sling',.5,'showtime','crown',['#5b2a86','#3ddc6e','#e0305a']],
+ ch02:[[183,78,188,.92,.2],'shifty','hop','classic','sling',.6,'showtime','shimmy',['#ffd23f','#ff6fa5','#1fb6c9']],
+ ch23:[[196,92,210,1.02,.6],'shadow','rocket','high','classic',.2,'rhythm','bow',['#e8481f','#15151a','#4aa8ff']],
+ ch32:[[188,95,193,1.05,.5],'yoyo','turnj','sling','push',.35,'rhythm','shrug',['#2f7d32','#d9a441','#8a5cff']],
+ copzombie:[[206,118,220,1.12,.7],'hostage','split','low','behind',.6,'cross','sleep',['#23408e','#7a1022','#9aa0a8']],
+ survivor:[[178,74,183,.95,.3],'rocker','fade','classic','low',.3,'rhythm','heart',['#7a5c36','#3f5f4a','#c4122f']],
+ yaku:[[199,100,208,1.08,.8],'side','split','push','high',.7,'showtime','three',['#111116','#c4122f','#e8e8ef']]
+}).map(([id,[b,ds,jb,r1,r2,bl,su,ce,c]])=>[id,{colors:c,body:{heightCm:b[0],weightKg:b[1],wingspanCm:b[2],shoulder:b[3],muscle:b[4]},anim:{dribbleStyle:ds,jumpBase:jb,release1:r1,release2:r2,releaseBlend:bl,sizeUp:su,celebration:ce}}]));
