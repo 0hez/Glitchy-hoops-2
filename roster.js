@@ -24,9 +24,9 @@ function level(id){const rep=repOf(id);let i=0;while(i<LV.length-1&&rep>=LV[i+1]
  const next=LV[i+1],frac=next?clamp((rep-LV[i][1])/max(1,next[1]-LV[i][1]),0,1):1;
  return{i,rep,name:lvName(id,i),frac,text:next?`${rep} / ${next[1]} REP`:`${rep} REP · Max`}}
 const bar=f=>{const b=el('span',{className:'rep'},el('span'));b.firstChild.style.width=f*100+'%';return b};
-const badgeFor=id=>{const l=level(id);return[el('em',{textContent:l.name}),bar(l.frac),el('small',{textContent:l.text})]};
+const badgeFor=id=>{if(id=='custom')return[el('em',{textContent:'Fully custom'})];const l=level(id);return[el('em',{textContent:l.name}),bar(l.frac),el('small',{textContent:l.text})]};
 // one level grid, shared by player select and Unlocks
-function levelGrid(id,shown,pickLevel,equippedLook){if(id=='custom')return el('div',{className:'cap',textContent:'Fully customisable in MyPLAYER. No levels.'});return el('div',{className:'levels'},...LV.map(([,need],i)=>{const open=unlocked(id,i);
+function levelGrid(id,shown,pickLevel,equippedLook){if(id=='custom')return el('div',{className:'cap',textContent:'Your own player: no levels. Change anything in MyPLAYER.'});return el('div',{className:'levels'},...LV.map(([,need],i)=>{const open=unlocked(id,i);
  return el('button',{type:'button',className:(i==shown?'on ':'')+(open?'':'locked'),onclick:e=>{e.stopPropagation();window.GHH.picked={id,i}; // the dev tool opens on this version
   // first tap previews, second tap buys
   pickLevel(i,open||i==shown&&earned(id,i)&&buy(id,i))}},
@@ -35,19 +35,27 @@ function levelGrid(id,shown,pickLevel,equippedLook){if(id=='custom')return el('d
 function looks(id){const[a,b,c]=DATA.models[id].colors;return[{},{shirt:a},{shirt:a,pants:b},{shirt:b,pants:b,shoes:c},{shirt:c,pants:'#15151a',shoes:a,hair:a},{skin:'#5c3a28',hair:'#0c0a09',shirt:'#111116',pants:a,shoes:'#f4f4f4'},{}].map((l,i)=>({...(window.GHH.mods?.looks[id]?.[i]||l),...store[id].tints[i]}))}
 window.GHH={store,persist,LV,looks,unlocked,lvName,level,bar,levelGrid};
 function apply(actor,id,fallback){const s=store[id]||{},p=sanitize({...sigBase(id,fallback),...copy(s)});
- for(const k of KEEP)actor.profile[k]=p[k];actor.character.build(actor.profile);actor.character.loaded=id}
+ for(const k of KEEP)actor.profile[k]=p[k];
+ // your own player wears your own face, hair and clothes, even as the CPU
+ if(id=='custom'&&actor.profile!==profile)for(const k of['look','face','equipped','colors','fabrics'])actor.profile[k]=copy(profile[k]);actor.character.build(actor.profile);actor.character.loaded=id}
 window.usePlayer=id=>{apply(me,id,base);me.character.model=id;loadModel(id)};
 window.keepPlayer=()=>{const id=me.character.loaded,s=store[id]||(store[id]={});for(const k of KEEP)s[k]=copy(profile[k]);persist()};
 const oldSave=saveProfile;saveProfile=()=>{if(editing&&game.mode=='menu'&&ui.screen=='builder'){const s=store[editing]||(store[editing]={});for(const k of KEEP)s[k]=copy(profile[k]);persist()}oldSave()};
 const oldDraw=c=>{const d=c.draw;c.draw=(...a)=>{const i=c.previewLook??c.devLook??(c===user?store[c.model]?.look||0:c.pickLook||0);tintFor=store[c.model]?looks(c.model)[i]:{};d(...a)}};oldDraw(me.character);oldDraw(rival.character);
 // the chosen players bring their own saved setup into the game
 document.addEventListener('click',e=>{if(e.target.closest('#sel [data-a="go"]')){const r=rival;apply(me,me.character.model,base);apply(r,r.character.model,rivalBase)}},false);
+// your player goes by whatever you call them
+const clean=v=>v.replace(/[^\w .'-]/g,'').slice(0,12);
+window.GHH.customName=()=>{CHARS.custom=clean(store.custom.display||'').trim()||'MyPLAYER'};window.GHH.customName();
+function nameRow(){return el('div',{className:'row'},el('label',{textContent:'Your name'}),el('input',{type:'text',maxLength:12,value:store.custom.display||'',placeholder:'Name your player','aria-label':'Your name',oninput:e=>{store.custom.display=clean(e.target.value);window.GHH.customName();me.profile.name=(store.custom.display.trim()||'ROOKIE').toUpperCase();me.character.paintNames();$('ptitle').textContent=CHARS.custom;saveProfile();persist()}}))}
 const box=el('div',{id:'roster',hidden:true});document.body.append(box);
 function choose(){box.replaceChildren(el('h2',{textContent:'Select a player to edit'}),el('div',{className:'people'},...Object.keys(CHARS).map(id=>el('button',{type:'button',onclick:()=>edit(id)},el('img',{src:id+'_card.png',alt:''}),el('strong',{textContent:CHARS[id]}),...badgeFor(id)))),el('button',{type:'button',textContent:'Back',onclick:()=>{box.hidden=true}}));box.hidden=false}
 const oldOpen=openPanel;
 let levelTabs=null;const animTabs=()=>({Body:['hero','idle'],Face:['face','idle'],...PANELS.locker.tabs,Attributes:levelTabs.Attributes,Animations:levelTabs.Animations});
 function edit(id){box.hidden=true;setPick(id);user.previewLook=null;editing=store.last=id;persist();apply(me,id,base);me.character.model=id;loadModel(id);PANELS.builder.tabs=id=='custom'?animTabs():levelTabs;oldOpen('builder');$('ptitle').textContent=CHARS[id]}
-openPanel=n=>{if(n=='builder')return choose();const id=pick.p1=='custom'&&n=='looks'?'ch01':pick.p1;oldOpen(n);
+openPanel=n=>{if(n=='builder')return choose();
+ // the Locker Room dresses your own player
+ if(n=='locker'){editing='custom';window.usePlayer('custom')}const id=pick.p1=='custom'&&n=='looks'?'ch01':pick.p1;oldOpen(n);
  if(n=='looks'){openTab(CHARS[id]);$('tabs').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'})}};
 delete PANELS.builder.tabs.Face;PANELS.builder.tabs={Levels:['hero','idle'],Colors:['hero','idle'],...PANELS.builder.tabs};levelTabs=PANELS.builder.tabs;
 const PARTS=[['skin','Skin','#8a5433'],['shirt','Shirt / top','#c4122f'],['pants','Pants','#1c2a4a'],['shoes','Shoes','#f4f4f4'],['hair','Hair','#17110e']];
@@ -72,11 +80,12 @@ function looksTab(){const id=Object.keys(CHARS).find(i=>CHARS[i]==ui.tab),s=stor
   ...(unlocked(id,shownLook(id))?[el('button',{type:'button',textContent:'Customize these colors',onclick:()=>{editing=store.last=id;persist();oldOpen('builder');$('ptitle').textContent=CHARS[id];openTab('Colors')}})]:[]))}
 const tile=el('button',{className:'tile',type:'button',onclick:()=>{unlockAudio();sfx.ui();openPanel('looks')}},el('b',{textContent:'Unlocks'}),el('span',{textContent:'Earn REP, unlock new looks'}));
 tile.style.setProperty('--hue','#e0a020');$('carousel').append(tile);
-const oldPanelTab=renderTab;renderTab=()=>{oldPanelTab();if(ui.screen=='builder')$('pbody').prepend(el('button',{type:'button',textContent:'Practice with this player',onclick:()=>play('practice')}))};
+const oldPanelTab=renderTab;renderTab=()=>{oldPanelTab();if(ui.screen=='builder'&&editing=='custom'&&ui.tab=='Body')$('pbody').prepend(nameRow());if(ui.screen=='builder')$('pbody').prepend(el('button',{type:'button',textContent:'Practice with this player',onclick:()=>play('practice')}))};
 // REP: 70 for a win, 2 per point you score, 3 per green. Quitting and practice earn nothing.
 let greens=0;const oldBegin=startMode;startMode=m=>{greens=0;oldBegin(m)};
-const oldEnd=endGame;endGame=(won,title)=>{const counted=!game.over,id=user.model;oldEnd(won,title);if(!counted||!store[id])return;
- const before=level(id).i,full=(won?70*(arcadeTarget?min(1,arcadeTarget/11):1):0)+game.score*2+min(greens,10)*3,gain=Math.round(full*(arcadeTarget?.4:1)); // arcade pays 40% REPstore[id].rep=repOf(id)+gain;persist();const l=level(id);
+const oldEnd=endGame;endGame=(won,title)=>{const counted=!game.over,id=user.model;oldEnd(won,title);if(!counted||!store[id]||id=='custom')return;
+ const before=level(id).i,full=(won?70*(arcadeTarget?min(1,arcadeTarget/11):1):0)+game.score*2+min(greens,10)*3,gain=Math.round(full*(arcadeTarget?.4:1)); // arcade pays 40% REP
+ store[id].rep=repOf(id)+gain;persist();const l=level(id);
  $('endText').append(el('div',{className:'repcard'},el('b',{textContent:`+${gain} REP`}),el('span',{textContent:l.i>before?`${CHARS[id]} ${l.name} is ready to buy!`:`${CHARS[id]} · ${l.name}`}),bar(l.frac),el('small',{textContent:l.text})))};
 // ---------- CPU offence: shake free, and punish every jump
 const oldThink=think;think=dt=>{oldThink(dt);const I=ai.in;if(game.over||game.phase!='dribble'||game.shot)return;

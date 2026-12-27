@@ -1,7 +1,7 @@
 'use strict';
 // Downloaded characters on the game's own skeleton, CPU offence, and player select.
 // No animation code is changed: every move is the same one the coded player uses.
-const CHARS={ch01:'Ace',ch16:'Doc',ch17:'Foreman',parasite:'Parasite',ch02:'Sunny',ch23:'Blazer',ch32:'Jumpsuit',copzombie:'Cop Zombie',survivor:'Survivor',yaku:'Yaku'};
+const CHARS={custom:'MyPLAYER',ch01:'Ace',ch16:'Doc',ch17:'Foreman',parasite:'Parasite',ch02:'Sunny',ch23:'Blazer',ch32:'Jumpsuit',copzombie:'Cop Zombie',survivor:'Survivor',yaku:'Yaku'};
 let tintFor={};
 // which part of the body each vertex is (0 skin, 1 top, 2 pants, 3 shoes, 4 hair), from its bone and texture colour
 function tagParts(v,img,J,skinRef){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,256,256);const px=x.getImageData(0,0,256,256).data;
@@ -18,7 +18,7 @@ void main(){mat4 m=bones[int(sk.x)]*sk.z+bones[int(sk.y)]*(1.-sk.z);p=(m*vec4(a,
 lit+`in vec3 p,n;in vec2 uv;out vec4 o;uniform sampler2D map;flat in int r;uniform vec4 tint[5];uniform float avg[5];
 void main(){vec4 c=texture(map,uv);if(c.a<.4)discard;if(tint[r].a>.5){float l=dot(c.rgb,vec3(.3,.6,.1));c.rgb=tint[r].rgb*clamp(l/max(avg[r],.08),.6,1.5);}vec3 N=normalize(n);if(dot(N,eye-p)<0.)N=-N;o=vec4(shade(c.rgb,N,p,.7,.025),0);}`);
 const models={};
-function loadModel(id){if(models[id])return;const M=models[id]={ready:false};
+function loadModel(id){if(id=='custom'){models.custom={ready:false,coded:true};return}if(models[id])return;const M=models[id]={ready:false};
  fetch(`${id}.bin`).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(async buf=>{
   const n=new DataView(buf).getUint32(0,true),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));let o=4+n;
   M.joints=meta.joints;M.groups=[];const skinRef={},sum=[0,0,0,0,0],cnt=[0,0,0,0,0];
@@ -86,8 +86,8 @@ updateRival=dt=>{if(!cpu||rival.rag||rival.ankle)return baseRival(dt);const a=ri
  stepFeet(a.feet,a,D,dt,[],jump>.03?jump:null);a.J=solveSkeleton(D,toRigPose(a,pose,jump,0,a.feet))};
 onBallEvents=events=>{const s=game.score;baseBall(events);if(cpu){game.oppScore+=game.score-s;game.score=s}};
 endPossession=()=>{if(!hasDefender())return basePoss();
- if(game.score>=(game.mode=='park'?11:21))return endGame(true,'You win');
- if(game.oppScore>=(game.mode=='park'?11:21))return endGame(false,'CPU wins');
+ if(game.score>=capOf())return endGame(true,'You win');
+ if(game.oppScore>=capOf())return endGame(false,'CPU wins');
  if(game.over)return;swapRoles();newPlay();
  me.place(0,1.2,PI);rival.place(0,-.2,0);me.rag=rival.rag=me.ankle=rival.ankle=null;
  Object.assign(game,{phase:'dribble',shot:null,drive:null,pass:null,celebrate:null,sizeQueue:[],loop:null,meter:null,streak:0,freeze:0,contest:0,sb:0,ball:createBall()});
@@ -111,7 +111,7 @@ function drawSelect(){
  <div class="grid">${Object.keys(CHARS).map(id=>`<button class="card ${pick.p1==id?'p1':pick.com==id?'com':''}" data-c="${id}"><img src="${id}_card.png" alt=""><span>${CHARS[id]}</span></button>`).join('')}</div>
  <div id="sellevels"></div><div id="selname"></div>
  <div class="bar"><button data-a="random">Random</button><button data-a="go">Play</button></div>`}
-sel.onclick=e=>{const t=e.target.closest('button');if(!t)return;const{s,c,a}=t.dataset,ids=Object.keys(CHARS),any=()=>ids[random()*ids.length|0];
+sel.onclick=e=>{const t=e.target.closest('button');if(!t)return;const{s,c,a}=t.dataset,ids=Object.keys(CHARS),real=ids.filter(i=>i!='custom'),any=()=>real[random()*real.length|0];
  if(s)pick.side=s;if(c){pick[pick.side]=c;loadModel(c)}if(a=='random')pick[pick.side]=any();if(pick.side=='p1')setPick(pick.p1);
  if(a=='back'){selecting=false;sel.hidden=true;$('quit').click();return}
  if(a=='go'){const com=pick.com||any();me.character.model=pick.p1;rival.character.model=com;loadModel(pick.p1);loadModel(com);selecting=false;sel.hidden=true;return}

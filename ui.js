@@ -10,7 +10,7 @@ function arcade(){const input=el('input',{type:'number',min:1,max:999,value:15,i
 const TILES=[['Arcade','Pick your own target score','#ff3df0',()=>arcade()],['MyCAREER','Rookie Night: first to 21','#ff7a2f',()=>play('career')],['Park 1v1','Beat your rival to 11','#c4122f',()=>play('park')],
  ['Practice Court','Free shootaround','#3ddc6e',()=>play('practice')],['MyPLAYER','Body, face, attributes, signatures','#8a5cff',()=>openPanel('builder')],
  ['Locker Room','Fits, kicks and colorways','#1fb6c9',()=>openPanel('locker')],['Courts','Four parks, four times of day','#4aa8ff',()=>openPanel('courts')],['Save / Load','Your player as JSON','#ffd23f',()=>openPanel('save')]];
-function header(){const G=window.GHH,id=me.character.model;if(G&&CHARS[id]){const l=G.level(id);
+function header(){const G=window.GHH,id=me.character.model;if(id=='custom')$('who').replaceChildren(el('b',{textContent:CHARS[id]}),el('em',{textContent:'Fully custom'}));else if(G&&CHARS[id]){const l=G.level(id);
  $('who').replaceChildren(el('b',{textContent:CHARS[id]}),el('em',{textContent:l.name}),G.bar(l.frac),el('small',{textContent:l.text}))}$('vc').textContent=`${profile.vc} VC`}
 function show(screen){ui.screen=screen;$('top').hidden=screen=='play';$('carousel').hidden=screen!='home';$('panel').hidden=screen=='home'||screen=='play';$('hud').hidden=screen!='play';$('end').hidden=true;header()}
 function play(mode,target=0){arcadeTarget=target;unlockAudio();sfx.ui();show('play');startMode(mode)}
@@ -47,7 +47,7 @@ function renderTab(){
   for(const[k,label,fmt]of[['heightCm','Height',v=>feet(v)],['weightKg','Weight',v=>`${Math.round(v*2.2046)} lb`],['wingspanCm','Wingspan',feet],['shoulder','Shoulders',v=>`${Math.round(v*100)}%`],['muscle','Muscle',v=>`${Math.round(v*100)}%`]]){
    const[lo,hi]=DATA.body[k];add_(slider(label,p.body[k],lo,hi,hi>2?1:.01,fmt,v=>{p.body[k]=v;changed(true);note()}))}
   add_(reach);note();
-  add_(group('Skin',swatches(DATA.skins,p.look.skin,c=>{p.look.skin=c;redo()})),group('Hair',chips(DATA.hair.map((n,i)=>[i,n]),p.look.hair,i=>{p.look.hair=i;redo(true)}),el('div',{className:'row'},el('label',{textContent:'Hair color'}),el('input',{type:'color',value:p.look.hairColor,'aria-label':'Hair color',oninput:e=>{p.look.hairColor=e.target.value;changed()}}))))}
+  add_(group('Skin',swatches(DATA.skins,p.look.skin,c=>{p.look.skin=c;redo()})),group('Hair',chips(DATA.hair.map((n,i)=>[i,n]),p.look.hair,i=>{p.look.hair=i;redo(true)}),el('div',{className:'row'},el('label',{textContent:'Hair color'}),el('input',{type:'color',value:p.look.hairColor,'aria-label':'Hair color',oninput:e=>{p.look.hairColor=e.target.value;changed()}})),swatches(['#0b0807','#17110e','#3a2416','#6b3f1f','#a86a2c','#d9b45f','#e8e2d4','#8f1d1d','#1f4fbf','#7a2fb0'],p.look.hairColor,c=>{p.look.hairColor=c;redo()})))}
  if(ui.tab=='Face')for(const k of DATA.face)add_(slider(k[0].toUpperCase()+k.slice(1),p.face[k],-1,1,.05,v=>v.toFixed(2),v=>{p.face[k]=v;changed()}));
  if(ui.tab=='Attributes'){
   add_(el('div',{className:'cap',textContent:'Caps come from height, weight and wingspan. Upgrades cost 25 VC a point.'}));
@@ -58,16 +58,16 @@ function renderTab(){
    return el('div',{className:'row'},el('label',{textContent:b.name}),el('span',{className:'tier',textContent:name(t)}),el('span',{className:'cap',textContent:`max ${name(m)}. ${b.info}`}))})))}
  if(ui.tab=='Animations'){const an=p.animations,T=DATA.anims;
   // My Player buys each animation once with VC
-  const paid=me.character.model=='custom',free=defaultProfile().animations,has=(key,id)=>!paid||key=='meter'||free[key]==id||p.owned.includes(`a:${key}:${id}`);
+  const paid=false,free=defaultProfile().animations,has=(key,id)=>!paid||key=='meter'||free[key]==id||p.owned.includes(`a:${key}:${id}`);
   const pick=(title,key,table,pv)=>group(title,chips(Object.entries(table).map(([id,o])=>[id,has(key,id)?o.name:`${o.name} (300 VC)`]),an[key],id=>{if(!has(key,id)){if(p.vc<300){flash('Not enough VC');return}p.vc-=300;p.owned.push(`a:${key}:${id}`)}an[key]=id;setPreview(pv);redo()}));
   add_(pick('Jumpshot base','jumpBase',T.jumpBase,'shot'),pick('Upper release 1','release1',T.release,'shot'),pick('Upper release 2','release2',T.release,'shot'),
    slider('Release blend',an.releaseBlend,0,1,.05,v=>`${Math.round(v*100)}% #2`,v=>{an.releaseBlend=v;changed();if(game.preview.kind!='shot')setPreview('shot')}),
    pick('Dribble style','dribbleStyle',T.dribbleStyle,'dribble'),pick('Signature size-up','sizeUp',T.sizeUp,'sizeup'),pick('Dunk package','dunk',T.dunk,'dunk'),
    pick('Green celebration','celebration',T.celebration,'celebrate'),pick('Green effect','greenFx',T.greenFx,'shot'),pick('Shot meter','meter',T.meter,'shot'))}
- const slotsFor={Tops:['top'],Bottoms:['bottom','socks'],Kicks:['shoes'],Extras:['sleeve','head']}[ui.tab];
+ const slotsFor={Tops:['top'],Bottoms:['bottom','socks'],Kicks:['shoes'],Extras:['sleeve','head','extra']}[ui.tab];
  if(slotsFor)for(const slot of slotsFor){
   const owned=(id,it)=>me.character.model=='custom'||!it.price||p.owned.includes(id),cur=p.equipped[slot];
-  add_(group({top:'Tops',bottom:'Bottoms',socks:'Socks',shoes:'Sneakers',sleeve:'Sleeve',head:'Headwear'}[slot],
+  add_(group({top:'Tops',bottom:'Bottoms',socks:'Socks',shoes:'Sneakers',sleeve:'Sleeve',head:'Headwear',extra:'Accessories'}[slot],
    chips(Object.entries(DATA.clothing[slot]).map(([id,it])=>[id,owned(id,it)?it.name:`${it.name} (${it.price} VC)`]),cur,id=>{const it=DATA.clothing[slot][id];
     if(!owned(id,it)){if(p.vc<it.price){flash('Not enough VC');return}p.vc-=it.price;p.owned.push(id)}p.equipped[slot]=id;redo(true)})));
   if(p.colors[cur])add_(el('div',{className:'row'},el('label',{textContent:'Colorway'}),...p.colors[cur].map((c,i)=>el('input',{type:'color',value:c,'aria-label':['Main','Trim','Accent'][i]+' color',oninput:e=>{p.colors[cur][i]=e.target.value;changed()}}))),

@@ -73,3 +73,5 @@ textarea{width:100%;height:110px;font:12px monospace}
 body:has(#sel:not([hidden])) #devb{top:calc(env(safe-area-inset-top,0px) + 8px)}
 #sel .side.on,.levels button.on{color:#fff}
 #sel .card span{white-space:normal;line-height:1.05;font-size:10px}
+#sel .grid{grid-template-columns:repeat(6,1fr)}
+#sel .card span{font-size:9px}

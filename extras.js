@@ -6,7 +6,7 @@ const G=window.GHH,MK='ghh-mods',PARTS=['skin','shirt','pants','shoes','hair'],u
 let local={};try{local=JSON.parse(localStorage.getItem(MK))||{}}catch{}
 let shipped={};const tiles=[...$('carousel').children],tileText=tiles.map(t=>[t.querySelector('b').textContent,t.querySelector('span').textContent]),names={...CHARS};
 const merged=()=>{const o={};for(const k of['names','looks','lvNames','rep','players','tiles']){o[k]={...shipped[k]};for(const i in local[k]){const v=local[k][i];o[k][i]=v&&typeof v=='object'&&!Array.isArray(v)?{...o[k][i],...v}:v}}return o};
-function applyMods(){const m=merged();G.mods=m;for(const id in CHARS)CHARS[id]=m.names[id]||names[id];
+function applyMods(){const m=merged();G.mods=m;for(const id in CHARS)CHARS[id]=m.names[id]||names[id];G.customName?.();
  G.LV.forEach((l,i)=>{if(m.rep[i]!=null)l[1]=m.rep[i]});
  for(const id in m.players){const p=m.players[id];Object.assign(DATA.models[id].body,p.body);Object.assign(DATA.models[id].anim,p.anim)}
  tiles.forEach((t,i)=>{const e=m.tiles[i]||{};t.querySelector('b').textContent=e.title||tileText[i][0];t.querySelector('span').textContent=e.sub||tileText[i][1];t.hidden=!!e.hidden});
@@ -30,11 +30,11 @@ function shot(id,look){let c=dolls[id];if(!c){c=dolls[id]=createCharacter();c.mo
  sun.splice(0,3,...keep[0]);sunColor.splice(0,3,...keep[1]);night=keep[2];
  for(let i=3;i<px.length;i+=4)px[i]=255;const a1=el('canvas',{width:W,height:H}),b=el('canvas',{width:W,height:H});a1.getContext('2d').putImageData(new ImageData(px,W,H),0,0);const x=b.getContext('2d');x.translate(0,H);x.scale(1,-1);x.drawImage(a1,0,0);return b.toDataURL()}
 function pump(){if(busy||!queue.length)return;busy=true;const q=queue.shift();loadModel(q.id);
- const go=n=>{if(!models[q.id]?.ready&&n<300)return setTimeout(()=>go(n+1),100);
-  try{if(models[q.id]?.ready){let u=cache.get(q.key);if(!u){u=shot(q.id,q.look);cache.set(q.key,u)}q.img.src=u}}catch(e){console.error(e)}q.img.style.visibility='';busy=false;setTimeout(pump,0)};go(0)}
+ const go=n=>{if(q.id!='custom'&&!models[q.id]?.ready&&n<300)return setTimeout(()=>go(n+1),100);
+  try{if(q.id=='custom'||models[q.id]?.ready){let u=cache.get(q.key);if(!u){u=shot(q.id,q.look);cache.set(q.key,u)}q.img.src=u}}catch(e){console.error(e)}q.img.style.visibility='';busy=false;setTimeout(pump,0)};go(0)}
 const equipped=id=>G.store[id]?.look||0;
 function thumbs(){for(const img of document.querySelectorAll('img[src$="_card.png"]')){const id=img.getAttribute('src').replace('_card.png','');if(!CHARS[id])continue;
- const look=G.looks(id)[img.dataset.look??equipped(id)],key=id+JSON.stringify([look,DATA.models[id].body,id=='custom'&&[profile.look,profile.equipped,profile.colors,G.store.custom?.body]]);
+ const look=G.looks(id)[img.dataset.look??equipped(id)],key=id+JSON.stringify([look,DATA.models[id].body,id=='custom'&&[profile.look,profile.face,profile.equipped,profile.colors,profile.fabrics,G.store.custom?.body]]);
  if(cache.has(key)){img.src=cache.get(key);continue}img.style.visibility='hidden';img.setAttribute('src','');queue.push({img,id,look,key})}pump()}
 // ---------- player select: every look of the highlighted model
 const sel=$('sel');let seen=null;
@@ -45,8 +45,8 @@ function decorate(){const slot=$('sellevels');if(!sel||sel.hidden||!slot||slot.f
  const cur=mine?equipped(id):(rivalC.pickLook||0);if(seen&&(seen.id!=id||seen.side!=side))seen=null;
  const show=seen?seen.look:cur,big=sel.querySelector(`.side.${side} img`),l=G.level(id);
  if(big){big.dataset.look=show;big.setAttribute('src',id+'_card.png')}
- slot.append(el('div',{className:'repcard'},el('b',{textContent:`${CHARS[id]} · ${l.name}`}),G.bar(l.frac),el('small',{textContent:l.text})),
-  G.levelGrid(id,show,(i,open)=>{seen={id,side,look:i};if(open){if(mine){G.store[id].look=i;G.persist()}else rivalC.pickLook=i;user.devLook=rivalC.devLook=null}drawSelect()},cur))}
+ if(id!='custom')slot.append(el('div',{className:'repcard'},el('b',{textContent:`${CHARS[id]} · ${l.name}`}),G.bar(l.frac),el('small',{textContent:l.text})));
+ slot.append(G.levelGrid(id,show,(i,open)=>{seen={id,side,look:i};if(open){if(mine){G.store[id].look=i;G.persist()}else rivalC.pickLook=i;user.devLook=rivalC.devLook=null}drawSelect()},cur))}
 new MutationObserver(()=>{decorate();thumbs()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
 // ---------- lock beside a locked player on the court
 const lock=el('div',{id:'courtlock',textContent:'🔒 Locked',hidden:true});document.body.append(lock);

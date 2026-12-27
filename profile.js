@@ -1,7 +1,7 @@
 'use strict';
 const SAVE_KEY='ghh.profile.v1';
 function defaultProfile(){
- const d=DATA,body={},colors={},fabrics={},equipped={top:'tank',bottom:'shorts',shoes:'low',socks:'crew',sleeve:'none',head:'none'};
+ const d=DATA,body={},colors={},fabrics={},equipped={top:'tank',bottom:'shorts',shoes:'low',socks:'crew',sleeve:'none',head:'none',extra:'none'};
  for(const k in d.body)body[k]=d.body[k][2];
  for(const slot in d.clothing)for(const id in d.clothing[slot]){const it=d.clothing[slot][id];if(it.colors){colors[id]=[...it.colors];fabrics[id]=it.fabric}}
  return{version:1,name:'ROOKIE',number:7,body,face:{jaw:0,nose:0,brow:0,cheek:0},look:{skin:'#8a5433',hair:1,hairColor:'#17110e'},
