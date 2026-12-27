@@ -39,7 +39,7 @@ function apply(actor,id,fallback){const s=store[id]||{},p=sanitize({...sigBase(i
 window.usePlayer=id=>{apply(me,id,base);me.character.model=id;loadModel(id)};
 window.keepPlayer=()=>{const id=me.character.loaded,s=store[id]||(store[id]={});for(const k of KEEP)s[k]=copy(profile[k]);persist()};
 const oldSave=saveProfile;saveProfile=()=>{if(editing&&game.mode=='menu'&&ui.screen=='builder'){const s=store[editing]||(store[editing]={});for(const k of KEEP)s[k]=copy(profile[k]);persist()}oldSave()};
-const oldDraw=c=>{const d=c.draw;c.draw=(...a)=>{const i=c.previewLook??c.devLook??(c===user?store[c.model]?.look||0:c.pickLook||0);tintFor=store[c.model]?looks(c.model)[i]:{};d(...a)}};oldDraw(me.character);oldDraw(rival.character);
+const oldDraw=c=>{const d=c.draw;c.draw=(...a)=>{const i=c.previewLook??c.devLook??(c===user?store[c.model]?.look||0:c.pickLook||0);tintFor=store[c.model]?looks(c.model)[i]:{};crackFor=i==4?1:0;d(...a)}};oldDraw(me.character);oldDraw(rival.character);
 // the chosen players bring their own saved setup into the game
 document.addEventListener('click',e=>{if(e.target.closest('#sel [data-a="go"]')){const r=rival;apply(me,me.character.model,base);apply(r,r.character.model,rivalBase)}},false);
 const box=el('div',{id:'roster',hidden:true});document.body.append(box);

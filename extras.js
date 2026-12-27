@@ -20,22 +20,22 @@ fetch('mods.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{shipped
 const W=200,H=320,cache=new Map(),dolls={},queue=[];let fbo=null,busy=false;
 function target(){fbo=gl.createFramebuffer();const t=gl.createTexture(),d=gl.createRenderbuffer();gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,W,H);
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0)}
-function shot(id,look){let c=dolls[id];if(!c){c=dolls[id]=createCharacter();c.model=id;skinModel(c)}
+function shot(id,look,cardLevel){let c=dolls[id];if(!c){c=dolls[id]=createCharacter();c.model=id;skinModel(c)}
  const body=DATA.models[id].body,key=JSON.stringify(body);if(c.key!==key){c.key=key;c.build(sanitize({body}))}
  const D=c.dims,k=D.k,a={x:0,z:0,yaw:0},feet=createFeet(0,0);for(const f of feet){f.p=toWorld(a,[f.s*.17*k,D.ankle,0]);f.pitch=0}
  const J=solveSkeleton(D,toRigPose(a,relaxedPose(k,0,0),0,0,feet)),view=makeCamera([0,1.05*k,4.2],[0,1.02*k,0],1.14*k/4.2,W/H,[0,0]);
  const keep=[[...sun],[...sunColor],night];sun.splice(0,3,...norm([.3,.7,.65]));sunColor.splice(0,3,1,.95,.9);night=0;
  if(!fbo)target();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,W,H);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clearColor(.2,.17,.29,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- tintFor=look;c.draw(view,J.bones);const px=new Uint8ClampedArray(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(px.buffer));gl.clearColor(0,0,0,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ tintFor=look;crackFor=cardLevel==4?1:0;c.draw(view,J.bones);const px=new Uint8ClampedArray(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(px.buffer));gl.clearColor(0,0,0,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  sun.splice(0,3,...keep[0]);sunColor.splice(0,3,...keep[1]);night=keep[2];
  for(let i=3;i<px.length;i+=4)px[i]=255;const a1=el('canvas',{width:W,height:H}),b=el('canvas',{width:W,height:H});a1.getContext('2d').putImageData(new ImageData(px,W,H),0,0);const x=b.getContext('2d');x.translate(0,H);x.scale(1,-1);x.drawImage(a1,0,0);return b.toDataURL()}
 function pump(){if(busy||!queue.length)return;busy=true;const q=queue.shift();loadModel(q.id);
  const go=n=>{if(!models[q.id]?.ready&&n<300)return setTimeout(()=>go(n+1),100);
-  try{if(models[q.id]?.ready){let u=cache.get(q.key);if(!u){u=shot(q.id,q.look);cache.set(q.key,u)}q.img.src=u}}catch(e){console.error(e)}q.img.style.visibility='';busy=false;setTimeout(pump,0)};go(0)}
+  try{if(models[q.id]?.ready){let u=cache.get(q.key);if(!u){u=shot(q.id,q.look,q.lv);cache.set(q.key,u)}q.img.src=u}}catch(e){console.error(e)}q.img.style.visibility='';busy=false;setTimeout(pump,0)};go(0)}
 const equipped=id=>G.store[id]?.look||0;
 function thumbs(){for(const img of document.querySelectorAll('img[src$="_card.png"]')){const id=img.getAttribute('src').replace('_card.png','');if(!CHARS[id])continue;
- const look=G.looks(id)[img.dataset.look??equipped(id)],key=id+JSON.stringify([look,DATA.models[id].body]);
- if(cache.has(key)){img.src=cache.get(key);continue}img.style.visibility='hidden';img.setAttribute('src','');queue.push({img,id,look,key})}pump()}
+ const lv=+(img.dataset.look??equipped(id)),look=G.looks(id)[lv],key=id+JSON.stringify([look,DATA.models[id].body,lv==4]);
+ if(cache.has(key)){img.src=cache.get(key);continue}img.style.visibility='hidden';img.setAttribute('src','');queue.push({img,id,look,key,lv})}pump()}
 // ---------- player select: every look of the highlighted model
 const sel=$('sel');let seen=null;
 const lvName=G.lvName;
