@@ -211,7 +211,7 @@ function buildScenery(kind){
  if(kind=='neon'){row(-24,-33,33,[5,10],[2,1,0],[...glass,...brick]);row(-40,-46,46,[10,19],[2],glass);sides(17,[3,7],[0,1,2],[...brick,...glass]);
   for(let i=0;i<12;i++){const x=-26+i*4.7+R(),y=2.6+R()*4,c=pick([[1,.15,.6],[.1,.9,1],[1,.7,.1],[.5,.3,1]]);item(cube,[x,y,-20.7],[.3+R()*1.6,.25+R()*1.8,.12],7,c)}}
  if(kind=='beach'){const pastel=[[.93,.62,.55],[.55,.79,.76],[.95,.83,.55],[.9,.88,.83]];for(const s of[-1,1])for(let z=-12;z<14;z+=9.5)building(s*19,z,4,4,2+(R()*2|0),3,pick(pastel));
-  for(const x of[-15,-11,-9.8,10,12.5,17])palm(x,-11-R()*8);for(const s of[-1,1])for(const z of[-2,7])palm(s*(11+R()*2),z);
+  for(const x of[-15,-11,-9.8,10,12.5,17])palm(x,-11-R()*8);for(const s of[-1,1])for(const z of[-2,7])palm(s*(15.5+R()),z);
   for(const x of[-1,1]){item(cube,[x+13,1,-19],[.14,2,.14],6,[.8,.75,.65])}item(cube,[13,2.3,-19],[2.8,.9,2.2],6,[.85,.2,.15]);item(cube,[13,2.9,-19],[3.2,.18,2.6],6,[.95,.92,.85])}
  if(kind=='mountain'){for(let i=0;i<46;i++){const x=(R()-.5)*76,z=-12-R()*30;if(abs(x)<9&&z>-15)continue;pine(x,z,.8+R()*1.1)}for(const s of[-1,1])for(let z=-8;z<13;z+=4.5)pine(s*(12+R()*7),z+R()*2,.9+R()*.8);
   for(const x of[-17,17]){building(x,-20,4,3,2,0,[.42,.27,.15]);item(cone,[x,4.3,-20],[8.6,2.4,6.6],6,[.24,.12,.09])}}
