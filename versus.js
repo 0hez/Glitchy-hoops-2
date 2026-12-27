@@ -2,7 +2,7 @@
 // Downloaded characters on the game's own skeleton, CPU offence, and player select.
 // No animation code is changed: every move is the same one the coded player uses.
 const CHARS={ch01:'Ace',ch16:'Doc',ch17:'Foreman',parasite:'Parasite',ch02:'Sunny',ch23:'Blazer',ch32:'Jumpsuit',copzombie:'Cop Zombie',survivor:'Survivor',yaku:'Yaku'};
-let tintFor={},crackFor=0; // crackFor: Level 5 wears the top color as cracked tattoos on skin
+let tintFor={};
 // Which part each vertex belongs to (0 skin, 1 top, 2 pants, 3 shoes, 4 hair, 6 never tinted).
 // Each separate piece of the mesh gets one part, so color covers the whole garment with clean edges.
 // Pieces that span torso and legs (jumpsuits, one-piece bodies) are marked 5 and split at the waist in the shader.
@@ -24,15 +24,11 @@ function tagParts(v,ix,img,J,skinRef){const c=document.createElement('canvas');c
   for(const e of list){part[e.i]=p;eff[e.i]=p!=5?p:q[e.i*3+2]?0:q[e.i*3]<0?3:q[e.i*3+1]<0?2:1}}
  return{part,lum,q,eff}}
 const BN=['Hips','Spine2','Head','RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand','RightUpLeg','RightLeg','RightFoot','LeftUpLeg','LeftLeg','LeftFoot'];
-const mProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 nn;layout(location=2)in vec2 t;layout(location=3)in vec3 sk;layout(location=4)in float rg;layout(location=5)in vec3 qq;flat out int r;out vec3 s;out vec3 rest;
+const mProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 nn;layout(location=2)in vec2 t;layout(location=3)in vec3 sk;layout(location=4)in float rg;layout(location=5)in vec3 qq;flat out int r;out vec3 s;
 uniform mat4 VP,bones[15];out vec3 p,n;out vec2 uv;
-void main(){mat4 m=bones[int(sk.x)]*sk.z+bones[int(sk.y)]*(1.-sk.z);p=(m*vec4(a,1)).xyz;n=mat3(m)*nn;uv=t;r=int(rg+.5);s=qq;rest=a;gl_Position=VP*vec4(p,1);}`,
-lit+`in vec3 p,n;in vec2 uv;out vec4 o;uniform sampler2D map;flat in int r;in vec3 s;uniform vec4 tint[5];uniform float avg[5];uniform float crack;uniform vec3 skinCol;in vec3 rest;
-vec3 h3(vec3 q){q=vec3(dot(q,vec3(127.1,311.7,74.7)),dot(q,vec3(269.5,183.3,246.1)),dot(q,vec3(113.5,271.9,124.6)));return fract(sin(q)*43758.5453);}
-// distance to the nearest cell border in a jittered 3D grid: thin branching crack lines
-float cracks(vec3 q){vec3 i=floor(q),f=fract(q);float a=8.,b=8.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z);float d=length(g+h3(i+g)-f);if(d<a){b=a;a=d;}else b=min(b,d);}return 1.-smoothstep(.04,.11,b-a);}
-void main(){vec4 c=texture(map,uv);if(c.a<.4)discard;int k=r;if(r==5)k=s.z>.5?0:s.x<0.?3:s.y<0.?2:1;if(k<5&&tint[k].a>.5){float l=dot(c.rgb,vec3(.3,.6,.1));c.rgb=tint[k].rgb*clamp(l/max(avg[k],.08),.6,1.4);}
-if(k==1&&crack>.5){vec3 skin=tint[0].a>.5?tint[0].rgb:skinCol;vec3 q=rest*15.+.22*sin(rest.yzx*55.);c.rgb=mix(skin,c.rgb,cracks(q)*.92);}vec3 N=normalize(n);if(dot(N,eye-p)<0.)N=-N;o=vec4(shade(c.rgb,N,p,.7,.025),0);}`);
+void main(){mat4 m=bones[int(sk.x)]*sk.z+bones[int(sk.y)]*(1.-sk.z);p=(m*vec4(a,1)).xyz;n=mat3(m)*nn;uv=t;r=int(rg+.5);s=qq;gl_Position=VP*vec4(p,1);}`,
+lit+`in vec3 p,n;in vec2 uv;out vec4 o;uniform sampler2D map;flat in int r;in vec3 s;uniform vec4 tint[5];uniform float avg[5];
+void main(){vec4 c=texture(map,uv);if(c.a<.4)discard;int k=r;if(r==5)k=s.z>.5?0:s.x<0.?3:s.y<0.?2:1;if(k<5&&tint[k].a>.5){float l=dot(c.rgb,vec3(.3,.6,.1));c.rgb=tint[k].rgb*clamp(l/max(avg[k],.08),.6,1.4);}vec3 N=normalize(n);if(dot(N,eye-p)<0.)N=-N;o=vec4(shade(c.rgb,N,p,.7,.025),0);}`);
 const models={};
 function loadModel(id){if(models[id])return;const M=models[id]={ready:false};
  fetch(`${id}.bin`).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(async buf=>{
@@ -44,7 +40,6 @@ function loadModel(id){if(models[id])return;const M=models[id]={ready:false};
    const tag=tagParts(v,ix,img,meta.joints,skinRef);tag.eff.forEach((p,i)=>{if(p<5){sum[p]+=tag.lum[i];cnt[p]++}});
    M.groups.push({v,ix,tx,part:tag.part,q:tag.q})}
   M.avg=new Float32Array(sum.map((s,i)=>s/(cnt[i]||1)));
-  M.skin=(skinRef.c||[140,92,66]).map(x=>x/255);
   M.ready=true}).catch(e=>{delete models[id];console.error('model '+id,e)})}
 // move every vertex from the downloaded T-pose onto this player's joints and proportions
 function fitModel(M,D){const{limbs:L}=bodyParts(D),J=M.joints,P=D.pelvis,ky=(D.top+.06-P)/(J.Head[1]-J.Hips[1]);
@@ -71,7 +66,7 @@ function skinModel(c){const orig=c.draw.bind(c);let key='',vaos=[];
     [3,3,2,3,1,3].reduce((off,s,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,60,off*4);return off+s},0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.ix,gl.STATIC_DRAW);return{vao,n:g.ix.length,tx:g.tx}})}
   mProg.use({VP:cam.VP,eye:cam.eye});gl.uniformMatrix4fv(mProg.loc('bones[0]'),false,bones);gl.uniform1i(mProg.loc('map'),6);
-  const tn=new Float32Array(20);['skin','shirt','pants','shoes','hair'].forEach((k,i)=>{const h=tintFor[k];if(h)tn.set([...[1,3,5].map(j=>parseInt(h.slice(j,j+2),16)/255),1],i*4)});gl.uniform4fv(mProg.loc('tint[0]'),tn);gl.uniform1fv(mProg.loc('avg[0]'),M.avg);gl.uniform1f(mProg.loc('crack'),crackFor);gl.uniform3fv(mProg.loc('skinCol'),M.skin);
+  const tn=new Float32Array(20);['skin','shirt','pants','shoes','hair'].forEach((k,i)=>{const h=tintFor[k];if(h)tn.set([...[1,3,5].map(j=>parseInt(h.slice(j,j+2),16)/255),1],i*4)});gl.uniform4fv(mProg.loc('tint[0]'),tn);gl.uniform1fv(mProg.loc('avg[0]'),M.avg);
   for(const v of vaos){gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,v.tx);gl.bindVertexArray(v.vao);gl.drawElements(gl.TRIANGLES,v.n,gl.UNSIGNED_INT,0)}
   gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0)}}
 skinModel(me.character);skinModel(rival.character);
