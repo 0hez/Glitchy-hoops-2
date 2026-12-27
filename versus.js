@@ -98,19 +98,21 @@ startMode=mode=>{if(cpu)swapRoles();me.ankle=rival.ankle=me.rag=null;newPlay();b
 update=dt=>{if(!selecting)baseUpdate(dt)};
 // ---------- Player select
 const pick={p1:'ch01',com:null,side:'p1'},sel=document.createElement('div');sel.id='sel';sel.hidden=true;document.body.appendChild(sel);
-document.head.insertAdjacentHTML('beforeend',`<style>#sel{position:fixed;inset:0;z-index:50;overflow:auto;background:linear-gradient(#5d7794,#233029 60%,#0c0e10);color:#fff;font:600 14px Georgia,serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(10px,env(safe-area-inset-left))}
-#sel[hidden]{display:none}#sel .vs{display:flex;justify-content:space-between;align-items:center;flex:1;min-height:150px}#sel .big{width:38%;height:34vh;object-fit:contain;cursor:pointer}#sel .q{font-size:80px;text-align:center}#sel b{font-size:44px}
-#sel .names{display:flex;justify-content:space-between}#sel .names button.on{border-color:#ff7a1a}#sel button{background:#0008;color:#fff;border:2px solid #777;font:inherit;padding:9px 14px}
-#sel .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px auto;width:min(100%,520px)}#sel .card{aspect-ratio:3/4;background:#40454d;border:3px solid #777;overflow:hidden;padding:0;font-size:24px}
-#sel .card img{width:100%;height:100%;object-fit:cover;object-position:top;transform:scale(1.35);transform-origin:top}#sel .card.p1{border-color:#ff7a1a}#sel .card.com{border-color:#fff}#sel .bar{display:flex;justify-content:center;gap:8px;margin-bottom:8px}</style>`);
+// the chosen player is remembered and is the one shown in the main menu
+try{const p=localStorage.getItem('ghh-pick');if(CHARS[p])pick.p1=p}catch{}
+function setPick(id){if(!CHARS[id])return;pick.p1=id;try{localStorage.setItem('ghh-pick',id)}catch{}}
 function openSelect(){selecting=true;pick.com=null;pick.side='p1';sel.hidden=false;drawSelect()}
-function drawSelect(){const big=id=>id?`<img class="big" src="${id}_card.png">`:'<div class="big q">?</div>';
- sel.innerHTML=`<div class="vs">${big(pick.p1)}<b>Vs</b>${big(pick.com)}</div>
- <div class="names"><button data-s="p1" class="${pick.side=='p1'?'on':''}">1P ${CHARS[pick.p1]}</button><button data-s="com" class="${pick.side=='com'?'on':''}">COM ${CHARS[pick.com]||'Random'}</button></div>
- <div class="grid">${Object.keys(CHARS).map(id=>`<button class="card ${pick.p1==id?'p1':pick.com==id?'com':''}" data-c="${id}"><img src="${id}_card.png" alt="${CHARS[id]}"></button>`).join('')}${'<div class="card" style="display:grid;place-items:center">🔒</div>'.repeat(4)}</div>
- <div class="bar"><button data-a="go">Play</button><button data-a="random">Random</button><button data-a="back">Back</button></div>`}
+function drawSelect(){
+ const card=s=>{const id=pick[s],look=!id?0:s=='p1'?window.GHH.store[id]?.look||0:rival.character.pickLook||0;
+  return`<button class="side ${s} ${pick.side==s?'on':''}" data-s="${s}"><small>${s=='p1'?'YOU':'CPU'}</small>${id?`<img src="${id}_card.png" data-look="${look}" alt="">`:'<i>?</i>'}<strong>${CHARS[id]||'Random'}</strong></button>`};
+ sel.innerHTML=`<header><button data-a="back">Back</button><h1>Select player</h1></header>
+ <div class="vs">${card('p1')}<b>VS</b>${card('com')}</div>
+ <h3>${pick.side=='p1'?'Choose your player':'Choose the CPU player'}</h3>
+ <div class="grid">${Object.keys(CHARS).map(id=>`<button class="card ${pick.p1==id?'p1':pick.com==id?'com':''}" data-c="${id}"><img src="${id}_card.png" alt=""><span>${CHARS[id]}</span></button>`).join('')}</div>
+ <div id="sellevels"></div><div id="selname"></div>
+ <div class="bar"><button data-a="random">Random</button><button data-a="go">Play</button></div>`}
 sel.onclick=e=>{const t=e.target.closest('button');if(!t)return;const{s,c,a}=t.dataset,ids=Object.keys(CHARS),any=()=>ids[random()*ids.length|0];
- if(s)pick.side=s;if(c){pick[pick.side]=c;loadModel(c)}if(a=='random')pick[pick.side]=any();
+ if(s)pick.side=s;if(c){pick[pick.side]=c;loadModel(c)}if(a=='random')pick[pick.side]=any();if(pick.side=='p1')setPick(pick.p1);
  if(a=='back'){selecting=false;sel.hidden=true;$('quit').click();return}
  if(a=='go'){const com=pick.com||any();me.character.model=pick.p1;rival.character.model=com;loadModel(pick.p1);loadModel(com);selecting=false;sel.hidden=true;return}
  drawSelect()};

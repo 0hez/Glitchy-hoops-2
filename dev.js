@@ -22,7 +22,7 @@ const drops=Array.from({length:260},()=>[random(),random(),.5+random()]),x=fall.
  else if(k!='none'){x.strokeStyle='#bcd8ff99';x.fillStyle='#fffd';for(const d of drops){d[1]=(d[1]+d[2]*(k=='rain'?.022:.003))%1;const a=d[0]*fall.width,b=d[1]*fall.height;if(k=='rain'){x.beginPath();x.moveTo(a,b);x.lineTo(a-3,b+18*d[2]);x.stroke()}else{x.beginPath();x.arc(a+sin(b*.03)*8,b,2*d[2],0,7);x.fill()}}}
  requestAnimationFrame(rain)})();
 // ---------- UI
-document.head.insertAdjacentHTML('beforeend',`<style>#devb{position:fixed;left:8px;top:38%;z-index:1000;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid #3df08a;background:#0009;font-size:15px;opacity:.75;touch-action:none}
+document.head.insertAdjacentHTML('beforeend',`<style>#devb{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 140px);z-index:1000;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid #3df08a;background:#0009;font-size:15px;opacity:.75;touch-action:none}
 #devp{position:fixed;left:8px;right:8px;bottom:8px;max-width:420px;max-height:55vh;overflow:auto;z-index:999;background:#0d1210f2;color:#eafff2;border:1px solid #3df08a;border-radius:10px;padding:10px;font:13px system-ui}#devp[hidden],#devb[hidden]{display:none}
 #devp summary{margin:10px 0 4px;color:#3df08a;font-weight:700;padding:6px 0}#devp input[type=text],#devp input[type=number]{background:#1d2a23;color:inherit;border:1px solid #466;border-radius:6px;padding:6px;font-size:16px}#devp h4{margin:10px 0 4px;color:#3df08a}#devp div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#devp button,#devp select,#devp input[type=password]{background:#1d2a23;color:inherit;border:1px solid #466;border-radius:6px;padding:7px 9px}#devp button.on{background:#1f8f50}</style>`);
 const fab=el('button',{id:'devb',type:'button',textContent:'🛠','aria-label':'Developer tool'}),pane=el('div',{id:'devp',hidden:true});document.body.append(fab,pane);
@@ -52,7 +52,7 @@ function courtSec(){const id=profile.court,o=S.court[id]||{},c={...DATA.courts[i
 function playerSec(){const c=me.character,an=me.profile.animations,T=DATA.anims,names=t=>Object.entries(t).map(([i,v])=>[i,v.name]);
  if(cpu)return sec('Player',el('span',{textContent:'Edit your player when you have the ball.'}));
  const ready=()=>{if(c.loaded!=c.model)usePlayer(c.model)},keep=()=>{keepPlayer();saveProfile()},set=(k,v)=>{ready();an[k]=v;keep()},body=(t,k)=>range(t,DATA.body[k][0],DATA.body[k][1],k=='shoulder'?.01:1,me.profile.body[k],v=>{ready();me.profile.body[k]=v;c.build(me.profile);keep()});
- return sec('Player: '+CHARS[c.model],pick('Model',Object.entries(CHARS),c.model,v=>usePlayer(v)),pick('Look',[['','Saved'],...[0,1,2,3,4,5,6].map(i=>[i,['1','2A','2B','3','4','5','6'][i]])],c.devLook??'',v=>c.devLook=v===''?null:+v),
+ return sec('Player: '+CHARS[c.model],pick('Model',Object.entries(CHARS),c.model,v=>{setPick(v);usePlayer(v);header()}),pick('Look',[['','Saved'],...[0,1,2,3,4,5,6].map(i=>[i,['1','2A','2B','3','4','5','6'][i]])],c.devLook??'',v=>c.devLook=v===''?null:+v),
   body('Height','heightCm'),body('Weight','weightKg'),body('Wingspan','wingspanCm'),body('Shoulders','shoulder'),
   pick('Dribble',names(T.dribbleStyle),an.dribbleStyle,v=>set('dribbleStyle',v)),pick('Jumper',names(T.jumpBase),an.jumpBase,v=>set('jumpBase',v)),pick('Celebration',names(T.celebration),an.celebration,v=>{set('celebration',v);if(game.mode=='menu')setPreview('celebrate');else if(v!='auto'&&v!='none')game.celebrate={kind:v,t:0}}))}
 function draw(){if(pane.hidden)return;if(!open_())return loginForm();const w=where(),top=pane.scrollTop;
@@ -62,18 +62,18 @@ function draw(){if(pane.hidden)return;if(!open_())return loginForm();const w=whe
   btn('+2 me',()=>game.score+=2),btn('+2 CPU',()=>game.oppScore+=2),btn('Zero score',()=>game.score=game.oppScore=0),btn('Win now',()=>{if(game.mode!='menu'&&!game.over)endGame(true,'Dev win')}),btn('Lose now',()=>{if(game.mode!='menu'&&!game.over)endGame(false,'Dev loss')}),
   range('Game speed',.25,2,.05,S.speed,v=>S.speed=v),range('Camera distance',.5,2,.05,S.zoom,v=>S.zoom=v));
  const misc=sec('General',tog('vc','Endless VC'),tog('noTags','Hide name banners'),btn('Home',goHome));
- const G=window.GHH,m=G.mods||{names:{},looks:{},players:{},tiles:{},need:{},lvNames:{}},id=S.ed||'ch01',lv=S.lv||0,D0=DATA.models[id],T=DATA.anims;
+ const G=window.GHH,m=G.mods||{names:{},looks:{},players:{},tiles:{},rep:{},lvNames:{}},id=S.ed||'ch01',lv=S.lv||0,D0=DATA.models[id],T=DATA.anims;
  const text=(t,v,fn)=>el('label',{},t+' ',el('input',{type:'text',value:v,maxLength:40,onchange:e=>{fn(e.target.value.trim()||undefined);draw()}}));
- const num=(t,v,fn)=>el('label',{},t+' ',el('input',{type:'number',value:v,min:0,max:999,style:'width:64px',onchange:e=>{fn(max(0,Math.round(+e.target.value)||0));draw()}}));
+ const num=(t,v,fn)=>el('label',{},t+' ',el('input',{type:'number',value:v,min:0,max:9999,style:'width:72px',onchange:e=>{fn(max(0,Math.round(+e.target.value)||0));draw()}}));
  const color=(k)=>{const cur=G.looks(id)[lv];return el('label',{},k+' ',el('input',{type:'color',value:cur[k]||'#808080',onchange:e=>{G.edit('looks',id,{[lv]:{...G.looks(id)[lv],[k]:e.target.value}});draw()}}),btn('×',()=>{const l={...G.looks(id)[lv]};delete l[k];G.edit('looks',id,{[lv]:l})}))};
  const dflt=(t,k,table)=>pick(t,Object.entries(table).map(([i,v])=>[i,v.name]),D0.anim[k],v=>{G.edit('players',id,{anim:{...D0.anim,[k]:v}});reset()});
  const size=(t,k)=>num(t,D0.body[k],v=>{const[lo,hi]=DATA.body[k];G.edit('players',id,{body:{...D0.body,[k]:clamp(v,lo,hi)}});reset()});
  const reset=()=>{const s=G.store[id];delete s.body;delete s.animations;G.persist();if(me.character.model==id&&!cpu)usePlayer(id)};
  const fold=(t,k,...kids)=>[el('details',{open:S.open==k},el('summary',{textContent:t,onclick:e=>{e.preventDefault();S.open=S.open==k?'':k;save();draw()}}),el('div',{},...kids))];
  const editor=[...fold('Edit models and levels','model',pick('Model',Object.entries(CHARS),id,v=>S.ed=v),text('Name',CHARS[id],v=>G.edit('names',id,v)),
-  pick('Level',G.LV.map((l,i)=>[i,G.lvName(id,i)]),lv,v=>S.lv=+v),text('Level name',G.lvName(id,lv),v=>G.edit('lvNames',id,{[lv]:v||''})),num('Wins needed (all models)',G.LV[lv][1],v=>G.edit('need',lv,v)),
+  pick('Level',G.LV.map((l,i)=>[i,G.lvName(id,i)]),lv,v=>S.lv=+v),text('Level name',G.lvName(id,lv),v=>G.edit('lvNames',id,{[lv]:v||''})),num('REP needed (all models)',G.LV[lv][1],v=>G.edit('rep',lv,v)),
   ...['skin','shirt','pants','shoes','hair'].map(color),btn('Show on court',()=>{if(!cpu){usePlayer(id);me.character.devLook=lv}}),
-  num('My wins with this model',G.store[id].wins||0,v=>{G.store[id].wins=v;G.persist()})),
+  num('My REP with this model',G.store[id].rep||0,v=>{G.store[id].rep=v;G.persist();header()})),
   ...fold('Edit size and moves','moves',el('b',{textContent:CHARS[id]}),size('Height cm','heightCm'),size('Weight kg','weightKg'),size('Wingspan cm','wingspanCm'),dflt('Dribble','dribbleStyle',T.dribbleStyle),dflt('Jumper','jumpBase',T.jumpBase),dflt('Release 1','release1',T.release),dflt('Release 2','release2',T.release),dflt('Size-up','sizeUp',T.sizeUp),dflt('Celebration','celebration',T.celebration),dflt('Dunk','dunk',T.dunk)),
   ...fold('Edit main menu','menu',...[...$('carousel').children].flatMap((t,i)=>[text('Title',t.querySelector('b').textContent,v=>G.edit('tiles',i,{title:v||''})),text('Subtitle',t.querySelector('span').textContent,v=>G.edit('tiles',i,{sub:v||''})),btn(t.hidden?'Show tile':'Hide tile',()=>G.edit('tiles',i,{hidden:!t.hidden}))])),
   ...fold('Save edits for everyone','save',el('span',{textContent:'Edits stay on this phone until you upload mods.json to GitHub.'}),

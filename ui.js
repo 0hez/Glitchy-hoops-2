@@ -5,7 +5,8 @@ const ui={screen:'home',tab:'',view:'hero'};
 const TILES=[['MyCAREER','Rookie Night: 21 points in 90 seconds','#ff7a2f',()=>play('career')],['Park 1v1','Beat your rival to 11','#c4122f',()=>play('park')],
  ['Practice Court','Free shootaround','#3ddc6e',()=>play('practice')],['MyPLAYER','Body, face, attributes, signatures','#8a5cff',()=>openPanel('builder')],
  ['Locker Room','Fits, kicks and colorways','#1fb6c9',()=>openPanel('locker')],['Courts','Four parks, four times of day','#4aa8ff',()=>openPanel('courts')],['Save / Load','Your player as JSON','#ffd23f',()=>openPanel('save')]];
-function header(){$('ovr').firstChild.textContent=overall(profile);$('who').textContent=`${profile.name} #${profile.number}`;$('vc').textContent=`${profile.vc} VC`}
+function header(){const G=window.GHH,id=me.character.model;if(G&&CHARS[id]){const l=G.level(id);
+ $('who').replaceChildren(el('b',{textContent:CHARS[id]}),el('em',{textContent:l.name}),G.bar(l.frac),el('small',{textContent:l.text}))}$('vc').textContent=`${profile.vc} VC`}
 function show(screen){ui.screen=screen;$('top').hidden=screen=='play';$('carousel').hidden=screen!='home';$('panel').hidden=screen=='home'||screen=='play';$('hud').hidden=screen!='play';$('end').hidden=true;header()}
 function play(mode){unlockAudio();sfx.ui();show('play');startMode(mode)}
 function goHome(){show('home');ui.view='hero';enterMenu()}

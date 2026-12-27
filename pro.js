@@ -109,16 +109,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>#score{display:none!importa
 #sb div{padding:2px 9px}#sb b{display:block;font:300 22px sans-serif}#sb .me{background:linear-gradient(120deg,#2f7d32,#56b04a)}#sb .sc{background:#eee;color:#d22;display:flex;align-items:center;font-size:15px}
 #hud.def #pad{display:none}#dpad{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:flex-end;z-index:30;touch-action:none}
 #dpad button{width:74px;height:74px;border-radius:50%;border:2px solid #fff;background:#000a;color:#fff;font:800 13px sans-serif;user-select:none;-webkit-user-select:none}#dpad [data-d=auto]{width:60px;height:60px}#dpad .on{background:#e8791a}
-#sel{background:radial-gradient(circle at 50% 30%,#2b4a7a,#0a0d16 70%)!important;font-family:'Big Shoulders Display',Impact,sans-serif!important}#sel h1{text-align:center;margin:8px;font-size:26px;letter-spacing:4px}
-#sel .vs b{font-size:56px!important;font-style:italic;color:#ffd23f}#sel .big{filter:drop-shadow(0 0 14px #49a3ff88)}#sel button{border-radius:6px;border-width:1px!important;text-transform:uppercase;letter-spacing:1px}
-#sel .names button{width:44%;background:linear-gradient(100deg,#1b4fa0,#0b1730)}#sel .names button.on{background:linear-gradient(100deg,#ff7a1a,#8a2c00)}
-#sel .card{position:relative;background:linear-gradient(#34507c,#101624)!important}#sel .card span{position:absolute;bottom:0;left:0;right:0;background:#000c;font-size:13px;padding:2px}
-#sel .card.p1{box-shadow:0 0 16px #ff7a1a}#sel .bar [data-a=go]{background:linear-gradient(#ffb02e,#e8601a);color:#111;font-size:20px;padding:10px 46px}</style>`);
-drawSelect=()=>{const big=id=>id?`<img class="big" src="${id}_card.png">`:'<div class="big q">?</div>',name=id=>CHARS[id]||'Random';
- sel.innerHTML=`<h1>SELECT YOUR PLAYER</h1><div class="vs">${big(pick.p1)}<b>VS</b>${big(pick.com)}</div>
- <div class="names">${['p1','com'].map(s=>`<button data-s="${s}" class="${pick.side==s?'on':''}">${s=='p1'?'1P':'CPU'} · ${name(pick[s])}</button>`).join('')}</div>
- <div class="grid">${Object.keys(CHARS).map(id=>`<button class="card ${pick.p1==id?'p1':pick.com==id?'com':''}" data-c="${id}"><img src="${id}_card.png" alt=""><span>${CHARS[id]}</span></button>`).join('')}</div>
- <div class="bar"><button data-a="back">Back</button><button data-a="go">Play</button><button data-a="random">Random</button></div>`};
+</style>`);
 const el=(id,html,parent=document.body)=>{const e=document.createElement('div');e.id=id;e.innerHTML=html;parent.appendChild(e);return e};
 const sb=el('sb','<div>OPPONENT<b></b></div><div class="me">YOUR TEAM<b></b></div><div class="sc"></div>');
 const dpad=el('dpad','<button data-d="auto">AUTO D</button><button data-d="steal">STEAL</button><button data-d="block">BLOCK</button>',$('hud'));
@@ -139,7 +130,7 @@ update=dt=>{const live=game.mode!='menu';sb.style.display=live&&!selecting?'flex
   else if(game.phase=='flight'){if(game.ball.age>.3&&game.ball.p[1]<=BR+.06)landed=true;
    if((landed||game.ball.age>5)&&!(game.drive&&game.drive.u<1))endPossession()}}
  if(live&&!selecting&&!game.over&&hasDefender()&&game.phase=='dribble'){clock=max(0,clock-(window.DEV?.on('freezeClock')?0:dt));if(!clock){why='SHOT CLOCK';game.ball.scored=false;endPossession()}}};
-// ---------- A random one of your characters in the main menu
-const showRandom=()=>{const ids=Object.keys(CHARS),id=ids[random()*ids.length|0];me.character.model=id;loadModel(id)};
-const oldMenu=enterMenu;enterMenu=()=>{loose=null;landed=false;oldMenu();showRandom()};showRandom();
+// ---------- the main menu always shows the player you selected
+const showPicked=()=>{const id=pick.p1;if(window.usePlayer)usePlayer(id);else{me.character.model=id;loadModel(id)}header()};
+const oldMenu=enterMenu;enterMenu=()=>{loose=null;landed=false;oldMenu();showPicked()};
 })();
