@@ -50,9 +50,13 @@ const quiet=()=>{};
 // soft net swoosh (synthesized) for buckets that hit the rim first
 function netSwoosh(){if(!audio||muted)return;const d=.34,n=audio.sampleRate*d|0,buf=audio.createBuffer(1,n,audio.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=(random()*2-1)*pow(sin(PI*i/n),2);
  const t=audio.currentTime,s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=buf;f.type='bandpass';f.Q.value=.8;f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(900,t+d);g.gain.value=.22;s.connect(f).connect(g).connect(audio.destination);s.start()}
+// Synthesized ball-on-court hit: floor thump, hollow air ring, leather slap and a faint gym echo
+function ballHit(v){const p=.94+random()*.12;
+ tone(165*p,62*p,.14,.5*v);tone(96*p,52*p,.19,.28*v);tone(330*p,285*p,.085,.11*v,'triangle');tone(690*p,640*p,.045,.035*v);
+ noise(.022,.35*v,1700*p,.9);noise(.04,.18*v,520,1.2);noise(.05,.05*v,900,.7,.065)}
 const sfx={
- dribble(){playClip('bounce',.3)},
- bounce(v){playClip('bounce',clamp(v/12,.12,.5))},
+ dribble(){ballHit(.8)},
+ bounce(v){ballHit(clamp(v/10,.2,1))},
  swish(clean){clean?playClip('swish'):netSwoosh()},
  floor:quiet,rim(v){const a=clamp((v||3)/8,.25,1);tone(640,610,.22,.16*a,'triangle');tone(1470,1430,.12,.06*a);noise(.05,.25*a,2400,2)},board:quiet,green:quiet,slam:quiet,squeak:quiet,
  ui(){tone(520,780,.07,.08,'triangle')}};

@@ -132,19 +132,22 @@ function movePlayer(dt,locked){
  game.squeakT-=dt;if(game.squeakT<0&&sp>2.5&&random()<dt*2){sfx.squeak();game.squeakT=.5}}
 // back = 0 facing the rim, +-1 backing down (the sign is the spin direction), +-2 finishing the 360
 function turnBack(dt){const mine=!(typeof cpu!='undefined'&&cpu),live=mine&&game.phase=='dribble';me.spin=me.spin||0;me.back=me.back||0;
- if(!live){me.back=0;me.held=0;if(me.spin){const a=Math.atan2(sin(me.spin),cos(me.spin));me.spin=abs(a)<.03?0:a*max(0,1-dt*14)}return}
- if(abs(me.back)==2){const s=me.back/2;me.spin+=s*10*dt;if(me.spin*s>=2*PI){me.spin=0;me.back=0}return}
+ me.cool=max(0,(me.cool||0)-dt); // 5 s wait between backward spin moves
+ if(!live){if(me.back)me.cool=5;me.back=0;me.held=0;if(me.spin){const a=Math.atan2(sin(me.spin),cos(me.spin));me.spin=abs(a)<.03?0:a*max(0,1-dt*14)}return}
+ if(abs(me.back)==2){const s=me.back/2;me.spin+=s*10*dt;if(me.spin*s>=2*PI){me.spin=0;me.back=0;me.cool=5}return}
+ const was=me.back;
  me.held=input.y>.6?(me.held||0)+dt:0;
- if(!me.back&&me.held>.18)me.back=input.x>.15?-1:input.x<-.15?1:game.handler.hand||1;
+ if(!me.back&&!me.cool&&me.held>.18)me.back=input.x>.15?-1:input.x<-.15?1:game.handler.hand||1;
  if(me.back&&input.y<.3)me.back=abs(me.spin)>1.4?me.back*2:0;
- if(abs(me.back)<2){me.spin+=(me.back*PI*.92-me.spin)*min(1,dt*(me.back?4.5:9));if(!me.back&&abs(me.spin)<.02)me.spin=0}}
+ if(abs(me.back)<2){me.spin+=(me.back*PI*.92-me.spin)*min(1,dt*(me.back?4.5:9));if(!me.back&&abs(me.spin)<.02)me.spin=0}
+ if(was&&!me.back)me.cool=5}
 function startMove(name){game.handler.queue=[name];me.stamina=max(0,me.stamina-.035)}
 // Run the dribble and return this frame's pose, events and ball position
 function dribbleStep(dt,prof){
  const k=me.character.dims.k,style=DATA.anims.dribbleStyle[prof.animations.dribbleStyle];
  if(game.sizeQueue.length&&!game.handler.queue.length&&game.handler.name=='cycle')game.handler.queue=[game.sizeQueue.shift()];
  const r=game.handler.step(dt,me,k,style);
- for(const e of r.events)if(e=='bounce')sfx.dribble();
+ for(const e of r.events)if(e=='bounce'&&game.mode!='menu'&&ui.screen=='play'&&document.getElementById('sel')?.hidden!==false)sfx.dribble();
  game.ball.p=[...game.handler.world];game.ball.w=[9,0,0];game.ball.spin=mmul(axisAngle(actorRight(me.yaw),-7*dt),game.ball.spin);
  return r}
 function updatePlayer(dt){

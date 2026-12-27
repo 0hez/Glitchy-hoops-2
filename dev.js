@@ -42,8 +42,23 @@ const tog=(k,t)=>btn(t,()=>S.t[k]=!S.t[k],S.t[k]);
 const pick=(t,entries,cur,fn)=>{const s=el('select',{'aria-label':t,onchange:()=>{fn(s.value);save();draw()}},...entries.map(([v,n])=>el('option',{value:v,textContent:n})));s.value=cur;return el('label',{},t+' ',s)};
 const range=(t,lo,hi,step,v,fn)=>el('label',{},t+' ',el('input',{type:'range',min:lo,max:hi,step,value:v,oninput:e=>{fn(+e.target.value);save()}}));
 const hex=a=>'#'+a.map(v=>Math.round(min(1,v)*255).toString(16).padStart(2,'0')).join(''),rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+// Colour control that stays open while you drag: square, hue / saturation / brightness sliders and hex
+let openColor='';
+const hsv2hex=(h,s,v)=>{const f=n=>{const k=(n+h/60)%6;return Math.round(255*v*(1-s*max(0,min(k,4-k,1)))).toString(16).padStart(2,'0')};return'#'+f(5)+f(3)+f(1)};
+const hex2hsv=x=>{const[r,g,b]=rgb(x),v=max(r,g,b),d=v-min(r,g,b);let h=!d?0:v==r?((g-b)/d)%6:v==g?(b-r)/d+2:(r-g)/d+4;return[(h*60+360)%360,v?d/v:0,v]};
+function picker(key,label,value,set){let[h,s,v]=hex2hsv(value),wait=0,cur=value;
+ const chip=el('span'),dot=el('i'),pad=el('div'),code=el('input',{type:'text',maxLength:7,spellcheck:false});
+ chip.style.cssText='display:inline-block;width:22px;height:22px;border-radius:5px;border:1px solid #fff8;vertical-align:middle;margin-right:8px';
+ pad.style.cssText='position:relative;height:150px;border-radius:8px;touch-action:none;margin:6px 0';dot.style.cssText='position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 3px #000;pointer-events:none';pad.append(dot);
+ const paint=typed=>{cur=hsv2hex(h,s,v);chip.style.background=cur;if(!typed)code.value=cur;pad.style.background=`linear-gradient(transparent,#000),linear-gradient(90deg,#fff,transparent),hsl(${h} 100% 50%)`;dot.style.left=s*100+'%';dot.style.top=(1-v)*100+'%'};
+ const send=typed=>{paint(typed);wait||=setTimeout(()=>{wait=0;set(cur)},60)};
+ const bars=[['Hue',360,()=>h,x=>h=x],['Saturation',100,()=>s*100,x=>s=x/100],['Brightness',100,()=>v*100,x=>v=x/100]].map(([name,hi,get,put])=>{const i=el('input',{type:'range',min:0,max:hi,value:get()});i.style.width='100%';i.oninput=()=>{put(+i.value);send()};return{i,get,row:el('label',{},name,i)}});
+ const drag=e=>{const r=pad.getBoundingClientRect();s=clamp((e.clientX-r.left)/r.width,0,1);v=1-clamp((e.clientY-r.top)/r.height,0,1);bars.forEach(b=>b.i.value=b.get());send()};
+ pad.onpointerdown=e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);drag(e)};pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))drag(e)};
+ code.oninput=()=>{const x=code.value.trim().replace(/^#?/,'#');if(/^#[0-9a-f]{6}$/i.test(x)){[h,s,v]=hex2hsv(x);bars.forEach(b=>b.i.value=b.get());send(true)}};
+ paint();return el('details',{open:openColor==key,ontoggle:e=>{if(e.target.open)openColor=key;else if(openColor==key)openColor=''}},el('summary',{},chip,label),pad,...bars.map(b=>b.row),el('label',{},'Hex ',code))}
 function courtSec(){const id=profile.court,o=S.court[id]||{},c={...DATA.courts[id],...o},set=v=>{S.court[id]={...S.court[id],...v};save();setCourt(id)};
- const col=(t,k)=>el('label',{},t+' ',el('input',{type:'color',value:hex(c[k]),oninput:e=>set({[k]:rgb(e.target.value)})}));
+ const col=(t,k)=>picker('court-'+k,t,hex(c[k]),x=>set({[k]:rgb(x)}));
  const sky=(t,sun,sunColor,night,exposure)=>btn(t,()=>set({sun,sunColor,night,exposure}));
  return[...sec('Court',pick('Park',Object.entries(DATA.courts).map(([i,v])=>[i,v.name]),id,v=>{profile.court=v;setCourt(v);saveProfile()}),col('Floor','floorA'),col('Floor 2','floorB'),col('Lines and paint','paint'),
    pick('Floor design',[0,1,2,3].map(n=>[n,'Style '+n]),c.floorType,v=>set({floorType:+v})),pick('Scenery',[['','City'],['alps','Alps'],['halong','Ha Long Bay'],['iceland','Iceland']],c.pano||'',v=>set({pano:v||undefined})),btn('Reset court',()=>{delete S.court[id];setCourt(id)})),
@@ -69,7 +84,7 @@ function draw(){if(pane.hidden)return;if(!open_())return loginForm();
  const G=window.GHH,m=G.mods||{names:{},looks:{},players:{},tiles:{},rep:{},lvNames:{}},id=S.ed||'ch01',lv=S.lv||0,D0=DATA.models[id],T=DATA.anims;
  const text=(t,v,fn)=>el('label',{},t+' ',el('input',{type:'text',value:v,maxLength:40,onchange:e=>{fn(e.target.value.trim()||undefined);draw()}}));
  const num=(t,v,fn)=>el('label',{},t+' ',el('input',{type:'number',value:v,min:0,max:9999,style:'width:72px',onchange:e=>{fn(max(0,Math.round(+e.target.value)||0));draw()}}));
- const color=(k)=>{const cur=G.looks(id)[lv];return el('label',{},k+' ',el('input',{type:'color',value:cur[k]||'#808080',onchange:e=>{G.edit('looks',id,{[lv]:{...G.looks(id)[lv],[k]:e.target.value}});draw()}}),btn('×',()=>{const l={...G.looks(id)[lv]};delete l[k];G.edit('looks',id,{[lv]:l})}))};
+ const color=k=>{const cur=G.looks(id)[lv];return el('div',{},picker(id+lv+k,k,cur[k]||'#808080',x=>{if(me.character.model!=id||me.character.devLook!=lv)view(id,lv);G.edit('looks',id,{[lv]:{...G.looks(id)[lv],[k]:x}})}),btn('Reset '+k,()=>{const l={...G.looks(id)[lv]};delete l[k];G.edit('looks',id,{[lv]:l})}))};
  const dflt=(t,k,table)=>pick(t,Object.entries(table).map(([i,v])=>[i,v.name]),D0.anim[k],v=>{G.edit('players',id,{anim:{...D0.anim,[k]:v}});reset()});
  const size=(t,k)=>num(t,D0.body[k],v=>{const[lo,hi]=DATA.body[k];G.edit('players',id,{body:{...D0.body,[k]:clamp(v,lo,hi)}});reset()});
  const reset=()=>{const s=G.store[id];delete s.body;delete s.animations;G.persist();if(me.character.model==id&&!cpu)usePlayer(id)};
