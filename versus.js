@@ -24,13 +24,11 @@ function tagParts(v,ix,img,J,skinRef){const c=document.createElement('canvas');c
   for(const e of list){part[e.i]=p;eff[e.i]=p!=5?p:q[e.i*3+2]?0:q[e.i*3]<0?3:q[e.i*3+1]<0?2:1}}
  return{part,lum,q,eff}}
 const BN=['Hips','Spine2','Head','RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand','RightUpLeg','RightLeg','RightFoot','LeftUpLeg','LeftLeg','LeftFoot'];
-const mProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 nn;layout(location=2)in vec2 t;layout(location=3)in vec3 sk;layout(location=4)in float rg;layout(location=5)in vec3 qq;flat out int r;out vec3 s;out vec3 rest;
+const mProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 nn;layout(location=2)in vec2 t;layout(location=3)in vec3 sk;layout(location=4)in float rg;layout(location=5)in vec3 qq;flat out int r;out vec3 s;
 uniform mat4 VP,bones[15];out vec3 p,n;out vec2 uv;
-void main(){mat4 m=bones[int(sk.x)]*sk.z+bones[int(sk.y)]*(1.-sk.z);p=(m*vec4(a,1)).xyz;n=mat3(m)*nn;uv=t;r=int(rg+.5);s=qq;rest=a;gl_Position=VP*vec4(p,1);}`,
-lit+`in vec3 p,n;in vec2 uv;out vec4 o;uniform sampler2D map;flat in int r;in vec3 s;uniform vec4 tint[5];uniform float avg[5];in vec3 rest;
-void main(){vec4 c=texture(map,uv);if(c.a<.4)discard;int k=r;if(r==5)k=s.z>.5?0:s.x<0.?3:s.y<0.?2:1;if(k<5&&tint[k].a>.5){float l=dot(c.rgb,vec3(.3,.6,.1));c.rgb=tint[k].rgb*clamp(l/max(avg[k],.08),.6,1.4);
-if(k==1){float row=floor(rest.y*30.),g=hs(vec2(floor((rest.x+rest.z*.6)*13.+hs(vec2(row,3.))*9.),row));
- if(g>.84)c.rgb*=.3;else if(g>.76)c.rgb=mix(c.rgb,vec3(0.,.95,1.),.75);else if(g>.68)c.rgb=mix(c.rgb,vec3(1.,.1,.75),.75);else if(g>.62)c.rgb=mix(c.rgb,vec3(1.),.55);}}vec3 N=normalize(n);if(dot(N,eye-p)<0.)N=-N;o=vec4(shade(c.rgb,N,p,.7,.025),0);}`);
+void main(){mat4 m=bones[int(sk.x)]*sk.z+bones[int(sk.y)]*(1.-sk.z);p=(m*vec4(a,1)).xyz;n=mat3(m)*nn;uv=t;r=int(rg+.5);s=qq;gl_Position=VP*vec4(p,1);}`,
+lit+`in vec3 p,n;in vec2 uv;out vec4 o;uniform sampler2D map;flat in int r;in vec3 s;uniform vec4 tint[5];uniform float avg[5];
+void main(){vec4 c=texture(map,uv);if(c.a<.4)discard;int k=r;if(r==5)k=s.z>.5?0:s.x<0.?3:s.y<0.?2:1;if(k<5&&tint[k].a>.5){float l=dot(c.rgb,vec3(.3,.6,.1));c.rgb=tint[k].rgb*clamp(l/max(avg[k],.08),.6,1.4);}vec3 N=normalize(n);if(dot(N,eye-p)<0.)N=-N;o=vec4(shade(c.rgb,N,p,.7,.025),0);}`);
 const models={};
 function loadModel(id){if(models[id])return;if(id=='custom'){models[id]={ready:true,coded:true};return}const M=models[id]={ready:false};
  fetch(`${id}.bin`).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(async buf=>{
