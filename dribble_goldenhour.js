@@ -1,8 +1,8 @@
 'use strict';
-// GOLDEN HOUR DRIBBLE PACKAGE: an extra choice under "Dribble style". Other styles run exactly as before.
-// Load this right after config.js.
+// CLASSIC DRIBBLE PACKAGE: the original dribbling, as its own choice under "Dribble style".
+// Keeps the old package's file name and key, so a saved selection still works.
 (()=>{
-DATA.anims.dribbleStyle.goldenhour={name:'Golden Hour Package',rate:1,height:1,wide:1,pack:'gh'};
+DATA.anims.dribbleStyle.goldenhour={name:'Classic Package',rate:1,height:1,wide:1,pack:'gh'};
 // the rest hooks into game code, so it waits until every script has loaded
 addEventListener('DOMContentLoaded',()=>{
 const MOVES={
@@ -30,10 +30,10 @@ const MOVES={
   hip:[[0,.11],[.2,.26],[.42,.28],[.72,.12]],shift:[[0,0],[.72,0]],lean:[[0,.2],[.22,.44],[.45,.14],[.72,.18]],
   roll:[[0,0],[.72,0]],turn:[[0,0],[.45,.14],[.72,0]],steps:[{t:.06,foot:-1,to:[.25,.38],d:.16},{t:.42,foot:-1,to:[.26,-.06],d:.16},{t:.46,foot:1,to:[.3,-.22],d:.16}],push:{t:.38,side:0,fwd:-3.8}}
 };
-function ghCycle(style,speed){const h=style.height,w=style.wide,run=clamp(speed/3.8,0,1),y=v=>BR+(v-BR)*h*(1-run*.05),x=.41*w,f=.22+run*.16,r=1/style.rate;
+function oldCycle(style,speed){const h=style.height,w=style.wide,run=clamp(speed/3.8,0,1),y=v=>BR+(v-BR)*h*(1-run*.05),x=.41*w,f=.22+run*.16,r=1/style.rate;
  return{end:1,segs:[{d:.13*r,to:[x+.01,y(.95),f+.02],who:1,n:[.25,1,-.05],ease:'out'},{d:.12*r,to:[x,y(.73),f+.08],who:1,n:[.2,1,-.15],ease:'in'},
   {d:.12*r,to:[x,BR,f+.15],who:0},{d:.17*r,to:[x,y(.86),f],who:0,n:[.25,1,0]}]}}
-function ghHands(E,t,side,k,hip){
+function oldHands(E,t,side,k,hip){
  const{segs,len:total}=E;
  return[1,-1].map(s=>{const rel=s*side; // +1 starting hand, -1 receiving hand
   const holding=segs.find(g=>g.who===rel&&t>=g.a&&t<=g.b);
@@ -49,16 +49,14 @@ function ghHands(E,t,side,k,hip){
    else{const low={w:add(last.w,[0,-1,0],.08),f:norm([0,-.8,.6]),n:[0,-1,0]};h=q<.1?mixHand(last,low,smooth(q/.1)):mixHand(low,guard,smooth((q-.1)/.24))}}
   if(next&&!(before&&nextT-before.b<.4)){const lead=.22;h=mixHand(h,next,smooth(1-(nextT-t)/lead))}
   return outsideTorso(h,k,hip)})}
-function ghStep(dt,A,k,style){
-   if(!this.move){this.move=ghCycle(style,hypot(A.vx,A.vz));this.name='cycle';this.move.start=this.move.start||null}
-   if(!this.move.start){const p=startPoint(this.move);this.move.start=[p[0]*this.hand,p[1]*k,p[2]]}
-   // keeps the current footwork code from pulling these steps inward
-   A.stanceW=.25-.022*hypot(A.vx,A.vz);
+function oldStep(dt,A,k,style){
+   if(!this.move){this.move=oldCycle(style,hypot(A.vx,A.vz));this.name='cycle';this.move.start=this.move.start||null}
+   if(!this.move.start){const p=startPoint(this.move);this.move.start=this.carry||[p[0]*this.hand,p[1]*k,p[2]];this.carry=null}
    const M=this.move;let E=evalMove(M,this.t,this.hand,k);
    // queued move starts while the ball is in the hand, so there is never a teleport
    // a new move cancels the current one as soon as the ball touches either hand
-   if(this.queue.length&&E.g.who!==0&&(this.name=='cycle'||this.t>.02)){const held=moveBallLocal(E.g,E.u),next=this.queue.shift();if(E.g.who===-1)this.hand*=-1;ghBegin.call(this,next,held,k);E=evalMove(this.move,0,this.hand,k);this.t=0}
-   const m=this.move;this.t+=dt*(this.name=='cycle'?1:sqrt(style.rate));E=evalMove(m,this.t,this.hand,k);
+   if(this.queue.length&&E.g.who!==0&&(this.name=='cycle'||this.t>.02)){const held=moveBallLocal(E.g,E.u),next=this.queue.shift();if(E.g.who===-1)this.hand*=-1;oldBegin.call(this,next,held,k);E=evalMove(this.move,0,this.hand,k);this.t=0}
+   const m=this.move;this.t+=dt*(this.name!='cycle'?sqrt(style.rate)*2.1:this.queue.length?4:1);E=evalMove(m,this.t,this.hand,k);
    const out={E,events:[],push:null};
    if(E.i!=this.lastSeg){const g=E.g;
     if(!g.who&&g.to[1]<=BR+1e-6){this.release=toWorld(A,g.from);const l=toWorld(A,g.to);this.floor=[l[0]+A.vx*(g.b-g.a),BR,l[2]+A.vz*(g.b-g.a)]}
@@ -71,19 +69,29 @@ function ghStep(dt,A,k,style){
    else{const l=moveBallLocal(g,u),c=toWorld(A,g.to);this.world=[mix(this.floor[0],c[0],u),l[1],mix(this.floor[2],c[2],u)]}
    const t=this.t,hipRun=.09+hypot(A.vx,A.vz)*.02,key=(n,d)=>m[n]?keyed(m[n],t):d,s=this.hand;
    const hip=key('hip',hipRun+(E.i==1?.015:0)),b=[hip*k,key('shift',0)*s,0,key('lean',.14+hypot(A.vx,A.vz)*.04),key('roll',0)*s,-key('turn',0)*s,key('turn',0)*s*.5,.03];
-   out.pose={b,h:ghHands(E,t,s,k,b[0])};out.holdGlide=m.hold&&t>m.hold[0]&&t<m.hold[1];
+   out.pose={b,h:oldHands(E,t,s,k,b[0])};out.holdGlide=m.hold&&t>m.hold[0]&&t<m.hold[1];
    out.finished=t>=E.len&&this.name!='cycle'?this.name:null;
    if(t>=E.len){this.hand*=m.end;this.move=null;this.t=0;this.lastSeg=-1}
    return out}
-function ghBegin(name,held,k){const src=MOVES[name],s=this.hand;
-   this.move={...src,segs:src.segs,start:held,steps:src.steps.map(x=>({...x})),pushed:false};this.name=name;this.t=0;this.lastSeg=-1;this.count++}
-const h=game.handler,baseStep=h.step,baseCycle=cycleMove,basePlayer=updatePlayer;
-cycleMove=(style,speed)=>style.pack=='gh'?ghCycle(style,speed):baseCycle(style,speed);
+function oldFeet(feet,A,D,dt,events,airLift){
+ const sp=hypot(A.vx,A.vz),k=D.k;
+ for(const e of events)if(e.step){const f=feet[e.step>0?0:1];f.from=[...f.p];f.local=[e.to[0]*k,e.to[1]*k];f.t=0;f.d=e.d;f.hold=.3}
+ for(const f of feet){
+  if(airLift!==null){const t=toWorld(A,[f.s*.17*k,D.ankle+airLift,.04]);f.p=t;f.t=1;f.pitch=clamp(airLift*1.2,0,.6);f.local=null;continue}
+  const home=add(toWorld(A,f.local?[f.local[0],D.ankle,f.local[1]]:[f.s*(.25-.022*sp)*k,D.ankle,f.s*.045]),[A.vx,0,A.vz],f.local?.04:.17);
+  if(f.t<1){f.t=min(1,f.t+dt/f.d);const u=smooth(f.t);f.p=mix3(f.from,home,u);f.p[1]=D.ankle+sin(PI*f.t)*(f.local?.06:.13);f.pitch=sin(PI*f.t)*.35;if(f.t>=1)f.local=null}
+  else{f.p[1]=D.ankle;f.pitch=0;f.hold-=dt;const far=hypot(f.p[0]-home[0],f.p[2]-home[2]);
+   if((far>(f.hold>0?.55:.22)||far>.7)&&feet.every(o=>o===f||o.t>=.75)){f.from=[...f.p];f.t=0;f.local=null;f.d=.24-.022*min(sp,4)}}}}
+function oldBegin(name,held,k){const src=MOVES[name],s=this.hand;
+ this.move={...src,segs:src.segs,start:held,steps:src.steps.map(x=>({...x})),pushed:false};this.name=name;this.t=0;this.lastSeg=-1;this.count++}
+const h=game.handler,baseStep=h.step,baseCycle=cycleMove;
+cycleMove=(style,speed)=>style.pack=='gh'?oldCycle(style,speed):baseCycle(style,speed);
+// original footwork (no leg-length limit) for your player while this package is on
+const baseFeet=stepFeet;
+stepFeet=(feet,A,...rest)=>A===me&&h.gh?oldFeet(feet,A,...rest):baseFeet(feet,A,...rest);
 h.step=function(dt,A,k,style){
- const gh=style.pack=='gh';
- if(gh!==!!this.gh){this.gh=gh;this.move=null;this.name='cycle';this.t=0;this.lastSeg=-1;this.carry=null}
- return gh?ghStep.call(this,dt,A,k,style):baseStep.call(this,dt,A,k,style)};
-// these moves travel by their own push, without the extra slide and snatchback hop
-updatePlayer=dt=>{basePlayer(dt);if(h.gh){game.slide=null;game.sb=0}};
+ const old=style.pack=='gh';
+ if(old!==!!this.gh){this.gh=old;this.move=null;this.name='cycle';this.t=0;this.lastSeg=-1;this.carry=null}
+ return old?oldStep.call(this,dt,A,k,style):baseStep.call(this,dt,A,k,style)};
 });
 })();
