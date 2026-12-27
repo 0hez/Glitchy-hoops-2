@@ -16,7 +16,7 @@ const mProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 nn;layou
 uniform mat4 VP,bones[15];out vec3 p,n;out vec2 uv;
 void main(){mat4 m=bones[int(sk.x)]*sk.z+bones[int(sk.y)]*(1.-sk.z);p=(m*vec4(a,1)).xyz;n=mat3(m)*nn;uv=t;r=int(rg+.5);gl_Position=VP*vec4(p,1);}`,
 lit+`in vec3 p,n;in vec2 uv;out vec4 o;uniform sampler2D map;flat in int r;uniform vec4 tint[5];uniform float avg[5];
-void main(){vec4 c=texture(map,uv);if(c.a<.4)discard;if(tint[r].a>.5){float l=dot(c.rgb,vec3(.3,.6,.1));c.rgb=tint[r].rgb*clamp(l/max(avg[r],.08),.25,1.6);}vec3 N=normalize(n);if(dot(N,eye-p)<0.)N=-N;o=vec4(shade(c.rgb,N,p,.7,.025),0);}`);
+void main(){vec4 c=texture(map,uv);if(c.a<.4)discard;if(tint[r].a>.5){float l=dot(c.rgb,vec3(.3,.6,.1));c.rgb=tint[r].rgb*clamp(l/max(avg[r],.08),.6,1.5);}vec3 N=normalize(n);if(dot(N,eye-p)<0.)N=-N;o=vec4(shade(c.rgb,N,p,.7,.025),0);}`);
 const models={};
 function loadModel(id){if(models[id])return;const M=models[id]={ready:false};
  fetch(`${id}.bin`).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(async buf=>{

@@ -10,13 +10,14 @@ const LV=[['1',0],['2A',1],['2B',2],['3',4],['4',6],['5',9],['6',12]],user=me.ch
 for(const id in CHARS){const s=store[id]||(store[id]={});if(!s.sig){delete s.body;delete s.animations;s.sig=1}}persist();
 const sigBase=(id,fb)=>({...copy(fb),body:{...DATA.models[id].body},animations:{...fb.animations,...DATA.models[id].anim}});
 const unlocked=(id,i)=>window.DEV?.on('unlockAll')||(store[id].wins||0)>=LV[i][1];
-function looks(id){const[a,b,c]=DATA.models[id].colors;return[{},{shirt:a},{shirt:a,pants:b},{shirt:b,pants:b,shoes:c},{shirt:c,pants:'#15151a',shoes:a,hair:a},{skin:'#3b2417',hair:'#0c0a09',shirt:'#111116',pants:a,shoes:'#f4f4f4'},store[id].tint||{}]}
+function looks(id){const[a,b,c]=DATA.models[id].colors;return[{},{shirt:a},{shirt:a,pants:b},{shirt:b,pants:b,shoes:c},{shirt:c,pants:'#15151a',shoes:a,hair:a},{skin:'#5c3a28',hair:'#0c0a09',shirt:'#111116',pants:a,shoes:'#f4f4f4'},store[id].tint||{}].map((l,i)=>window.GHH.mods?.looks[id]?.[i]||l)}
+window.GHH={store,persist,LV,looks,unlocked};
 function apply(actor,id,fallback){const s=store[id]||{},p=sanitize({...sigBase(id,fallback),...copy(s)});
  for(const k of KEEP)actor.profile[k]=p[k];actor.character.build(actor.profile);actor.character.loaded=id}
 window.usePlayer=id=>{apply(me,id,base);me.character.model=id;loadModel(id)};
 window.keepPlayer=()=>{const id=me.character.loaded,s=store[id]||(store[id]={});for(const k of KEEP)s[k]=copy(profile[k]);persist()};
 const oldSave=saveProfile;saveProfile=()=>{if(editing&&game.mode=='menu'&&ui.screen=='builder'){const s=store[editing]||(store[editing]={});for(const k of KEEP)s[k]=copy(profile[k]);persist()}oldSave()};
-const oldDraw=c=>{const d=c.draw;c.draw=(...a)=>{tintFor=store[c.model]&&(c===user||c.devLook!=null)?looks(c.model)[c.devLook??store[c.model].look??0]:{};d(...a)}};oldDraw(me.character);oldDraw(rival.character);
+const oldDraw=c=>{const d=c.draw;c.draw=(...a)=>{const i=c.previewLook??c.devLook??(c===user?store[c.model]?.look||0:c.pickLook||0);tintFor=store[c.model]?looks(c.model)[i]:{};d(...a)}};oldDraw(me.character);oldDraw(rival.character);
 // the chosen players bring their own saved setup into the game
 document.addEventListener('click',e=>{if(e.target.closest('#sel [data-a="go"]')){const r=rival;apply(me,me.character.model,base);apply(r,r.character.model,rivalBase)}},false);
 const box=el('div',{id:'roster',hidden:true});document.body.append(box);
@@ -37,9 +38,9 @@ function looksTab(){const id=Object.keys(CHARS).find(i=>CHARS[i]==ui.tab),s=stor
  if(user.model!=id){apply(me,id,base);user.model=id;loadModel(id);header()}
  const T=DATA.anims,an=me.profile.animations;
  $('pbody').replaceChildren(el('div',{className:'cap',textContent:`${wins} wins. ${feet(me.profile.body.heightCm)}, ${T.dribbleStyle[an.dribbleStyle].name} dribble, ${T.jumpBase[an.jumpBase].name} jumper.`}),
-  el('div',{className:'looks'},...LV.map(([name,need],i)=>{const open=unlocked(id,i),on=(s.look||0)==i;
-   return el('button',{type:'button',className:(on?'on ':'')+(open?'':'locked'),disabled:!open,onclick:()=>{s.look=i;persist();looksTab()}},
-    el('img',{src:id+'_card.png',alt:''}),el('b',{textContent:i==6?'Level 6 Custom':'Level '+name}),
+  el('div',{className:'looks'},...LV.map(([name,need],i)=>{const open=unlocked(id,i),on=(s.look||0)==i,shown=(user.previewLook??s.look??0)==i;
+   return el('button',{type:'button',className:(shown?'on ':'')+(open?'':'locked'),onclick:()=>{user.previewLook=i;user.devLook=null;if(open){s.look=i;persist()}looksTab()}},
+    el('img',{src:id+'_card.png',alt:'','data-look':i}),el('b',{textContent:window.GHH.lvName(id,i)}),
     el('i',{},...Object.values(looks(id)[i]).map(c=>{const d=el('u');d.style.background=c;return d})),
     el('span',{textContent:open?(on?'Equipped':'Tap to equip'):`🔒 Win ${need-wins} more`}))})),
   ...(unlocked(id,6)?[el('button',{type:'button',textContent:'Edit custom colors',onclick:()=>{editing=store.last=id;oldOpen('builder');$('ptitle').textContent=CHARS[id];openTab('Colors')}})]:[]))}
