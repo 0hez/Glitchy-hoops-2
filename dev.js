@@ -98,6 +98,7 @@ function draw(){if(pane.hidden)return;if(!open_())return loginForm();
   ...fold('Save edits for everyone','save',el('span',{textContent:'Edits stay on this phone until you upload mods.json to GitHub.'}),
    btn('Download mods.json',()=>el('a',{href:URL.createObjectURL(new Blob([G.exportMods()],{type:'application/json'})),download:'mods.json'}).click()),
    btn('Import',()=>{const t=prompt('Paste mods.json');if(t)try{G.importMods(t)}catch{alert('That file text is not valid')}}),btn('Erase my edits',()=>{if(confirm('Erase all edits on this phone?'))G.resetMods()}))];
+ editor.push(...fold('Soundtrack songs','music',...window.MUSIC.controls(draw)));
  const parts=w=='play'?[match,courtSec(),playerSec(),unlock]:w=='courts'?[courtSec(),playerSec(),unlock]:w=='select'?[unlock,playerSec(),courtSec()]:[unlock,playerSec(),courtSec(),match];
  pane.replaceChildren(...[master,...(S.on?[...parts,editor,misc]:[])].flat());pane.scrollTop=top;pane.dataset.w=w}
 function c2(){me.character.devLook=rival.character.devLook=null}
