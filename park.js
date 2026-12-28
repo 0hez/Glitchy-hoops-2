@@ -16,16 +16,14 @@ const MAPS={
  city:['City Blocks',[.2,.2,.22],[.5,.48,.45],[[.16,.3,.62],[.6,.18,.14],[.13,.42,.34],[.35,.22,.55]],()=>{const c=[[.55,.25,.18],[.45,.3,.22],[.62,.4,.28],[.38,.2,.18]];ring((x,z,i)=>house(x,z,6,5,1.6*(4+i*7%3),c[i%4]));for(let x=-28;x<=28;x+=8)leaf(x,12);box([14,.8,22],[1.2,1.6,1.2],[.6,.58,.54]);ball([14,2.8,22],1.2,[.95,.45,.1],6)}],
  night:['Neon Nights',[.07,.07,.1],[.16,.15,.2],[[.04,.45,.55],[.55,.05,.4],[.25,.1,.55],[.05,.2,.5]],()=>{const g=[[.2,.28,.4],[.28,.2,.38],[.15,.3,.33]],n=[[1,.1,.7],[.1,.9,1],[1,.8,.1]];ring((x,z,i)=>{const h=1.6*(6+i*5%6);house(x,z,5.4,5,h,g[i%3],2);box([x,h*.55,z<0?z+2.7:z>30?z-2.7:z],[3,.35,.15],n[i%3],7)});for(let x=-28;x<=28;x+=8)lamp(x,12,n[abs(x)%3]);for(let i=0;i<4;i++)box([14,.6+i*1.2,22],[2.4-i*.5,.25,2.4-i*.5],n[i%3],7)}],
  brick:['Brickside Yards',[.3,.2,.16],[.45,.33,.26],[[.66,.38,.1],[.2,.24,.3],[.5,.12,.1],[.12,.33,.4]],()=>{const art=[[.95,.4,.1],[.1,.7,.6],[.9,.8,.2],[.8,.2,.5]];ring((x,z,i)=>{const h=1.6*(3+i%2);house(x,z,6.2,5,h,[.5,.2,.13]);if(z<0)for(let k=0;k<3;k++)box([x-2+k*2,.9,z+2.6],[1.8,1.2+(i+k)%3*.4,.08],art[(i+k)%4]);if(i%3==0)add_(cyl,[x,h+1.4,z],[2,2,2],6,[.36,.23,.14])});for(let x=-28;x<=28;x+=8)lamp(x,12,[1,.7,.3]);for(const[x,z]of[[13,21],[15,21.5],[14,23]])post(x,z,1.3,1.1,[.2,.35,.5])}],
- alps:['Alpine Village',[.75,.78,.82],[.55,.4,.26],[[.55,.1,.1],[.1,.3,.5],[.1,.35,.2],[.3,.3,.36]],()=>{ring((x,z,i)=>{if(i%2){house(x,z,4.6,4,3.2,[.42,.26,.15],3,[.95,.96,1]);box([x,3.7,z],[3,.7,3],[.95,.96,1])}else{pine(x-1.4,z,1.6);pine(x+1.6,z+1,1.2)}});for(let x=-28;x<=28;x+=8)pine(x,12,.9);for(let i=0;i<3;i++)ball([14,.9+i*1.3,22],1.1-i*.3,[.97,.98,1],6)}],
- halong:['Bay Docks',[.45,.31,.18],[.62,.46,.28],[[.04,.42,.45],[.7,.22,.15],[.75,.55,.1],[.1,.25,.5]],()=>{const c=[[.93,.62,.45],[.45,.75,.7],[.95,.8,.4]];ring((x,z,i)=>{if(i%2)house(x,z,4.6,4,3.2,c[i%3],3,[.55,.14,.1]);else palm(x,z)});for(let x=-28;x<=28;x+=8){lamp(x,12,[1,.25,.1]);palm(x+4,34)}box([14,1,22],[1,2,4],[.5,.2,.1]);box([14,3.4,22],[.15,3,.15],[.3,.2,.1]);box([14,3.6,23],[.1,2.2,1.8],[.9,.3,.15])}],
- iceland:['Highland Camp',[.11,.12,.13],[.34,.36,.34],[[.14,.36,.52],[.3,.42,.16],[.5,.28,.12],[.28,.2,.42]],()=>{ring((x,z,i)=>{if(i%2)house(x,z,4.8,4,2.8,[.8,.22,.16],3,[.22,.36,.12]);else{ball([x,.6,z],2,[.14,.15,.16],6);ball([x+2,.3,z+1],1.1,[.22,.23,.24],6)}});for(let x=-28;x<=28;x+=8)ball([x,.4,12.4],.8,[.25,.34,.14]);for(let i=0;i<5;i++)box([14,.35+i*.65,22],[2.2-i*.38,.6,2-i*.3],[.3,.32,.34])}]};
+ alps:['Alpine Village',[.75,.78,.82],[.55,.4,.26],[[.55,.1,.1],[.1,.3,.5],[.1,.35,.2],[.3,.3,.36]],()=>{for(let i=0;i<3;i++)ball([14,.9+i*1.3,22],1.1-i*.3,[.97,.98,1],6)}],
+ halong:['Bay Docks',[.45,.31,.18],[.62,.46,.28],[[.04,.42,.45],[.7,.22,.15],[.75,.55,.1],[.1,.25,.5]],()=>{for(let x=-28;x<=28;x+=8){lamp(x,12,[1,.25,.1]);}box([14,1,22],[1,2,4],[.5,.2,.1]);box([14,3.4,22],[.15,3,.15],[.3,.2,.1]);box([14,3.6,23],[.1,2.2,1.8],[.9,.3,.15])}],
+ iceland:['Highland Camp',[.11,.12,.13],[.34,.36,.34],[[.14,.36,.52],[.3,.42,.16],[.5,.28,.12],[.28,.2,.42]],()=>{ring((x,z,i)=>{if(!(i%2)){ball([x,.6,z],2,[.14,.15,.16],6);ball([x+2,.3,z+1],1.1,[.22,.23,.24],6)}});for(let x=-28;x<=28;x+=8)ball([x,.4,12.4],.8,[.25,.34,.14]);for(let i=0;i<5;i++)box([14,.35+i*.65,22],[2.2-i*.38,.6,2-i*.3],[.3,.32,.34])}]};
 function build(id){map=MAPS[id]?id:'city';const[,ground,walk,cols,scenery]=MAPS[map];L=[];
- box([0,-.2,12],[78,.2,60],ground);box([0,-.07,12],[62,.1,4],walk);
- COURTS.forEach(([,x,z],n)=>{box([x,-.06,z],[15.4,.12,16],cols[n]);
-  for(const[px,pz,w,d]of[[0,-7,14,.1],[0,7,14,.1],[-7,0,.1,14],[7,0,.1,14],[0,-1.6,4.9,.1],[-2.4,-4.3,.1,5.4],[2.4,-4.3,.1,5.4]])box([x+px,.01,z+pz],[w,.02,d],[.92,.92,.9]);
-  box([x,1.6,z-6.9],[.18,3.2,.18],[.25,.25,.27]);box([x,3.45,z-6.45],[1.8,1.1,.1],[.85,.87,.9]);
-  if(x||z){box([x,3.05,z-5.9],[.46,.05,.46],[1,.4,.1]);box([x,2.85,z-5.9],[.34,.35,.34],[.9,.9,.9])}
-  box([x,.02,z+5.6],[1.8,.03,1.8],[1,.82,.15])});
+ if(map=='iceland'){box([0,-.2,12],[78,.2,60],[.16,.36,.1]);for(let i=0;i<26;i+=2)box([-37.5+i*3,-.099,12],[3,.01,60],[.2,.43,.12]);
+  for(let x=-30;x<=30;x+=1.5)for(const z of[-10.5,11.2,35])for(let j=0;j<3;j++)add_(cone,[x+j*.14,0,z+j%2*.12],[.07,.3,.07],9,[.24,.5,.14])}
+ else if(map!='halong'){box([0,-.2,12],[78,.2,60],ground);box([0,-.07,12],[62,.1,4],walk)}
+ else for(let x=-28;x<=28;x+=2)box([x,-.07,12],[1.85,.06,3.6],[.55,.75,.8]);
  box([PORTAL[0],.05,PORTAL[2]],[4,.1,4],[.32,.1,.5]);scenery()}
 function travel(id){setCourt(id);build(id)}
 const style=document.createElement('style');style.textContent=`body.walk #pad,body.walk #score,body.walk #info,body.walk #stam{display:none!important}
@@ -33,19 +31,24 @@ const style=document.createElement('style');style.textContent=`body.walk #pad,bo
 #spot{max-height:60vh;overflow:auto}#spot button{margin:10px 6px 0;padding:14px 22px;border:0;border-radius:10px;background:#ff7a2f;color:#fff;font:800 16px system-ui}
 #spot[hidden]{display:none}#sel.parksel .side.com,#sel.parksel .vs b{display:none}`;document.head.append(style);
 const card=el('div',{id:'spot',hidden:true});document.body.append(card);
-let fromPark=false,at=null,last=[-7.5,16],portal=null,armed=true,park='';
+let off=[0,0],fromPark=false,at=null,last=[-7.5,16],portal=null,armed=true,park='';
 const oldStart=startMode;
 startMode=m=>{if(m!='mypark'){document.body.classList.remove('walk');sel.classList.remove('parksel');card.hidden=true;return oldStart(m)}
  oldStart('practice');game.mode='mypark';document.body.classList.add('walk');travel(park||profile.court);me.place(last[0],last[1],PI);portal=null;armed=true;at=null;fromPark=false;flash(MAPS[map][0]);
  sel.classList.add('parksel')};
 new MutationObserver(()=>{const b=sel.querySelector('[data-a=go]');if(b&&sel.classList.contains('parksel')&&b.textContent!='Enter My Park')b.textContent='Enter My Park'}).observe(sel,{childList:true,subtree:true});
-function join(mode){last=[me.x,me.z];park=map;arcadeTarget=0;card.hidden=true;startMode(mode);selecting=false;sel.hidden=true;fromPark=true}
+function join(mode){last=[me.x,me.z];park=map;off=[at[1],at[2]];camYaw=0;camPitch=.36;arcadeTarget=0;card.hidden=true;startMode(mode);selecting=false;sel.hidden=true;fromPark=true;setCourt(park)}
 function backToPark(){startMode('mypark');selecting=false;sel.hidden=true;$('end').hidden=true}
 function leave(){park='';last=[-7.5,16];fromPark=false;portal=null;document.body.classList.remove('walk');card.hidden=true;setCourt(profile.court)}
 for(const id of['quit','leave']){const old=$(id).onclick;$(id).onclick=e=>{if(fromPark&&game.mode!='mypark')return backToPark();if(game.mode=='mypark')leave();old.call($(id),e)}}
 const btn=(text,fn)=>el('button',{type:'button',textContent:text,onclick:fn});
 const emerge=()=>{card.hidden=true;portal={out:true,t:0};armed=false};
 function chooser(){card.replaceChildren(el('div',{textContent:'Where to?'}),...Object.entries(MAPS).filter(([id])=>id!=map).map(([id,m])=>btn(m[0],()=>{travel(id);park=id;me.place(PORTAL[0],PORTAL[2],0);emerge();flash(m[0],'#c77dff')})),btn('Stay here',emerge));card.hidden=false}
+let phase=0;
+function walkFrame(D,dt,sp){const L=D.legU+D.legL,arm=D.upper+D.fore,n=WALK.f.length-1;phase=(phase+sp*dt/(WALK.stride*L))%1;
+ const x=phase*n,i=x|0,r=WALK.f[i].map((v,j)=>mix(v,WALK.f[min(n,i+1)][j],x-i)),lift=r[0]*L;
+ const h=[1,-1].map((s,m)=>{const o=3+m*9;return{w:[s*D.shoulderX+r[o]*arm,D.top-.055+lift+r[o+1]*arm,r[o+2]*arm],pole:r.slice(o+3,o+6),f:norm(r.slice(o+6,o+9)),n:norm([-s*.6,.7,0])}});
+ return{pose:{b:[-lift,0,0,r[1],0,0,0,r[2]],h},legs:[0,1].map(m=>r.slice(21+m*3,24+m*3).map(v=>v*L/D.k))}}
 const oldUpdate=update;
 update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate(dt)}
  const D=me.character.dims,ease=min(1,dt*10);game.clock+=dt;me.cap=null;me.capOut=null;
@@ -55,9 +58,10 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  if(portal){portal.t+=dt;
   if(portal.out){me.vx=0;me.vz=portal.t>.35?3.4:0;me.z+=me.vz*dt;me.yaw=0;if(portal.t>1.5)portal=null}
   else{const k=min(1,dt*4);me.x+=(PORTAL[0]-me.x)*k;me.z+=(PORTAL[2]-me.z)*k;me.vx=me.vz=0;me.yaw+=dt*9*min(1,portal.t);if(portal.t>1.3&&!portal.open){portal.open=true;chooser()}}}
- else{const n=max(1,hypot(input.x,input.y));const sx=input.x/n*4.6,sy=input.y/n*4.6;me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,-31,31);me.z=clamp(me.z+me.vz*dt,-9,34);
+ else{const n=max(1,hypot(input.x,input.y));const sx=input.x/n*2.4,sy=input.y/n*2.4;me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,-31,31);me.z=clamp(me.z+me.vz*dt,-9,34);
   if(hypot(me.vx,me.vz)>.3)me.yaw=Math.atan2(me.vx,me.vz)}
- const pose=me.blender.apply('idle',relaxedPose(D.k,hypot(me.vx,me.vz),game.clock),dt);stepFeet(me.feet,me,D,dt,[],null);me.J=solveSkeleton(D,toRigPose(me,pose,0,0,me.feet));
+ const sp=hypot(me.vx,me.vz),W=sp>.25&&!portal?.out||portal?.out&&sp>0?walkFrame(D,dt,sp):null;
+ const pose=me.blender.apply(W?'walk':'idle',W?W.pose:relaxedPose(D.k,sp,game.clock),dt);stepFeet(me.feet,me,D,dt,[],null);if(W)placeLegs(me,D,W.legs,0);me.J=solveSkeleton(D,toRigPose(me,pose,0,0,me.feet));
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
  const c=COURTS.find(([,x,z])=>hypot(me.x-x,me.z-z-5.6)<1.6)||null;
@@ -73,23 +77,35 @@ present=(view,dof)=>{if(game.mode=='mypark'){
   for(let i=0;i<14;i++){const a=t*1.6+i*PI/7;drawObj(sphere,[PORTAL[0]+cos(a)*(r+.25),PORTAL[1]+sin(a*2+i)*1.1,PORTAL[2]+sin(a)*(r+.25)],[.1,.1,.1],7,identity3,[.85,.55,1])}}
  oldPresent(view,dof)};
 const oldCam=cameraGoal;
-cameraGoal=()=>{if(game.mode!='mypark')return oldCam();const bx=sin(camYaw),bz=cos(camYaw),flat=7.6*cos(camPitch);
+cameraGoal=()=>{if(game.mode!='mypark'){const g=oldCam();if(!fromPark)return g;const c=cos(camYaw),n=sin(camYaw),x=g.eye[0]-me.x,z=g.eye[2]-me.z,lx=g.look[0]-me.x,lz=g.look[2]-me.z,w=min(1,abs(camYaw));
+  return{...g,eye:[me.x+x*c+z*n,g.eye[1]+(camPitch-.36)*5,me.z-x*n+z*c],look:[me.x+(lx*c+lz*n)*(1-w),g.look[1],me.z+(lz*c-lx*n)*(1-w)]}}const bx=sin(camYaw),bz=cos(camYaw),flat=7.6*cos(camPitch);
  return{eye:[me.x+bx*flat,1.2+7.6*sin(camPitch),me.z+bz*flat],look:[me.x-bx,1.2,me.z-bz],shift:[0,0],stiff:14}};
 // drag the right half of the screen to turn the camera; the left half still walks
 let camYaw=0,camPitch=.36,looker=null;
 const down=canvas.onpointerdown,move=canvas.onpointermove,up=canvas.onpointerup;
-canvas.onpointerdown=e=>{if(game.mode=='mypark'&&!selecting&&e.clientX>innerWidth/2){if(!looker){looker={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}return}down(e)};
+canvas.onpointerdown=e=>{if((game.mode=='mypark'||fromPark)&&!selecting&&e.clientX>innerWidth/2){if(!looker){looker={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}return}down(e)};
 canvas.onpointermove=e=>{if(!looker||e.pointerId!==looker.id)return move(e);
  camYaw-=(e.clientX-looker.x)*.009;camPitch=clamp(camPitch+(e.clientY-looker.y)*.005,.1,1.1);looker.x=e.clientX;looker.y=e.clientY};
 canvas.onpointerup=canvas.onpointercancel=e=>{if(looker&&e.pointerId===looker.id){looker=null;return}up(e)};
 const oldWorld=drawWorld;
-drawWorld=(cam,shadow)=>{if(game.mode!='mypark')return oldWorld(cam,shadow);
- // same sky and lighting, but the neighborhood replaces the single court
- const{F,R,U,VP,tn,as,shift,eye}=cam;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,cw,ch);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
- for(const t of[gl.TEXTURE2,gl.TEXTURE3]){gl.activeTexture(t);gl.bindTexture(gl.TEXTURE_2D,null)}gl.bindVertexArray(null);
+const moved=(M,x,z,sy=1)=>{const m=new Float32Array(M);for(let i=0;i<4;i++){m[12+i]=M[i]*x+M[8+i]*z+M[12+i];m[4+i]=M[4+i]*sy}return m};
+drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';if(!walking&&!fromPark)return oldWorld(cam,shadow);
+ const{F,R,U,VP,tn,as,shift,eye}=cam,t=theme,o=walking?[0,0]:off;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,cw,ch);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
+ for(const u of[gl.TEXTURE2,gl.TEXTURE3]){gl.activeTexture(u);gl.bindTexture(gl.TEXTURE_2D,null)}gl.bindVertexArray(null);
  sky.use({F:add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),R:mul(R,tn*as),U:mul(U,tn)});gl.drawArrays(gl.TRIANGLES,0,3);cityEye=eye;
- const t=theme;if(t.pano){drawPano(VP,t.pano);gl.clear(gl.DEPTH_BUFFER_BIT)}obj.use({VP,eye,ball:shadow.ball,pl:shadow.a,pl2:shadow.b,floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType});
- for(const q of L){obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,identity3,q.col)}};
+ if(t.pano)drawPano(VP,t.pano);else drawCity(VP);gl.clear(gl.DEPTH_BUFFER_BIT);
+ const use=(x,z,sy=1)=>obj.use({VP:moved(VP,x,z,sy),eye:[eye[0]-x,eye[1],eye[2]-z],ball:[shadow.ball[0]-x,shadow.ball[1],shadow.ball[2]-z],pl:[shadow.a[0]-x,0,shadow.a[2]-z],pl2:[shadow.b[0]-x,0,shadow.b[2]-z],floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType});
+ const scene=()=>{for(const q of L){obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,identity3,q.col)}};
+ if(map=='halong'){const cull=gl.isEnabled(gl.CULL_FACE);gl.disable(gl.CULL_FACE);use(-o[0],-o[1],-1);scene();if(cull)gl.enable(gl.CULL_FACE);
+  use(-o[0],-o[1]);gl.enable(gl.BLEND);gl.blendColor(0,0,0,.62);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);
+  drawObj(cube,[0,-.16,12],[90,.02,72],6,identity3,[.03,.22,.3]);
+  for(let i=0;i<60;i++)drawObj(cube,[(i*17%62)-31+sin(game.clock+i)*.4,-.14,(i*29%52)-12],[1.6,.01,.05],7,identity3,[.6,.85,.9]);gl.disable(gl.BLEND)}
+ use(-o[0],-o[1]);scene();
+ for(const[,x,z]of COURTS){use(x-o[0],z-o[1]);obj.use({style:0});drawObj(cube,[0,-.1,0],[15,.2,16],0);
+  drawObj(cube,[0,1.6,-6.9],[.18,3.2,.18],5);drawObj(cube,[0,3.2,-6.68],[.14,.14,.45],5);drawObj(cube,[0,3.45,-6.45],[1.8,1.1,.1],3);
+  if(x!==o[0]||z!==o[1]||walking)drawObj(rim,hoop,[1,1,1],1,identity3)}
+ use(0,0)};
+const oldPlayer=updatePlayer;updatePlayer=dt=>{if(!fromPark)return oldPlayer(dt);const x=input.x,y=input.y,c=cos(camYaw),n=sin(camYaw);input.x=x*c+y*n;input.y=y*c-x*n;oldPlayer(dt);input.x=x;input.y=y};
 // main menu tile
 const tile=el('button',{className:'tile',type:'button',onclick:()=>{unlockAudio();play('mypark')}},el('b',{textContent:'My Park'}),el('span',{textContent:'Walk the park, play, and portal to other maps'}));
 tile.style.setProperty('--hue','#ff7a2f');$('carousel').prepend(tile);
