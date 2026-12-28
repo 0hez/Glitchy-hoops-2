@@ -34,7 +34,7 @@ const DATA={
    push:{name:'Set Shot Push',setU:1.86,setF:.3,side:.08,relU:2.22,relF:.52}},
   dribbleStyle:{basic:{name:'Balanced',rate:1,height:1,wide:1},tight:{name:'Tight Handle',rate:1.22,height:.84,wide:.86},loose:{name:'Loose Rhythm',rate:.85,height:1.1,wide:1.12}},
   sizeUp:{cross:{name:'Double Cross',moves:['cross','cross']},rhythm:{name:'Legs to Cross',moves:['between','cross']},showtime:{name:'Showtime',moves:['hesi','behind','between','cross']}},
-  dunk:{one:{name:'Two-Hand Back Scratcher'},two:{name:'Westbrook Cock-Back'},tomahawk:{name:'One-Hand Tomahawk'},cradle:{name:'Rock the Cradle'},windmill:{name:'Windmill'},power:{name:'Two-Hand Power Slam'},side:{name:'Side Tomahawk'},one_scratch:{name:'One-Hand Back Scratcher'},statue:{name:'Straight-Arm Hammer'},pump:{name:'Double Pump'}},
+  dunk:{mix:{name:'Mix (random every dunk)'},one:{name:'Two-Hand Back Scratcher'},two:{name:'Westbrook Cock-Back'},tomahawk:{name:'One-Hand Tomahawk'},cradle:{name:'Rock the Cradle'},windmill:{name:'Windmill'},power:{name:'Two-Hand Power Slam'},side:{name:'Side Tomahawk'},one_scratch:{name:'One-Hand Back Scratcher'},statue:{name:'Straight-Arm Hammer'},pump:{name:'Double Pump'}},
   celebration:{auto:{name:'Random'},fist:{name:'Fist Pump'},goggles:{name:'3-Point Goggles'},turn:{name:'Turn Away'}},
   meter:{bar:{name:'Vertical Bar'},arc:{name:'Curve'},ring:{name:'Ring'},flat:{name:'Overhead Bar'}},
   greenFx:{ring:{name:'Neon Shockwave'},flame:{name:'Flame Trail'},bolt:{name:'Lightning'}}},

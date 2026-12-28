@@ -18,3 +18,17 @@ Object.assign(DUNKS,{
  statue:{hang:1,arch:-.06,tilt:0,cock:[.3,2.36,0],legs:hang},
  pump:{two:true,hang:1,arch:-.2,tilt:0,cock:[0,2.1,-.3],legs:tuck,swing:[[.45,[0,2.15,.2]],[.5,[0,1.35,.35]],[.55,[0,2.1,-.3]]]}});
 });
+// spins, bigger ball paths, and Mix as the new default
+addEventListener('DOMContentLoaded',()=>{
+Object.assign(DUNKS.side,{spin:1});Object.assign(DUNKS.statue,{spin:1,swing:[[.45,[.5,1.2,.1]],[.52,[.65,1.5,-.3]],[.57,[.35,2.3,.1]]]});
+Object.assign(DUNKS.tomahawk,{swing:[[.45,[.2,1.5,.35]],[.52,[.2,2.0,-.5]],[.57,[.2,2.3,-.3]]]});
+Object.assign(DUNKS.cradle,{swing:[[.43,[-.2,1.2,.35]],[.48,[.55,.95,.15]],[.54,[.6,1.9,-.2]],[.57,[.3,2.3,0]]]});
+let spin=0;const base=dunkFrame,rig=toRigPose;
+const turn=(p,a)=>[p[0]*cos(a)-p[2]*sin(a),p[1],p[0]*sin(a)+p[2]*cos(a)];
+dunkFrame=(kind,D,u,...r)=>{if(kind==='mix'){const all=Object.keys(DUNKS);kind=all[floor(performance.now()/2500)%all.length]}
+ const out=base(kind,D,u,...r),st=DUNKS[kind];spin=st&&st.spin?2*PI*smooth((u-.35)/(SLAM-.39)):0;
+ if(spin){out.ball=turn(out.ball,spin);out.legs=out.legs.map(l=>turn(l,spin))}return out};
+toRigPose=(A,pose,jump,yawAdd,feet)=>{const a=A===me?spin:0;if(a)spin=0;return rig(A,pose,jump,yawAdd+a,feet)};
+});
+try{if(!localStorage.getItem('ghh.mixDunk')){for(const key of['ghh.profile.v1','ghh-chars']){const v=JSON.parse(localStorage.getItem(key));if(!v)continue;for(const c of key==='ghh-chars'?Object.values(v):[v])if(c&&c.animations)c.animations.dunk='mix';localStorage.setItem(key,JSON.stringify(v))}localStorage.setItem('ghh.mixDunk','1')}}catch{}
+for(const m of Object.values(DATA.models))if(m.anim)m.anim.dunk='mix';

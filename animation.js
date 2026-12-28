@@ -170,7 +170,7 @@ const TWO_LEGS=s=>[[0,[s*.17,0,0]],[.17,[s*.2,0,.12]],[.34,[s*.2,0,0]],[.43,[s*.
 // right knee drives up and forward, left leg trails behind, then both come down to land
 const RUN_R=[[0,[.17,0,0]],[.12,[.17,.18,.28]],[.22,[.17,0,.3]],[.34,[.17,.04,-.12]],[.42,[.17,.42,.24]],[.5,[.18,.6,.38]],[.58,[.19,.46,.34]],[.66,[.2,.2,.2]],[.76,[.2,.1,.1]],[.9,[.24,0,.06]],[1,[.23,0,.04]]];
 const RUN_L=[[0,[-.17,0,0]],[.12,[-.17,0,-.26]],[.22,[-.17,.2,.02]],[.32,[-.16,0,.24]],[.4,[-.17,.02,-.08]],[.48,[-.19,.22,-.46]],[.56,[-.2,.3,-.48]],[.66,[-.2,.18,-.18]],[.76,[-.2,.08,0]],[.9,[-.24,0,.02]],[1,[-.23,0,.04]]];
-function dunkFrame(kind,D,u,from,blocked,boost){const k=D.k,st=DUNKS[kind]||Object.values(DUNKS)[0],two=!!st.two;
+function dunkFrame(kind,D,u,from,blocked,boost){if(kind==='mix'){const all=Object.keys(DUNKS);kind=all[Math.floor(performance.now()/2500)%all.length]}const k=D.k,st=DUNKS[kind]||Object.values(DUNKS)[0],two=!!st.two;
  const J=clamp(3.27-(D.top-.055)-D.upper-D.fore,.75,1.35),sq=x=>x*x;
  const s=clamp((u-.34)/(SLAM-.34),0,1),H=boost==null?.4:boost;
  const jump=u<SLAM?J*s+4*H*s*(1-s):u<.74?J-.07*sin(PI*(u-SLAM)/(.74-SLAM)):u<.9?J*(1-sq((u-.74)/.16)):0;
