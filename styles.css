@@ -75,3 +75,7 @@ body:has(#sel:not([hidden])) #devb{top:calc(env(safe-area-inset-top,0px) + 8px)}
 #sel .card span{white-space:normal;line-height:1.05;font-size:10px}
 #sel .grid{grid-template-columns:repeat(6,1fr)}
 #sel .card span{font-size:9px}
+/* no tap zoom: quick taps never zoom, and form fields are big enough that iOS does not zoom on focus */
+:where(*){touch-action:manipulation}
+#hud,#hud button,#dpad,#dpad button{touch-action:none}
+input[type=text],input[type=number],input[type=password],textarea,select{font-size:16px!important}
