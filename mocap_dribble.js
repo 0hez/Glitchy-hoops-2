@@ -57,6 +57,8 @@ function build(r,D){
  return{pose:{b:[hip,shift,fz,lean,roll,twist,0,.03],h},feet,yaw:r[6]}}
 
 const gripPoint=h=>add(add(h.w,h.f,.07),h.n,BR+.018);
+// captures that barely travel get a step back and return, like Crouch Cross
+const STEPBACK=['wrap','quick','inout'];
 const LEGS=['between','between2','double'],BACK=['behind','wrap'],ASIS=['cross','wide'];
 // keep a loose ball out of the body: through the legs for leg moves, around the back for behind moves
 function shape(m,p,u,pose){if(ASIS.includes(m.id))return p;
@@ -86,7 +88,7 @@ const local=(A,p)=>{const d=[p[0]-A.x,0,p[2]-A.z];return[dot(d,actorRight(A.yaw)
 const S={A:null,m:null,mir:false,f:0,done:0,on:false,freshF:false,freshR:false,feet:null,yaw:0,off:null,ft:1,last:null,w:0,ph:0,join:0};
 const h=game.handler,baseStep=h.step,baseReset=h.reset;
 h.reset=function(...a){S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
-const start=(self,m)=>{const hand=self.hand===1?0:1;S.m=m;S.mir=hand!==m.from;S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
+const start=(self,m)=>{const hand=self.hand===1?0:1;S.back=null;S.m=m;S.mir=hand!==m.from;S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
  self.lastSeg=-1;self.t=0;self.name=m.id==='idle'?'cycle':'mc_'+m.id;
  const side=(m.to===m.from?0:m.to===1?-2:2)*(S.mir?-1:1)*self.hand;
  self.move=m.id==='idle'?null:{push:{side,fwd:.5},pushed:false}};
@@ -120,9 +122,15 @@ h.step=function(dt,A,k,style){
  const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*SPEED*(m.id==='turn'?.85:1));this.t+=dt;
  const c=clipRow(m,S.f,S.mir),b=build(c.r,D),ball=ballAt(m,S.f,S.mir,D);
  const frame={x:A.x,z:A.z,yaw:A.yaw+b.yaw},rel=p=>local(A,toWorld(frame,p));
- let pose=b.pose,bl=rel(ball.p),yaw=b.yaw,feet=stride(b.feet.map(f=>({p:rel(f.p),pitch:f.pitch})),A,D,dt);
+ let pose=b.pose,bl=rel(ball.p),yaw=b.yaw,feet=b.feet.map(f=>({p:rel(f.p),pitch:f.pitch}));
+ // a move always plays its own footwork; the running stride only takes over between moves
+ if(m.id==='idle')feet=stride(feet,A,D,dt);else S.w=0;
+ if(STEPBACK.includes(m.id)){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),q=sin(PI*u)**2,back=.24*D.k*q;
+  if(S.back===null)S.back=feet[0].p[2]<=feet[1].p[2]?0:1;
+  pose.b[2]-=back;for(const h of pose.h)h.w[2]-=back;bl[2]-=back;
+  const ft=feet[S.back];ft.p=[ft.p[0],ft.p[1]+.08*abs(sin(2*PI*u)),ft.p[2]-.42*D.k*q]}
  // carry the player as far as the captured move travelled (the stick takes over when moving)
- if(m.id!=='idle'){const u=smooth((S.f-m.a)/(m.b-m.a)),d=(u-S.done)*(D.legU+D.legL)*(1-S.w);S.done=u;
+ if(m.id!=='idle'){const u=smooth((S.f-m.a)/(m.b-m.a)),d=(u-S.done)*(D.legU+D.legL);S.done=u;
   const R=actorRight(A.yaw),Fw=actorFwd(A.yaw);A.x=clamp(A.x+(R[0]*c.travel[0]+Fw[0]*c.travel[1])*d,-7,7);A.z=clamp(A.z+(R[2]*c.travel[0]+Fw[2]*c.travel[1])*d,-5,5.2)}
  // one single blend for body, ball, turn and feet, so nothing snaps apart
  if(S.off&&S.ft<1){S.ft=min(1,S.ft+dt/FADE);const w=smooth(S.ft),v=pack(pose,bl,yaw,feet),x=unpack(v.map((n,i)=>i===35?S.off[i]+wrap(n-S.off[i])*w:mix(S.off[i],n,w)));pose=x.pose;bl=x.ball;yaw=x.yaw;feet=x.feet}
@@ -134,6 +142,13 @@ h.step=function(dt,A,k,style){
  if(this.move&&!this.move.pushed&&S.f>(m.a+m.b)/2){this.move.pushed=true;out.push={side:0,fwd:0}}
  if(S.f>=m.b){if(m.id!=='idle')out.finished=this.name;start(this,MOVES.idle)}
  return out};
+// while a move plays, the stick waits: the move goes all the way through unless another move is tapped
+const baseMove=movePlayer;
+movePlayer=(dt,locked)=>{
+ const busy=!locked&&game.phase==='dribble'&&!(typeof cpu!='undefined'&&cpu)&&S.on&&me===S.A&&S.m&&S.m.id!=='idle'&&DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc';
+ if(!busy)return baseMove(dt,locked);
+ const x=input.x,y=input.y,slow=Math.exp(-14*dt);input.x=input.y=0;me.vx*=slow;me.vz*=slow;
+ baseMove(dt,locked);input.x=x;input.y=y};
 const baseFeet=stepFeet;
 stepFeet=(feet,A,D,dt,events,airLift)=>{
  if(A===S.A&&S.freshF){S.freshF=false;
@@ -149,15 +164,17 @@ toRigPose=(A,pose,jump,yawAdd,feet)=>{
 const baseTurn=turnBack;
 turnBack=dt=>{if(!(typeof cpu!='undefined'&&cpu)&&DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc'){me.back=0;me.held=0;me.spin=0;return}baseTurn(dt)};
 // ---------- compact pad, bottom right, with only the moves you picked for this player
-const css=document.createElement('style');css.textContent=`#pad{--col:min(88px,27vw);right:calc(env(safe-area-inset-right,0px) + 6px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px);grid-template-columns:repeat(3,var(--col));gap:6px;padding:0;background:none}
-#pad.many{--col:min(80px,23vw);grid-template-columns:repeat(4,var(--col))}
-#pad button[data-a],#pad button.mc,#pad button.pick{height:56px;min-width:0;padding:0 4px;border:2px solid #fff8;border-radius:14px;font:800 14px/1.1 system-ui;overflow:hidden;touch-action:none}
-#pad.many button.mc,#pad.many button.pick{height:48px;font-size:12px}
-#pad button.mc{background:#101a33e0}#pad button.mc:active,#pad button[data-a]:active{filter:brightness(1.6);transform:scale(.95)}
-#pad button.pick{background:#0009;font-size:13px}
-#pad button[data-a=shoot]{grid-column:span 2;height:78px;font-size:24px}
-#pad button[data-a=dunk]{height:78px;font-size:22px}
-#pad.many button[data-a=shoot]{grid-column:span 3}
+const css=document.createElement('style');css.textContent=`#pad{--b:56px;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;gap:8px;width:calc(4*var(--b) + 24px);padding:0;background:none;pointer-events:none}
+#pad::before{content:'';order:1;flex-basis:100%;height:0}
+#pad.many{--b:48px;width:calc(5*var(--b) + 32px)}
+#pad button[data-a],#pad button.mc,#pad button.pick{order:0;width:var(--b);height:var(--b);min-width:0;padding:0 2px;border:1.5px solid #fff9;border-radius:50%;background:#0a1026a6;font:800 11px/1.1 system-ui;overflow:hidden;touch-action:none;pointer-events:auto}
+#pad button.mc{font-size:10px}
+#pad.many button.mc{font-size:9.5px}
+#pad button[data-a]:active,#pad button.mc:active{filter:brightness(1.8);transform:scale(.92)}
+#pad button.pick{order:2;width:40px;height:40px;font-size:10px;opacity:.8}
+#pad button[data-a=dunk]{order:3;width:68px;height:68px;font-size:15px;background:#8a5cffd9}
+#pad button[data-a=shoot]{order:4;width:90px;height:90px;font-size:19px;background:var(--ball);color:var(--shade)}
+#pad button.loop{background:#ffd23f;color:var(--shade);border-color:#ffd23f}
 #movebox{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:safe center;overflow-y:auto;background:#000e;padding:16px}
 #movebox button,.moveset button{min-height:44px}
 #movebox .chips,.moveset .chips{justify-content:center;max-width:360px}`;
@@ -176,7 +193,7 @@ const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleSt
  const first=pad.firstChild;
  for(const[id,name]of LIST){if(!ids.includes(id))continue;const b=el('button',{type:'button',className:'mc',textContent:name});
   b.onpointerdown=e=>{e.preventDefault();unlockAudio();input.queue=id};pad.insertBefore(b,first)}
- pad.insertBefore(el('button',{type:'button',className:'pick',textContent:'Edit moves',onclick:openBox}),first)};
+ pad.insertBefore(el('button',{type:'button',className:'pick',textContent:'✎ Edit','aria-label':'Edit moves',onclick:openBox}),first)};
 function chooser(after){const ids=picked();
  const save=list=>{saved[user.model]=list;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{}sync();after()};
  return el('div',{className:'moveset'},el('div',{className:'row'},el('b',{textContent:`Dribble moves for ${CHARS[user.model]||'this player'} (${ids.length}/${LIST.length})`})),

@@ -29,6 +29,10 @@ function loadModel(id){if(id=='custom'){models.custom={ready:false,coded:true};r
    M.groups.push({v,ix,tx,part:tag.part})}
   M.avg=new Float32Array(sum.map((s,i)=>s/(cnt[i]||1)));
   M.ready=true}).catch(e=>{delete models[id];console.error('model '+id,e)})}
+// downloaded hands are curled and reach into the ball: mould the palm side onto the ball's surface
+// (the ball sits .07 along the hand and BR+.018 out from the palm, the same spot the dribble holds it)
+function cupHand(v,L,s){const f=L.dir,n=norm(sub([s,0,0],mul(f,f[0]*s))),d=sub(v,L.wr),x=dot(d,f)-.07,z=dot(d,cross(f,n)),r=BR*BR-x*x-z*z;
+ if(r<=0)return v;const over=dot(d,n)-(BR+.018-Math.sqrt(r));return over>0?sub(v,mul(n,over)):v}
 // move every vertex from the downloaded T-pose onto this player's joints and proportions
 function fitModel(M,D){const{limbs:L}=bodyParts(D),J=M.joints,P=D.pelvis,ky=(D.top+.06-P)/(J.Head[1]-J.Hips[1]);
  const kx=D.shoulderX/Math.abs(J.LeftArm[0]-J.Hips[0]),R=L[1],Lf=L[-1];
@@ -39,7 +43,8 @@ function fitModel(M,D){const{limbs:L}=bodyParts(D),J=M.joints,P=D.pelvis,ky=(D.t
   if(!end)return v=>add(t,sub(v,S),ky);
   const hand=i==5||i==8,a=J[BN[end]],b=J[BN[end+1]],src=norm(sub(b,a)),dst=norm(sub(T[end+1],T[end])),along=len(sub(T[end+1],T[end]))/len(sub(b,a));
   const c=cross(src,dst),q=[c[0],c[1],c[2],1+dot(src,dst)],l=Math.hypot(...q),Q=q.map(x=>x/l);
-  return v=>{const d=sub(v,S),h=dot(d,src);return add(t,akRot(Q,add(mul(d,ky),src,hand?0:h*(along-ky))))}});
+  const place=v=>{const d=sub(v,S),h=dot(d,src);return add(t,akRot(Q,add(mul(d,ky),src,hand?0:h*(along-ky))))};
+  return hand?v=>cupHand(place(v),i==5?R:Lf,i==5?1:-1):place});
  for(const g of M.groups){const src=g.v,n=src.length/8,out=new Float32Array(n*12),N=new Float32Array(n*3);
   for(let i=0;i<n;i++){const o=i*8,v=[src[o],src[o+1],src[o+2]],a=src[o+5],b=src[o+6],w=src[o+7];
    out.set(add(mul(fit[a](v),w),fit[b](v),1-w),i*12);out.set([src[o+3],src[o+4],a,b,w,g.part[i]],i*12+6)}

@@ -3,7 +3,7 @@
 (()=>{
 const HASH=3139047768,KEY='ghh-dev',fnv=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 let auth=false,build='';
-let S={until:0,build:'',on:true,t:{},court:{},speed:1,zoom:1,weather:'none'};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch{}
+let S={until:0,build:'',on:true,t:{},court:{},speed:1,zoom:1,height:0,weather:'none'};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},on=k=>auth&&S.on&&!!S.t[k];
 window.DEV={on,speed:()=>auth&&S.on?S.speed:1};
 // ---------- hooks: each one does nothing while developer mode is off
@@ -13,7 +13,7 @@ const oGW=greenWindow;greenWindow=()=>on('green')&&!cpu?1:oGW();
 const oP=updatePlayer;updatePlayer=dt=>{if(!(cpu&&on('freezeCpu')))oP(dt)};
 const oR=updateRival;updateRival=dt=>{if(!(!cpu&&on('freezeCpu')))oR(dt)};
 const oT=think;think=dt=>{oT(dt);if(on('noShoot')){ai.in.shoot=false;ai.in.dunk=false}};
-const oC=cameraGoal;cameraGoal=()=>{const g=oC();if(live()&&game.mode!='menu')g.eye=add(g.look,mul(sub(g.eye,g.look),S.zoom));return g};
+const oC=cameraGoal;cameraGoal=()=>{const g=oC();if(live()&&game.mode!='menu'){g.eye=add(g.look,mul(sub(g.eye,g.look),S.zoom));g.eye[1]=max(.35,g.eye[1]+S.height)}return g};
 // ---------- weather overlay
 const fall=el('canvas');fall.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5';document.body.append(fall);
 const drops=Array.from({length:260},()=>[random(),random(),.5+random()]),x=fall.getContext('2d');
@@ -23,6 +23,7 @@ const drops=Array.from({length:260},()=>[random(),random(),.5+random()]),x=fall.
  requestAnimationFrame(rain)})();
 // ---------- UI
 document.head.insertAdjacentHTML('beforeend',`<style>#devb{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 140px);z-index:1000;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid #3df08a;background:#0009;font-size:15px;opacity:.75;touch-action:none}
+@media(orientation:landscape){#devb{right:auto;left:8px}}
 #devp{position:fixed;left:8px;right:8px;bottom:8px;max-width:420px;max-height:55vh;overflow:auto;z-index:999;background:#0d1210f2;color:#eafff2;border:1px solid #3df08a;border-radius:10px;padding:10px;font:13px system-ui}#devp[hidden],#devb[hidden]{display:none}
 #devp summary{margin:10px 0 4px;color:#3df08a;font-weight:700;padding:6px 0}#devp input[type=text],#devp input[type=number]{background:#1d2a23;color:inherit;border:1px solid #466;border-radius:6px;padding:6px;font-size:16px}#devp h4{margin:10px 0 4px;color:#3df08a}#devp div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#devp button,#devp select,#devp input[type=password]{background:#1d2a23;color:inherit;border:1px solid #466;border-radius:6px;padding:7px 9px}#devp button.on{background:#1f8f50}</style>`);
 const fab=el('button',{id:'devb',type:'button',textContent:'🛠','aria-label':'Developer tool'}),pane=el('div',{id:'devp',hidden:true});document.body.append(fab,pane);
@@ -79,7 +80,7 @@ function draw(){if(pane.hidden)return;if(!open_())return loginForm();
  const unlock=sec('Unlocks',tog('unlockAll','Unlock every level and model look'));
  const match=sec('Match',tog('green','Always green'),tog('freezeCpu','Freeze CPU'),tog('noShoot','CPU never shoots'),tog('freezeClock','Freeze shot clock'),
   btn('+2 me',()=>game.score+=2),btn('+2 CPU',()=>game.oppScore+=2),btn('Zero score',()=>game.score=game.oppScore=0),btn('Win now',()=>{if(game.mode!='menu'&&!game.over)endGame(true,'Dev win')}),btn('Lose now',()=>{if(game.mode!='menu'&&!game.over)endGame(false,'Dev loss')}),
-  range('Game speed',.25,2,.05,S.speed,v=>S.speed=v),range('Camera distance',.5,2,.05,S.zoom,v=>S.zoom=v));
+  range('Game speed',.25,2,.05,S.speed,v=>S.speed=v),range('Camera distance',.5,2,.05,S.zoom,v=>S.zoom=v),range('Camera height',-2,4,.1,S.height,v=>S.height=v),btn('Reset camera',()=>{S.zoom=1;S.height=0}));
  const misc=sec('General',tog('vc','Endless VC'),tog('noTags','Hide name banners'),btn('Home',goHome));
  const G=window.GHH,m=G.mods||{names:{},looks:{},players:{},tiles:{},rep:{},lvNames:{}},id=S.ed||'ch01',lv=S.lv||0,D0=DATA.models[id],T=DATA.anims;
  const text=(t,v,fn)=>el('label',{},t+' ',el('input',{type:'text',value:v,maxLength:40,onchange:e=>{fn(e.target.value.trim()||undefined);draw()}}));
