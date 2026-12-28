@@ -57,8 +57,11 @@ function build(r,D){
  return{pose:{b:[hip,shift,fz,lean,roll,twist,0,.03],h},feet,yaw:r[6]}}
 
 const gripPoint=h=>add(add(h.w,h.f,.07),h.n,BR+.018);
-// captures that barely travel get a step back and return, like Crouch Cross
-const STEPBACK=['wrap','quick','inout'];
+// where each move carries the body: [toward the hand that receives the ball, forward], in metres
+const SHIFT={cross:[.7,.1],wide:[1,0],low:[.9,0],between:[.6,.15],between2:[.4,0],double:[.4,0],behind:[.8,-.2],wrap:[.4,0],spin:[.7,.2],turn:[.5,-.2],
+ lunge:[.15,.9],hop:[.8,.3],drop:[.5,-.1],inout:[.3,.2],quick:[.15,.4],snatch:[.2,-.8],crouch:[.15,-1]};
+// swipe mode: direction to move. First is when the ball has to change hands, second when it is already on that side
+const SWIPE={r:['cross','inout'],l:['cross','inout'],u:['lunge','quick'],d:['crouch','crouch'],ur:['between','quick'],ul:['between','quick'],dr:['behind','snatch'],dl:['behind','snatch'],spin:['spin','spin']};
 const LEGS=['between','between2','double'],BACK=['behind','wrap'],ASIS=['cross','wide'];
 // keep a loose ball out of the body: through the legs for leg moves, around the back for behind moves
 function shape(m,p,u,pose){if(ASIS.includes(m.id))return p;
@@ -85,21 +88,25 @@ function ballAt(m,f,mir,D){
 const flat=(p,ball)=>[...p.b,...p.h.flatMap(h=>[...h.w,...h.f,...h.n,...(h.pole||[1,-.45,-.6])]),...ball];
 const unflat=v=>({pose:{b:v.slice(0,8),h:[0,1].map(i=>{const o=8+i*12;return{w:v.slice(o,o+3),f:v.slice(o+3,o+6),n:v.slice(o+6,o+9),pole:v.slice(o+9,o+12)}})},ball:v.slice(32,35)});
 const local=(A,p)=>{const d=[p[0]-A.x,0,p[2]-A.z];return[dot(d,actorRight(A.yaw)),p[1],dot(d,actorFwd(A.yaw))]};
-const S={A:null,m:null,mir:false,f:0,done:0,on:false,freshF:false,freshR:false,feet:null,yaw:0,off:null,ft:1,last:null,w:0,ph:0,join:0};
+const S={A:null,m:null,mir:false,f:0,done:0,on:false,freshF:false,freshR:false,feet:null,yaw:0,off:null,ft:1,last:null,w:0,ph:0,join:0,rx:0,rz:0,vx:0,vz:0,to:0};
 const h=game.handler,baseStep=h.step,baseReset=h.reset;
-h.reset=function(...a){S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
-const start=(self,m)=>{const hand=self.hand===1?0:1;S.back=null;S.m=m;S.mir=hand!==m.from;S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
+h.reset=function(...a){S.rx=S.rz=S.vx=S.vz=0;S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
+const start=(self,m)=>{const hand=self.hand===1?0:1;S.m=m;S.mir=hand!==m.from;S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
  self.lastSeg=-1;self.t=0;self.name=m.id==='idle'?'cycle':'mc_'+m.id;
  const side=(m.to===m.from?0:m.to===1?-2:2)*(S.mir?-1:1)*self.hand;
- self.move=m.id==='idle'?null:{push:{side,fwd:.5},pushed:false}};
+ self.move=m.id==='idle'?null:{push:{side,fwd:.5},pushed:false};
+ S.to=S.mir?1-m.to:m.to;
+ const sh=SHIFT[m.id];if(!sh||!S.A||game.mode==='menu')return;
+ const A=S.A,k=A.character.dims.k,x=sh[0]*k*(S.to===0?1:-1),z=sh[1]*k,R=actorRight(A.yaw),Fw=actorFwd(A.yaw);
+ S.rx+=R[0]*x+Fw[0]*z;S.rz+=R[2]*x+Fw[2]*z;const l=hypot(S.rx,S.rz);if(l>1.4){S.rx*=1.4/l;S.rz*=1.4/l}};
 // legs while moving: the same stance as standing still, with a smooth stride added on top
-function stride(feet,A,D,dt){
+function stride(feet,A,D,dt,keep){
  const sp=hypot(A.vx,A.vz),R=actorRight(A.yaw),Fw=actorFwd(A.yaw);
  S.w+=(clamp((sp-.2)/1.2,0,1)-S.w)*min(1,dt*7);
  const T=clamp(.66-.06*sp,.4,.66),duty=.56,len=min(.85,sp*T*duty),dx=sp>.05?(A.vx*R[0]+A.vz*R[2])/sp:0,dz=sp>.05?(A.vx*Fw[0]+A.vz*Fw[2])/sp:0;
  S.ph=(S.ph+dt/T*min(1,S.w*3))%1;
  return feet.map((ft,i)=>{const side=i?-1:1,u=(S.ph+i*.5)%1,q=clamp((u-duty)/(1-duty),0,1),o=u<duty?.5-u/duty:smooth(q)-.5,
-   home=[side*.22*D.k,D.ankle,side*.07],p=mix3(ft.p,home,S.w*.8);
+   home=[side*.22*D.k,D.ankle,side*.07],p=mix3(ft.p,home,S.w*keep);
   p[0]+=dx*o*len*S.w*.7;p[2]+=dz*o*len*S.w;if(u>=duty)p[1]+=.13*sin(PI*q)*S.w;
   if(S.w>.01)p[0]=side*max(mix(-1,.07,S.w),side*p[0]);
   return{p,pitch:mix(ft.pitch,u<duty?0:.35*sin(PI*q),S.w)}})}
@@ -112,26 +119,21 @@ h.step=function(dt,A,k,style){
  S.A=A;
  if(!S.m)start(this,MOVES.idle);
  const want=this.queue[0];
- if(want){const m=MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
+ if(want){const idle=S.m.id==='idle';
+  // a swipe is turned into a move here, using the hand the ball is heading to
+  let id=want;if(want.startsWith('sw:')){const d=want.slice(3),to=d.includes('r')?0:d.includes('l')?1:-1,now=idle?(this.hand===1?0:1):S.to;id=SWIPE[d][to<0||to!==now?0:1]}
+  const m=MOVES[ALIAS[id]||id];
   if(!m||m.id==='idle')this.queue.shift();
-  // tapping the move that is already playing does not rewind it (that looked frozen)
-  else if(m===S.m&&(S.f-m.a)/(m.b-m.a)<.6)this.queue.shift();
-  // a different move cancels it, after a tenth of a second so it can be seen
-  else if(idle||(S.f-S.m.a)/(FPS*SPEED)>=.1){const b=ballAt(S.m,S.f,S.mir,D);this.queue.shift();
-   this.hand=b.held||!S.last?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m)}}
- const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*SPEED*(m.id==='turn'?.85:1));this.t+=dt;
+  else{const b=ballAt(S.m,S.f,S.mir,D),past=b.hit===undefined||S.f>=b.hit,u=(S.f-S.m.a)/(S.m.b-S.m.a);
+   // another move cuts in once the ball is off the floor; the same move again waits a little longer so it does not look rewound
+   if(idle||((S.f-S.m.a)/(FPS*SPEED)>=.1&&past&&(m!==S.m||u>=.6))){this.queue.shift();
+    this.hand=b.hand===0?1:-1;start(this,m)}}}
+ const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*SPEED*(m.id==='turn'?.85:['idle','quick','inout'].includes(m.id)?1:1.15));this.t+=dt;
  const c=clipRow(m,S.f,S.mir),b=build(c.r,D),ball=ballAt(m,S.f,S.mir,D);
  const frame={x:A.x,z:A.z,yaw:A.yaw+b.yaw},rel=p=>local(A,toWorld(frame,p));
- let pose=b.pose,bl=rel(ball.p),yaw=b.yaw,feet=b.feet.map(f=>({p:rel(f.p),pitch:f.pitch}));
- // a move always plays its own footwork; the running stride only takes over between moves
- if(m.id==='idle')feet=stride(feet,A,D,dt);else S.w=0;
- if(STEPBACK.includes(m.id)){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),q=sin(PI*u)**2,back=.24*D.k*q;
-  if(S.back===null)S.back=feet[0].p[2]<=feet[1].p[2]?0:1;
-  pose.b[2]-=back;for(const h of pose.h)h.w[2]-=back;bl[2]-=back;
-  const ft=feet[S.back];ft.p=[ft.p[0],ft.p[1]+.08*abs(sin(2*PI*u)),ft.p[2]-.42*D.k*q]}
- // carry the player as far as the captured move travelled (the stick takes over when moving)
- if(m.id!=='idle'){const u=smooth((S.f-m.a)/(m.b-m.a)),d=(u-S.done)*(D.legU+D.legL);S.done=u;
-  const R=actorRight(A.yaw),Fw=actorFwd(A.yaw);A.x=clamp(A.x+(R[0]*c.travel[0]+Fw[0]*c.travel[1])*d,-7,7);A.z=clamp(A.z+(R[2]*c.travel[0]+Fw[2]*c.travel[1])*d,-5,5.2)}
+ let pose=b.pose,bl=rel(ball.p),yaw=b.yaw,feet=stride(b.feet.map(f=>({p:rel(f.p),pitch:f.pitch})),{yaw:A.yaw,vx:A.vx+S.vx,vz:A.vz+S.vz},D,dt,m.id==='idle'?.8:LEGS.includes(m.id)?.15:.45);
+ // carry the body the way the move goes, on top of whatever the stick is doing
+ {const w=10,n=max(1,Math.ceil(dt*120)),t=dt/n;for(let i=0;i<n;i++){S.vx+=(w*w*S.rx-2*w*S.vx)*t;S.vz+=(w*w*S.rz-2*w*S.vz)*t;const x=S.vx*t,z=S.vz*t;S.rx-=x;S.rz-=z;A.x=clamp(A.x+x,-7,7);A.z=clamp(A.z+z,-5,5.2)}}
  // one single blend for body, ball, turn and feet, so nothing snaps apart
  if(S.off&&S.ft<1){S.ft=min(1,S.ft+dt/FADE);const w=smooth(S.ft),v=pack(pose,bl,yaw,feet),x=unpack(v.map((n,i)=>i===35?S.off[i]+wrap(n-S.off[i])*w:mix(S.off[i],n,w)));pose=x.pose;bl=x.ball;yaw=x.yaw;feet=x.feet}
  S.last=pack(pose,bl,yaw,feet);this.world=toWorld(A,bl);this.release=this.floor=null;this.hand=ball.hand===0?1:-1;
@@ -142,13 +144,6 @@ h.step=function(dt,A,k,style){
  if(this.move&&!this.move.pushed&&S.f>(m.a+m.b)/2){this.move.pushed=true;out.push={side:0,fwd:0}}
  if(S.f>=m.b){if(m.id!=='idle')out.finished=this.name;start(this,MOVES.idle)}
  return out};
-// while a move plays, the stick waits: the move goes all the way through unless another move is tapped
-const baseMove=movePlayer;
-movePlayer=(dt,locked)=>{
- const busy=!locked&&game.phase==='dribble'&&!(typeof cpu!='undefined'&&cpu)&&S.on&&me===S.A&&S.m&&S.m.id!=='idle'&&DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc';
- if(!busy)return baseMove(dt,locked);
- const x=input.x,y=input.y,slow=Math.exp(-14*dt);input.x=input.y=0;me.vx*=slow;me.vz*=slow;
- baseMove(dt,locked);input.x=x;input.y=y};
 const baseFeet=stepFeet;
 stepFeet=(feet,A,D,dt,events,airLift)=>{
  if(A===S.A&&S.freshF){S.freshF=false;
@@ -164,14 +159,14 @@ toRigPose=(A,pose,jump,yawAdd,feet)=>{
 const baseTurn=turnBack;
 turnBack=dt=>{if(!(typeof cpu!='undefined'&&cpu)&&DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc'){me.back=0;me.held=0;me.spin=0;return}baseTurn(dt)};
 // ---------- compact pad, bottom right, with only the moves you picked for this player
-const css=document.createElement('style');css.textContent=`#pad{--b:56px;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;gap:8px;width:calc(4*var(--b) + 24px);padding:0;background:none;pointer-events:none}
+const css=document.createElement('style');css.textContent=`#pad{--b:56px;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;gap:8px;width:calc(4*var(--b) + 56px);padding:0;background:none;pointer-events:none}
 #pad::before{content:'';order:1;flex-basis:100%;height:0}
 #pad.many{--b:48px;width:calc(5*var(--b) + 32px)}
 #pad button[data-a],#pad button.mc,#pad button.pick{order:0;width:var(--b);height:var(--b);min-width:0;padding:0 2px;border:1.5px solid #fff9;border-radius:50%;background:#0a1026a6;font:800 11px/1.1 system-ui;overflow:hidden;touch-action:none;pointer-events:auto}
 #pad button.mc{font-size:10px}
 #pad.many button.mc{font-size:9.5px}
 #pad button[data-a]:active,#pad button.mc:active{filter:brightness(1.8);transform:scale(.92)}
-#pad button.pick{order:2;width:40px;height:40px;font-size:10px;opacity:.8}
+#pad button.pick{order:2;width:44px;height:44px;padding:0;font-size:9px;opacity:.8}
 #pad button[data-a=dunk]{order:3;width:68px;height:68px;font-size:15px;background:#8a5cffd9}
 #pad button[data-a=shoot]{order:4;width:90px;height:90px;font-size:19px;background:var(--ball);color:var(--shade)}
 #pad button.loop{background:#ffd23f;color:var(--shade);border-color:#ffd23f}
@@ -181,16 +176,20 @@ const css=document.createElement('style');css.textContent=`#pad{--b:56px;right:c
 document.head.append(css);
 const pad=document.getElementById('pad'),user=me.character,KEY='ghh-mcmoves';
 const DEF=['cross','between','behind','spin','hop','snatch','inout','lunge'];
+let swipe=false;try{swipe=localStorage.getItem('ghh-swipe')==='1'}catch{}
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 const picked=()=>Array.isArray(saved[user.model])?saved[user.model]:DEF;
 let shown=null;
-const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc',ids=picked(),key=on+':'+ids.join();
+const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc',ids=picked(),key=on+':'+swipe+':'+ids.join();
  if(key===shown)return;shown=key;
  for(const b of pad.querySelectorAll('.mc,.pick'))b.remove();
  for(const a of ['cross','between','behind','snatch','size'])pad.querySelector(`[data-a="${a}"]`).style.display=on?'none':'';
- pad.classList.toggle('many',on&&ids.length>11);
+ pad.classList.toggle('many',on&&!swipe&&ids.length>11);
  if(!on)return;
  const first=pad.firstChild;
+ pad.insertBefore(el('button',{type:'button',className:'pick',textContent:swipe?'Buttons':'Swipe','aria-label':swipe?'Use move buttons':'Use swipes for moves',onclick:()=>{
+  swipe=!swipe;try{localStorage.setItem('ghh-swipe',swipe?'1':'0')}catch{}sync();if(swipe)flash('Swipe the right side to dribble','#ffd23f')}}),first);
+ if(swipe)return;
  for(const[id,name]of LIST){if(!ids.includes(id))continue;const b=el('button',{type:'button',className:'mc',textContent:name});
   b.onpointerdown=e=>{e.preventDefault();unlockAudio();input.queue=id};pad.insertBefore(b,first)}
  pad.insertBefore(el('button',{type:'button',className:'pick',textContent:'✎ Edit','aria-label':'Edit moves',onclick:openBox}),first)};
@@ -203,6 +202,21 @@ function openBox(){document.getElementById('movebox')?.remove();const box=el('di
  const draw=()=>{box.replaceChildren(chooser(draw),el('button',{type:'button',textContent:'Done',onclick:()=>box.remove()}));
   for(const b of box.querySelectorAll('.chips button'))if(b.textContent[0]==='✓')b.className='on'};
  draw();document.body.append(box)}
+// Swipe mode: the right half of the screen is for moves, the left half still moves you.
+// A move fires as the finger travels, so you can zigzag without lifting. Double tap spins.
+const court=document.getElementById('c'),touches=new Map();let lastTap=0;
+const active=()=>swipe&&game.mode!=='menu'&&DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc';
+const fire=d=>{input.queue='sw:'+d};
+document.addEventListener('pointerdown',e=>{if(e.target!==court||!active()||e.clientX<innerWidth*.5)return;
+ e.stopPropagation();e.preventDefault();unlockAudio();court.setPointerCapture(e.pointerId);
+ touches.set(e.pointerId,{x:e.clientX,y:e.clientY,dir:'',t:performance.now()})},true);
+document.addEventListener('pointermove',e=>{const p=touches.get(e.pointerId);if(!p)return;e.stopPropagation();
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;if(hypot(dx,dy)<30)return;
+ const dir=['r','dr','d','dl','l','ul','u','ur'][(Math.round(Math.atan2(dy,dx)/(PI/4))+8)%8];
+ // keep the origin at the finger, so turning around starts the next move straight away
+ p.x=e.clientX;p.y=e.clientY;if(dir!==p.dir){p.dir=dir;fire(dir)}},true);
+for(const type of['pointerup','pointercancel'])document.addEventListener(type,e=>{const p=touches.get(e.pointerId);if(!p)return;e.stopPropagation();touches.delete(e.pointerId);
+ if(type==='pointerup'&&!p.dir&&performance.now()-p.t<250){const now=performance.now();if(now-lastTap<320){fire('spin');lastTap=0}else lastTap=now}},true);
 // MyPLAYER > Animations gets the same chooser
 const oldTab=renderTab;renderTab=()=>{oldTab();if(ui.screen!=='builder'||ui.tab!=='Animations'||DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack!=='mc')return;
  const body=$('pbody'),top=body.scrollTop,sec=chooser(()=>renderTab());
