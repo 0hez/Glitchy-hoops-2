@@ -32,7 +32,7 @@ float cl=no(d.xz/(d.y+.18)*2.2)*.65+no(d.xz/(d.y+.18)*6.)*.35;col=mix(col,mix(ve
 if(NIGHT<.5)col=mix(col,SUNCOL*vec3(1.,.86,.8),pow(1.-clamp(abs(d.y),0.,1.),5.)*(1.-smoothstep(.2,.6,SUN.y))*.55);
 if(d.y<0.)col=mix(col,vec3(.13,.11,.11),min(-d.y*5.,1.));o=vec4(col,1);}`);
 const sky=prog(quad,`in vec2 v;out vec4 o;uniform samplerCube env;uniform vec3 F,R,U;uniform float beach;
-void main(){vec3 d=normalize(F+R*v.x+U*v.y);float m=dot(d,SUN);vec3 c=textureLod(env,d,0.).rgb;if(beach>.5)c=mix(vec3(1.,.55,.55),vec3(.5,.28,.55),smoothstep(0.,.45,d.y));
+void main(){vec3 d=normalize(F+R*v.x+U*v.y);float m=dot(d,SUN);vec3 c=textureLod(env,d,0.).rgb;if(beach>.5)c=mix(vec3(.1,.22,.48),vec3(.008,.025,.12),smoothstep(0.,.45,d.y));
 if(NIGHT>.5){vec3 g=floor(d*260.);c+=vec3(.8)*step(.9965,hs(g.xy+g.z*7.3))*smoothstep(.08,.3,d.y);c=mix(c,vec3(.85,.88,.95),smoothstep(.99955,.9997,m));}
 else c+=SUNCOL*smoothstep(.9993,.9997,m)*.7;
 o=vec4(c,1);gl_FragDepth=.999999;}`);
