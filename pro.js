@@ -32,6 +32,7 @@ const near=()=>hypot(rival.x-me.x,rival.z-me.z);
 function doBlock(){if(!cpu||cool>0||rival.ankle)return;cool=.8;ai.jump=0;rival.act={type:'block',t:0};const d=game.drive;
  if(d&&d.kind=='dunk'&&!d.done&&!d.poster&&d.u>=.28&&near()<2.4)d.swat=true}
 function doSteal(){if(!cpu||cool>0||rival.ankle||rival.stun>0)return;cool=1.1;rival.act={type:'steal',t:0,tried:false}}
+window.doBlock=doBlock;window.doSteal=doSteal; // the controller presses these
 const timed=()=>{const a=rival.act;return a&&a.type=='block'&&a.t>.06&&a.t<.6&&near()<2&&!rival.ankle&&!(rival.stun>0)};
 function swat(){rival.act={type:'block',t:.24};Object.assign(game.ball,{blocked:true,lucky:false,age:0,stage:0,grazed:0,scored:false,locked:false,v:add(mul(actorFwd(rival.yaw),4.5),actorRight(rival.yaw),(random()<.5?-1:1)*2.5)});game.ball.v[1]=-.8;game.phase='flight';game.celebrate=null;flash('BLOCKED!','#ff5d4a');sfx.floor(8)}
 // while you defend, shots are only blocked by your timing, never by chance
