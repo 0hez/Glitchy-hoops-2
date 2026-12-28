@@ -60,17 +60,23 @@ function stepLoose(dt){const b=game.ball;loose.t+=dt;const ev=[];stepBall(b,dt,e
  for(const[i,lo,hi]of[[0,-7,7],[2,-5,5.2]])if(b.p[i]<lo||b.p[i]>hi){b.p[i]=clamp(b.p[i],lo,hi);b.v[i]*=-.5}
  if(loose.t<.35||b.p[1]>1.6)return;const t=flat(rival),m=loose.t<.8?9:flat(me);
  if(min(t,m)<.7||loose.t>6)takeBall(t<m)}
+// bodies are solid, and the CPU defender works to stay between you and the rim
+function solid(dt){if(rival.ankle||rival.rag)return;
+ if(!cpu&&!(rival.stun>0)&&game.phase=='dribble'){const dx=hoop[0]-me.x,dz=hoop[2]-me.z,d=hypot(dx,dz)||1,tx=me.x+dx/d-rival.x,tz=me.z+dz/d-rival.z,g=hypot(tx,tz);
+  if(g>.15){const s=min(g,2.4*dt)/g;rival.x+=tx*s;rival.z+=tz*s}}
+ const x=rival.x-me.x,z=rival.z-me.z,g=hypot(x,z),gap=.7;if(g>=gap||g<.001||game.phase!='dribble')return;
+ const p=(gap-g)/g;me.x-=x*p*.65;me.z-=z*p*.65;rival.x+=x*p*.35;rival.z+=z*p*.35}
 // the CPU presses the same buttons you do, after a human reaction delay
 function cpuDefence(dt){if(rival.stun>0||rival.ankle||rival.rag)return;const s=game.shot,d=game.drive;
  const live=s&&!s.released?s:d&&!d.done?d:null;
  if(!live){plan=null;if(game.phase=='dribble'&&!rival.act&&near()<1.15&&random()<dt*(game.handler.name=='cycle'?.3:.8))rival.act={type:'steal',t:0,tried:false};return}
- if(!plan||plan.live!==live){plan={live,t:0,at:(s?METER_T-.3:.3)+(random()-.5)*.4,go:random()<.7};if(d&&d.kind=='dunk'&&random()<.35)d.swat=random()<.5}
- plan.t+=dt;if(plan.go&&plan.t>=plan.at){plan.go=false;if(near()<1.8)rival.act={type:'block',t:0}}}
+ if(!plan||plan.live!==live){plan={live,t:0,at:(s?METER_T-.3:.3)+(random()-.5)*.4,go:random()<.93};if(d&&d.kind=='dunk'&&random()<.35)d.swat=random()<.5}
+ plan.t+=dt;if(plan.go&&plan.t>=plan.at){plan.go=false;if(near()<2.6)rival.act={type:'block',t:0}}}
 function bump(dt){bumpCool=max(0,bumpCool-dt);if(game.phase!='dribble'||rival.ankle||rival.rag||rival.stun>0)return;
  const gx=rival.x-me.x,gz=rival.z-me.z,g=hypot(gx,gz);if(g>.7||g<.001)return;const into=(me.vx*gx+me.vz*gz)/g;if(into<1||bumpCool>0)return;
  bumpCool=.9;rival.act={type:'bump',t:0};
  if(random()<.3+(hypot(me.vx,me.vz)-2.5)*.12){rival.stun=.35;flash('Blow by','#ffd23f')}else{me.vx*=.1;me.vz*=.1;sfx.squeak()}}
-updateRival=dt=>{const a=rival.act;if(a){a.t+=dt;if(a.t>.7)rival.act=null}
+updateRival=dt=>{solid(dt);const a=rival.act;if(a){a.t+=dt;if(a.t>.7)rival.act=null}
  if(!cpu)cpuDefence(dt);else{if(input.shoot&&!shootHeld&&(game.shot||game.drive))doBlock();shootHeld=input.shoot}
  const act=rival.act;
  if(act&&act.type=='steal'&&!act.tried&&act.t>.16){act.tried=true;const exposed=game.handler.name!='cycle';

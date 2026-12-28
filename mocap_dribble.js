@@ -247,8 +247,9 @@ const was=[],rs={on:false,fired:false,a:0,turn:0,x:0,y:0,t:0};let stick=false,bo
 function proStick(x,y,r2){
  const right=S.m&&S.m.id!=='idle'?(S.mir?1-S.m.to:S.m.to)===0:game.handler.hand===1;if(!right)x=-x;
  const a=Math.round(Math.atan2(y,x)/(PI/4));
- if(r2)return play(a===2||a===1||a===3?'snatch':a===-2?'lunge':'wide');
- play({0:'drop',1:'snatch',2:'crouch',3:'behind','-1':'inout','-2':'inout','-3':'cross'}[a]||'between')}
+ if(r2&&a===2)return play(window.padDown||'crouch');
+ if(r2)return play(a===1||a===3?'snatch':a===-2?'lunge':'wide');
+ play({0:'drop',1:'snatch',2:window.padDown||'crouch',3:'behind','4':'cross','-4':'cross','-1':'inout','-2':'inout','-3':'cross'}[a]||'between')}
 function pad2k(){requestAnimationFrame(pad2k);
  const g=[...(navigator.getGamepads?.()||[])].find(p=>p&&p.connected&&p.axes.length>=4);if(!g)return;
  const down=i=>!!g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.4),hit=i=>down(i)&&!was[i],up=i=>!down(i)&&was[i];
@@ -256,7 +257,7 @@ function pad2k(){requestAnimationFrame(pad2k);
   const lx=g.axes[0],ly=g.axes[1],m=hypot(lx,ly);boost=down(7);
   if(m>.18){const k=min(1,(m-.18)/.72)/m;input.x=lx*k;input.y=ly*k;stick=true}else if(stick){input.x=input.y=0;stick=false}
   const def=typeof cpu!='undefined'&&cpu;
-  if(hit(2)){if(def)doSteal();else if(down(7))input.dunk=true;else input.shoot=true}if(up(2))input.shoot=false;
+  if(hit(2)){if(def)doSteal();else input.shoot=true}if(up(2))input.shoot=false;
   if(hit(3)){if(def)doBlock();else input.dunk=true}
   const x=g.axes[2],y=g.axes[3],r=hypot(x,y),now=performance.now();
   if(mine()){
@@ -271,7 +272,7 @@ function pad2k(){requestAnimationFrame(pad2k);
  for(let i=0;i<g.buttons.length;i++)was[i]=down(i)}
 pad2k();
 // R2 sprints
-const jog=movePlayer;movePlayer=(dt,locked)=>{jog(dt,locked);if(boost&&!locked&&!(typeof cpu!='undefined'&&cpu)){me.x=clamp(me.x+me.vx*dt*.2,-7,7);me.z=clamp(me.z+me.vz*dt*.2,-5,5.2)}};
+const jog=movePlayer;movePlayer=(dt,locked)=>{jog(dt,locked);if(boost&&!locked&&game.mode!=='mypark'){me.x=clamp(me.x+me.vx*dt*.45,-7,7);me.z=clamp(me.z+me.vz*dt*.45,-5,5.2)}};
 addEventListener('gamepadconnected',()=>flash('Controller connected','#3ddc6e'));
 // MyPLAYER > Animations gets the same chooser
 const oldTab=renderTab;renderTab=()=>{oldTab();if(ui.screen!=='builder'||ui.tab!=='Animations'||DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack!=='mc')return;
