@@ -19,6 +19,7 @@ a.addEventListener('error',()=>{if(++fails<TRACKS.length){load(i+1);if(!off)star
 const make=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const open=make('button',{id:'mbtn',type:'button',textContent:'♫ Soundtrack'}),panel=make('div',{id:'mpanel',hidden:true});
 document.head.insertAdjacentHTML('beforeend',`<style>#mbtn{position:fixed;z-index:60;left:8px;top:calc(env(safe-area-inset-top) + 92px);background:#000a;color:#fff;border:1px solid #ffffff55;border-radius:10px;padding:7px 10px;font:700 12px system-ui}
+body:has(#sel:not([hidden])) #mbtn{display:none}body:has(#carousel:not([hidden])) #mbtn{top:calc(env(safe-area-inset-top) + 102px)}
 #mpanel{position:fixed;z-index:61;left:8px;right:8px;max-width:420px;top:calc(env(safe-area-inset-top) + 132px);background:#14101ff5;border:2px solid #8a5cff;border-radius:14px;padding:10px;color:#fff;font:600 14px system-ui;max-height:60vh;overflow:auto}#mpanel[hidden]{display:none}
 #mpanel button{display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border-radius:9px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font:inherit}#mpanel button.on{background:#8a5cff}#mpanel small{display:block;opacity:.75}</style>`);
 function draw(){if(panel.hidden)return;

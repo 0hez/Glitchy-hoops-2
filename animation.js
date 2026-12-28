@@ -40,7 +40,7 @@ function grip(ball,n,s,fingers){n=norm(n);let f=fingers||(n[2]>.45?[s*.1,-1,.15]
  return{w:add(add(ball,n,BR+.018),f,-.07),f,n:mul(n,-1)}}
 const mixHand=(a,b,t)=>({w:mix3(a.w,b.w,t),f:norm(mix3(a.f,b.f,t)),n:norm(mix3(a.n,b.n,t)),pole:a.pole&&b.pole?mix3(a.pole,b.pole,t):a.pole||b.pole});
 const guardHand=(s,k,hip)=>({w:[s*.39,1.03*k-hip,.29],f:norm([-s*.3,.45,1]),n:[-s,0,0]});
-const restHand=(s,k,hip,swing=0)=>({w:[s*.31*k,.93*k-hip+abs(swing)*.08,.04+swing*.24],f:norm([0,-1,.12+swing*.5]),n:[-s,0,0]});
+const restHand=(s,k,hip,swing=0)=>({w:[s*.265*k,.83*k-hip+abs(swing)*.14,.035+swing*.26],f:norm([0,-1,.1+swing*.6]),n:[-s,0,0],pole:[-s*.12,0,-1]});
 // Keep free hands outside the torso
 function outsideTorso(h,k,hip){const y=h.w[1];if(y>.85*k-hip&&y<1.6*k-hip){const r=hypot(h.w[0]/.24,h.w[2]/.2);if(r<1&&r>0){h.w=[h.w[0]/r,y,h.w[2]/r]}}return h}
 // Evaluate a ball-handling move at time t for a given starting hand
@@ -121,11 +121,12 @@ function stepFeet(feet,A,D,dt,events,airLift){
   const ox=f.p[0]-A.x,oz=f.p[2]-A.z,r=hypot(ox,oz),lim=(A.stanceW?.64:.42)*k;if(r>lim){f.p=[A.x+ox*lim/r,f.p[1],A.z+oz*lim/r]}}
  A.stanceW=A.stanceF=0}
 // ---------- Non-dribble poses
-function relaxedPose(k,sp,clock){const sw=sin(clock*9)*min(1,sp/3),hip=.05+sp*.012;return{b:[hip*k,0,0,.08+sp*.04,0,0,0,0],h:[restHand(1,k,hip,sw*.7),restHand(-1,k,hip,-sw*.7)]}}
+function relaxedPose(k,sp,clock){const sw=sin(clock*9)*min(1,sp/3),hip=.05+sp*.012;const still=1-min(1,sp/1.5),br=sin(clock*1.9)*still,h=[1,-1].map((s,i)=>{const a=restHand(s,k,hip,(i?-sw:sw)*.7),o=sin(clock*.9+i*1.7)*still;a.w=[a.w[0]+s*(br*.006+o*.004),a.w[1]+br*.006,a.w[2]+o*.018];return a});
+ return{b:[hip*k,br*.008,0,.05+sp*.04,0,0,0,0],h}}
 function idlePose(k,t){const br=sin(t*1.9),hip=.012+br*.004;
  const spinW=[.30*k,1.50*k+br*.006,.25];
  return{b:[hip,.025*sin(t*.55),0,.015+br*.008,.02*sin(t*.55),.05*sin(t*.4),-.12*sin(t*.4)-.06,-.03],
-  h:[{w:spinW,f:norm([0,1,.12]),n:[-.15,-.1,1],pole:[-.6,-1,.1]},{w:[-.27*k,1.02*k-hip+br*.004,.04],f:norm([.25,-1,.25]),n:[1,0,0],pole:[1,-.1,-.7]}],
+  h:[{w:spinW,f:norm([0,1,.12]),n:[-.15,-.1,1],pole:[-.6,-1,.1]},restHand(-1,k,hip,sin(t*.9)*.05)],
   ballLocal:[spinW[0],spinW[1]+.19+BR,spinW[2]+.02]}}
 function defensePose(k,t,contest){const low={b:[.24*k,.02*sin(t*5),0,.34,0,0,0,-.05],h:[1,-1].map(s=>({w:[s*.62*k,1.08*k,.24],f:norm([s,.2,.3]),n:[0,0,1]}))};
  if(contest<=0)return low;const hi={b:[.02,0,0,.04,0,0,0,-.18],h:[{w:[.2*k,2.22*k,.3],f:[0,1,.2],n:[0,0,1],pole:[-1,0,.3]},{w:[-.38*k,1.3*k,.3],f:norm([0,.5,1]),n:[1,0,0]}]};return mixPose(low,hi,contest)}
