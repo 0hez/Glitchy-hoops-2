@@ -63,7 +63,7 @@ function build(r,D){
 
 const gripPoint=h=>add(add(h.w,h.f,.07),h.n,BR+.018);
 // real footwork added on top of a capture: [toward the hand that receives the ball, forward], in metres
-const STEP={cross:[.25,0],wide:[.25,0],crouch:[0,-.85]};
+const STEP={cross:[.25,0],wide:[.25,0],crouch:[0,-1.1]};
 const LEGS=['between','between2','double'],BACK=['behind','wrap'],ASIS=['cross','wide'];
 // keep a loose ball out of the body: through the legs for leg moves, around the back for behind moves
 function shape(m,p,u,pose){if(ASIS.includes(m.id))return p;
@@ -134,7 +134,7 @@ h.step=function(dt,A,k,style){
   const R=actorRight(A.yaw),Fw=actorFwd(A.yaw),tz=m.id==='crouch'?0:c.travel[1];A.x=clamp(A.x+(R[0]*c.travel[0]+Fw[0]*tz)*d,-7,7);A.z=clamp(A.z+(R[2]*c.travel[0]+Fw[2]*tz)*d,-5,5.2)}
  // a real step: one foot goes first, the other follows, and the planted foot stays put on the floor
  const st=STEP[m.id];
- if(st){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),body=smooth(u),lead=smooth(u/.6),trail=smooth((u-.4)/.6),k=D.k,still=m.id==='crouch'?1:1-S.w;
+ if(st){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),body=smooth(u),lead=smooth(u/.6),trail=smooth((u-.4)/.6),k=D.k,still=1-S.w;
   const x=st[0]*k*((S.mir?1-m.to:m.to)===0?1:-1)*still,z=st[1]*k*still,d=body-S.stepped;S.stepped=body;
   const R=actorRight(A.yaw),Fw=actorFwd(A.yaw);A.x=clamp(A.x+(R[0]*x+Fw[0]*z)*d,-7,7);A.z=clamp(A.z+(R[2]*x+Fw[2]*z)*d,-5,5.2);
   if(S.lead===null)S.lead=z<0?(feet[0].p[2]<=feet[1].p[2]?0:1):(x>0?0:1);
@@ -149,11 +149,6 @@ h.step=function(dt,A,k,style){
  if(this.move&&!this.move.pushed&&S.f>(m.a+m.b)/2){this.move.pushed=true;out.push={side:0,fwd:0}}
  if(S.f>=m.b){if(m.id!=='idle')out.finished=this.name;start(this,rest)}
  return out};
-// the step back has to win over a stick held forward, so the stick eases off just for that move
-const baseMove=movePlayer;
-movePlayer=(dt,locked)=>{
- if(locked||game.phase!=='dribble'||!S.on||me!==S.A||!S.m||S.m.id!=='crouch'||(typeof cpu!='undefined'&&cpu))return baseMove(dt,locked);
- const x=input.x,y=input.y,slow=Math.exp(-14*dt);input.x=input.y=0;me.vx*=slow;me.vz*=slow;baseMove(dt,locked);input.x=x;input.y=y};
 const baseFeet=stepFeet;
 stepFeet=(feet,A,D,dt,events,airLift)=>{
  if(A===S.A&&S.freshF){S.freshF=false;

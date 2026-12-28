@@ -37,7 +37,7 @@ const DATA={
   dunk:{mix:{name:'Mix (random every dunk)'},one:{name:'Two-Hand Back Scratcher'},two:{name:'Westbrook Cock-Back'},tomahawk:{name:'One-Hand Tomahawk'},cradle:{name:'Rock the Cradle'},windmill:{name:'Windmill'},power:{name:'Two-Hand Power Slam'},side:{name:'Side Tomahawk'},one_scratch:{name:'One-Hand Back Scratcher'},statue:{name:'Straight-Arm Hammer'},pump:{name:'Double Pump'}},
   celebration:{auto:{name:'Random'},fist:{name:'Fist Pump'},goggles:{name:'3-Point Goggles'},turn:{name:'Turn Away'}},
   meter:{bar:{name:'Vertical Bar'},arc:{name:'Curve'},ring:{name:'Ring'},flat:{name:'Overhead Bar'}},
-  greenFx:{ring:{name:'Neon Shockwave'},flame:{name:'Flame Trail'},bolt:{name:'Lightning'}}},
+  greenFx:{ring:{name:'Neon Shockwave'}}},
  // hide = body regions masked while the item is worn (see REGION in character.js)
  clothing:{
   top:{tank:{name:'Game Jersey',price:0,colors:['#f2f2f7','#1c2a6b','#ff7a2f'],fabric:1},
