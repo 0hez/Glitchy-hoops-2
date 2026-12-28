@@ -24,8 +24,13 @@ const LIST=[['cross','Crossover',132,143],['wide','Wide Cross',411,425],['low','
  ['double','Double Legs',105,132],['behind','Behind Back',243,261],['wrap','Wrap',347,357],['spin','Spin',73,105],['turn','Half Spin',172,190],
  ['lunge','Lunge',357,375],['hop','Hop Cross',375,393],['drop','Drop',436,455],['inout','In and Out',280,299],['quick','Quick Double',299,312],['snatch','Snatch',455,490],['crouch','Crouch Cross',536,561]];
 const IDLE=['idle','Pound',22,42];
+// second capture, added as its own package: its frames and ball contacts follow the first one's
+const OFF=F.length;F.push(...MOCAP2.f);H.push(...MOCAP2.holds.map(([f,h])=>[f+OFF,h]));
+const NEW=MOCAP2.moves.map(([id,name,a,b])=>[id,name,a+OFF,b+OFF]);
+const isNew=()=>me.profile.animations.dribbleStyle==='mocap2',list=()=>isNew()?NEW:LIST;
+const NIDLE=NEW.find(m=>m[0].startsWith('n_pound'))||NEW[0];
 const handOf=f=>H.find(g=>g[0]>=f-1)[1];
-const MOVES={};for(const[id,name,a,b]of[IDLE,...LIST])MOVES[id]={id,name,a,b,from:handOf(a),to:handOf(b)};
+const MOVES={};for(const[id,name,a,b]of[IDLE,...LIST,...NEW])MOVES[id]={id,name,a,b,from:handOf(a),to:handOf(b)};
 // the game's own move names (keyboard, CPU, size-ups) play the matching captured move
 const ALIAS={hesi:'drop'};
 const wrap=a=>Math.atan2(sin(a),cos(a));
@@ -110,9 +115,10 @@ h.step=function(dt,A,k,style){
  const D=A.character.dims;
  if(!S.on){S.on=true;S.m=null;S.last=null}
  S.A=A;
- if(!S.m)start(this,MOVES.idle);
+ const rest=isNew()?{...MOVES[NIDLE[0]],id:'idle'}:MOVES.idle;
+ if(!S.m)start(this,rest);
  const want=this.queue[0];
- if(want){const m=MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
+ if(want){const m=isNew()?MOVES[want]||MOVES['n_'+want]||MOVES['n_cross']:MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
   if(!m||m.id==='idle')this.queue.shift();
   // tapping the move that is playing again keeps it waiting, so spamming chains one after another
   else if(idle||((S.f-S.m.a)/(FPS*SPEED)>=.1&&(m!==S.m||(S.f-m.a)/(m.b-m.a)>=.6))){const b=ballAt(S.m,S.f,S.mir,D),past=b.hit===undefined||S.f>=b.hit;
@@ -141,7 +147,7 @@ h.step=function(dt,A,k,style){
  const id=A.character.model;
  if(id!=='custom'&&models[id]?.ready)out.pose={b:pose.b.map((v,i)=>i===3?v+BEND:v),h:pose.h};
  if(this.move&&!this.move.pushed&&S.f>(m.a+m.b)/2){this.move.pushed=true;out.push={side:0,fwd:0}}
- if(S.f>=m.b){if(m.id!=='idle')out.finished=this.name;start(this,MOVES.idle)}
+ if(S.f>=m.b){if(m.id!=='idle')out.finished=this.name;start(this,rest)}
  return out};
 // the step back has to win over a stick held forward, so the stick eases off just for that move
 const baseMove=movePlayer;
@@ -186,16 +192,16 @@ const SLOTS=[['lr','Swipe left / right','cross'],['d','Swipe down','crouch'],['u
 let swipe=false,maps={};try{swipe=localStorage.getItem('ghh-swipe')==='1';maps=JSON.parse(localStorage.getItem('ghh-swipemoves'))||{}}catch{}
 const moveFor=slot=>maps[user.model]?.[slot]??SLOTS.find(x=>x[0]===slot)[2];
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-const picked=()=>Array.isArray(saved[user.model])?saved[user.model]:DEF;
+const picked=()=>isNew()?NEW.map(x=>x[0]):Array.isArray(saved[user.model])?saved[user.model]:DEF;
 let shown=null;
-const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc',ids=picked(),key=on+':'+swipe+':'+ids.join();
+const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc',ids=picked(),key=on+':'+isNew()+':'+swipe+':'+ids.join();
  if(key===shown)return;shown=key;
  for(const b of pad.querySelectorAll('.mc,.pick'))b.remove();
  for(const a of ['cross','between','behind','snatch','size'])pad.querySelector(`[data-a="${a}"]`).style.display=on?'none':'';
  pad.classList.toggle('many',on&&!swipe&&ids.length>9);
  if(!on)return;
  const first=pad.firstChild;
- if(!swipe)for(const[id,name]of LIST){if(!ids.includes(id))continue;const b=el('button',{type:'button',className:'mc',textContent:name});
+ if(!swipe)for(const[id,name]of list()){if(!ids.includes(id))continue;const b=el('button',{type:'button',className:'mc',textContent:name});
   b.onpointerdown=e=>{e.preventDefault();unlockAudio();input.queue=id};pad.insertBefore(b,first)}
  pad.insertBefore(el('button',{type:'button',className:'pick',textContent:'Edit',onclick:openBox}),first);
  pad.insertBefore(el('button',{type:'button',className:'pick',textContent:swipe?'Buttons':'Swipe',onclick:()=>{
@@ -203,11 +209,11 @@ const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleSt
 function swipeChooser(after){
  const set=(slot,id)=>{maps[user.model]={...maps[user.model],[slot]:id};try{localStorage.setItem('ghh-swipemoves',JSON.stringify(maps))}catch{}after()};
  return el('div',{className:'moveset'},el('div',{className:'row'},el('b',{textContent:`Swipe moves for ${CHARS[user.model]||'this player'}`})),
-  ...SLOTS.map(([slot,label])=>{const sel=el('select',{onchange:()=>set(slot,sel.value)},el('option',{value:'',textContent:'Off'}),...LIST.map(([id,name])=>el('option',{value:id,textContent:name})));sel.value=moveFor(slot);return el('label',{},label,sel)}))}
+  ...SLOTS.map(([slot,label])=>{const sel=el('select',{onchange:()=>set(slot,sel.value)},el('option',{value:'',textContent:'Off'}),...list().map(([id,name])=>el('option',{value:id,textContent:name})));sel.value=moveFor(slot);return el('label',{},label,sel)}))}
 function chooser(after){if(swipe)return swipeChooser(after);const ids=picked();
  const save=list=>{saved[user.model]=list;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{}sync();after()};
- return el('div',{className:'moveset'},el('div',{className:'row'},el('b',{textContent:`Dribble moves for ${CHARS[user.model]||'this player'} (${ids.length}/${LIST.length})`})),
-  chips(LIST.map(([id,name])=>[id,(ids.includes(id)?'✓ ':'+ ')+name]),null,id=>save(ids.includes(id)?ids.filter(x=>x!==id):[...ids,id])),
+ return el('div',{className:'moveset'},el('div',{className:'row'},el('b',{textContent:`Dribble moves for ${CHARS[user.model]||'this player'} (${ids.length}/${list().length})`})),
+  chips(list().map(([id,name])=>[id,(ids.includes(id)?'✓ ':'+ ')+name]),null,id=>save(ids.includes(id)?ids.filter(x=>x!==id):[...ids,id])),
   el('div',{className:'row'},el('button',{type:'button',textContent:'Add all',onclick:()=>save(LIST.map(x=>x[0]))}),el('button',{type:'button',textContent:'Clear',onclick:()=>save([])})));}
 function openBox(){document.getElementById('movebox')?.remove();const box=el('div',{id:'movebox'});
  const draw=()=>{box.replaceChildren(chooser(draw),el('button',{type:'button',textContent:'Done',onclick:()=>box.remove()}));
@@ -276,3 +282,4 @@ const oldTab=renderTab;renderTab=()=>{oldTab();if(ui.screen!=='builder'||ui.tab!
 sync();setInterval(sync,200);
 });
 })();
+DATA.anims.dribbleStyle.mocap2={name:'Mocap Package 2',rate:1,height:1,wide:1,pack:'mc'};
