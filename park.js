@@ -15,7 +15,7 @@ function beach(){for(const[,x,z]of BEACH){box([x,-.06,z],[18.6,.08,20],[.66,.55,
  for(let z=-8;z<=40;z+=12){post(12.6,z,6.4,.11,[.3,.24,.18]);strand(12.6,z,12.6,z+12,6.3);strand(12.6,z,-9.5,z+3,6.5)}
  for(const[x,z,h,l]of[[15,34,9,-1.8],[17,20,7,1],[14,6,6.5,-1],[19,-4,7.5,1.2],[14,-16,6,0],[4,-19,6.5,.8],[-8,-20,5.5,-.8],[-20,-18,7,1],[-30,6,7,.5],[-31,28,8,1.4]])palm2(x,z,h,l);
  // lagoon with a lit edge
- box([26,-.05,8],[9,.06,56],[.03,.38,.8],7);for(const x of[21.4,30.6]){box([x,.25,8],[.4,.5,56],[.55,.55,.65]);box([x,.52,8],[.14,.08,56],[.15,.55,1],7)}
+ L.push({nat:'water',p:[26,-.05,8],S:[9.2,.6,56],col:[1,1,1]});for(const x of[21.4,30.6]){box([x,.25,8],[.4,.5,56],[.55,.55,.65]);box([x,.52,8],[.14,.08,56],[.15,.55,1],7)}
  // volcano, lava and pink smoke
  add_(cone,[12,10.5,-70],[34,22,34],6,[.22,.12,.1]);add_(cone,[-2,5,-74],[16,11,16],6,[.12,.08,.08]);
  for(let k=0;k<20;k++){const t=k/20;for(const d of[-.5,.6])box([12+d*(1-t)*9+sin(k+d*3)*.6,t*21,-70+(1-t)*20.3],[.4-t*.2,1.5,.3],[1,.25+t*.2,.2],7)}
@@ -25,7 +25,7 @@ function beach(){for(const[,x,z]of BEACH){box([x,-.06,z],[18.6,.08,20],[.66,.55,
  // steps up from the sand, with a ball resting on them
  for(let k=0;k<4;k++)box([11.5+k*.8,.14+k*.14,37],[.8,.28+k*.28,6],[.62,.42,.3]);ball([8.4,.28,35],.28,[.62,.24,.06],6)}
 function setLayout(){const c=map=='city';const b=map=='night';COURTS=c?NINE:b?BEACH:FOUR;BOUND=c?[-31,31,-10,53]:b?[-27,9.4,-10,40]:[-31,31,-9,34];PORTAL[0]=c?-10.5:b?-9.5:-11;PORTAL[2]=c||b?11:12}
-function tree(x,z,s){post(x,z,2.6*s,.22*s,[.2,.13,.08]);for(const[a,b,c,r]of[[0,3.6,0,2.7],[-1,3,.4,1.9],[1.1,3.2,-.3,2],[.2,4.7,.2,1.8]])ball([x+a*s,b*s,z+c*s],r*s,a?[.1,.25,.06]:[.14,.31,.08],9)}
+function tree(x,z,s){add_(null,[x,0,z],[s*1.6,s*1.6,s*1.6],0,[1,1,1],0);L[L.length-1].nat='palm'}
 function cityPark(){for(const[,x,z]of NINE){box([x,-.07,z],[17.2,.1,18],[.72,.17,.11]);box([x+7.9,-.015,z+6],[.6,.012,4],[.95,.75,.1]);post(x+9.4,z+8,1,.14,[.9,.9,.9])}
  for(let x=-36;x<=36;x+=6){tree(x,-14-(x/6&1)*2,1.15);tree(x+3,-21,1.4);tree(x,61,1.1)}
  for(let z=-8;z<=56;z+=6.5){tree(-34-(z&1),z,1.2);tree(34+(z&1),z,1.2)}
@@ -42,8 +42,8 @@ const PORTAL=[-11,2.5,12],PR=2.5;
 const house=(x,z,w,d,h,col,s=0,roof=[.3,.22,.18])=>{add_(cube,[x,h/2-.15,z],[w,h,d],4,col,s);box([x,h,z],[w+.3,.25,d+.3],roof)};
 const ring=fn=>{for(let i=0;i<11;i++){const x=-32+i*6.4;fn(x,-14,i);fn(x,38,i+4)}for(let i=0;i<7;i++){const z=-6+i*6.4;fn(-36,z,i+2);fn(36,z,i+7)}};
 const lamp=(x,z,col)=>{post(x,z,4,.14,[.15,.15,.17]);ball([x,4.1,z],.28,col,7)};
-const palm=(x,z)=>{post(x,z,4.5,.3,[.4,.29,.18]);for(let i=0;i<6;i++){const a=i*PI/3;add_(sphere,[x+cos(a),4.5,z+sin(a)],[abs(cos(a))+.3,.1,abs(sin(a))+.3],9,[.13,.42,.2])}};
-const pine=(x,z,s=1)=>{post(x,z,s,.25*s,[.3,.2,.13]);for(let i=0;i<4;i++)add_(cone,[x,s*(1.3+i*.65),z],[s*(2-i*.38),s*1.2,s*(2-i*.38)],9,[.09,.24,.13])};
+const palm=(x,z)=>{add_(null,[x,0,z],[1.6,1.6,1.6],0,[1,1,1],0);L[L.length-1].nat='palm'};
+const pine=(x,z,s=1)=>{add_(null,[x,0,z],[s*1.6,s*1.6,s*1.6],0,[1,1,1],0);L[L.length-1].nat='palm'};
 const leaf=(x,z)=>{post(x,z,2.2,.28,[.28,.19,.12]);ball([x,2.8,z],1,[.17,.34,.12])};
 // name, ground, walkway, court colors, scenery
 const MAPS={
@@ -135,8 +135,8 @@ drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=theme.beac
  for(const u of[gl.TEXTURE2,gl.TEXTURE3]){gl.activeTexture(u);gl.bindTexture(gl.TEXTURE_2D,null)}gl.bindVertexArray(null);
  sky.use({beach:t.beach?1:0,F:add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),R:mul(R,tn*as),U:mul(U,tn)});gl.drawArrays(gl.TRIANGLES,0,3);cityEye=eye;
  if(t.pano)drawPano(VP,t.pano);else drawCity(VP);gl.clear(gl.DEPTH_BUFFER_BIT);
- const use=(x,z,sy=1)=>obj.use({VP:moved(VP,x,z,sy),eye:[eye[0]-x,eye[1],eye[2]-z],ball:[shadow.ball[0]-x,shadow.ball[1],shadow.ball[2]-z],pl:[shadow.a[0]-x,0,shadow.a[2]-z],pl2:[shadow.b[0]-x,0,shadow.b[2]-z],floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType});
- const scene=()=>{for(const q of L){obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,identity3,q.col)}};
+ let natLU=null;const use=(x,z,sy=1)=>(natLU=[moved(VP,x,z,sy),[eye[0]-x,eye[1],eye[2]-z]],obj.use({VP:moved(VP,x,z,sy),eye:[eye[0]-x,eye[1],eye[2]-z],ball:[shadow.ball[0]-x,shadow.ball[1],shadow.ball[2]-z],pl:[shadow.a[0]-x,0,shadow.a[2]-z],pl2:[shadow.b[0]-x,0,shadow.b[2]-z],floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType}));
+ const scene=()=>{for(const q of L){if(q.nat){natDraw(q,natLU);continue}obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,identity3,q.col)}};
  if(map=='halong'){const cull=gl.isEnabled(gl.CULL_FACE);gl.disable(gl.CULL_FACE);use(-o[0],-o[1],-1);scene();if(cull)gl.enable(gl.CULL_FACE);
   use(-o[0],-o[1]);gl.enable(gl.BLEND);gl.blendColor(0,0,0,.62);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);
   drawObj(cube,[0,-.16,12],[90,.02,72],6,identity3,[.03,.22,.3]);
