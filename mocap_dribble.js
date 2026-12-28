@@ -12,7 +12,12 @@ try{if(!localStorage.getItem('ghh.mocapDefault')){
  set('ghh-chars',s=>{for(const c of Object.values(s))if(c&&c.animations)c.animations.dribbleStyle='mocap'});
  localStorage.setItem('ghh.mocapDefault','1')}}catch{}
 addEventListener('DOMContentLoaded',()=>{
-const F=DATA_MC.f,H=DATA_MC.holds,B=DATA_MC.bounces,FPS=DATA_MC.fps,SPEED=1.15,FADE=.16,RUN=.7;
+const F=DATA_MC.f,H=DATA_MC.holds,B=DATA_MC.bounces,FPS=DATA_MC.fps,SPEED=1.15,FADE=.2;
+// clean up capture jitter (the two crosses stay exactly as captured)
+{const raw=F.map(r=>[...r]),W=[1,2,3,2,1],keep=f=>(f>=132&&f<=143)||(f>=411&&f<=425),turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
+ F.forEach((r,f)=>{if(keep(f))return;r.forEach((v,k)=>{let sum=0,n=0;for(let d=-2;d<=2;d++){const o=raw[f+d];if(!o)continue;let x=o[k]-raw[f][k];if(k===6)x=turn(x);sum+=x*W[d+2];n+=W[d+2]}r[k]=v+sum/n})})
+ // Half Spin whips the body round and back very fast: soften just that part
+ for(let n=0;n<4;n++){const y=F.map(r=>r[6]);for(let f=173;f<190;f++)F[f][6]=y[f]+(turn(y[f-1]-y[f])+turn(y[f+1]-y[f]))/4}}
 // id, button label, first frame, last frame (both with the ball in a hand)
 const BEND=.32; // extra forward lean from the waist up, for the downloaded 3D models only
 const LIST=[['cross','Crossover',132,143],['wide','Wide Cross',411,425],['low','Low Cross',261,280],['between','Between',57,73],['between2','Switch Legs',322,335],
@@ -52,6 +57,14 @@ function build(r,D){
  return{pose:{b:[hip,shift,fz,lean,roll,twist,0,.03],h},feet,yaw:r[6]}}
 
 const gripPoint=h=>add(add(h.w,h.f,.07),h.n,BR+.018);
+const LEGS=['between','between2','double'],BACK=['behind','wrap'],ASIS=['cross','wide'];
+// keep a loose ball out of the body: through the legs for leg moves, around the back for behind moves
+function shape(m,p,u,pose){if(ASIS.includes(m.id))return p;
+ const bend=sin(PI*u),back=BACK.includes(m.id),px=pose.b[1],pz=pose.b[2];
+ if(back)p[2]=mix(p[2],min(p[2],pz-.34),bend);
+ if(p[1]>.45&&p[1]<1.5){const dx=p[0]-px,dz=p[2]-pz,r=hypot(dx/.27,dz/.22);
+  if(r<1){if(back)p[2]=mix(p[2],pz-.22*Math.sqrt(max(0,1-(dx/.27)**2))-.04,bend);else if(r>.01){const g=mix(1,1/r,bend);p[0]=px+dx*g;p[2]=pz+dz*g}}}
+ return p}
 function ballAt(m,f,mir,D){
  const at=(x)=>build(clipRow(m,x,mir).r,D).pose.h;
  let i=H.findIndex(g=>f<=g[0]+2);if(i<0)i=H.length-1;
@@ -62,40 +75,59 @@ function ballAt(m,f,mir,D){
  const rel=gripPoint(at(from)[side(q[1])]),cat=gripPoint(at(to)[side(g[1])]);
  let hit=B.find(v=>v>q[0]&&v<g[0]);if(hit===undefined)hit=(from+to)/2;hit=clamp(hit,from+1,to-1);
  const k=(hit-from)/max(1,to-from),floor=[mix(rel[0],cat[0],k),BR,mix(rel[2],cat[2],k)];
- if(f<=hit){const u=clamp((f-from)/max(1,hit-from),0,1),p=mix3(rel,floor,u);p[1]=mix(rel[1],BR,pow(u,1.35));return{p,hand:side(q[1]),held:false,hit}}
- const u=clamp((f-hit)/max(1,to-hit),0,1),p=mix3(floor,cat,u);p[1]=mix(BR,cat[1],1-pow(1-u,1.55));return{p,hand:side(g[1]),held:false,hit}}
+ const at2=build(clipRow(m,f,mir).r,D);
+ if(LEGS.includes(m.id)){const ft=build(clipRow(m,hit,mir).r,D).feet; // bounce it between the two feet
+  floor[0]=(ft[0].p[0]+ft[1].p[0])/2;floor[2]=(ft[0].p[2]+ft[1].p[2])/2}
+ if(f<=hit){const u=clamp((f-from)/max(1,hit-from),0,1),p=mix3(rel,floor,u);p[1]=mix(rel[1],BR,pow(u,1.35));return{p:shape(m,p,(f-from)/max(1,to-from),at2.pose),hand:side(q[1]),held:false,hit}}
+ const u=clamp((f-hit)/max(1,to-hit),0,1),p=mix3(floor,cat,u);p[1]=mix(BR,cat[1],1-pow(1-u,1.55));return{p:shape(m,p,(f-from)/max(1,to-from),at2.pose),hand:side(g[1]),held:false,hit}}
 const flat=(p,ball)=>[...p.b,...p.h.flatMap(h=>[...h.w,...h.f,...h.n,...(h.pole||[1,-.45,-.6])]),...ball];
 const unflat=v=>({pose:{b:v.slice(0,8),h:[0,1].map(i=>{const o=8+i*12;return{w:v.slice(o,o+3),f:v.slice(o+3,o+6),n:v.slice(o+6,o+9),pole:v.slice(o+9,o+12)}})},ball:v.slice(32,35)});
 const local=(A,p)=>{const d=[p[0]-A.x,0,p[2]-A.z];return[dot(d,actorRight(A.yaw)),p[1],dot(d,actorFwd(A.yaw))]};
-const S={A:null,m:null,mir:false,f:0,done:0,on:false,freshF:false,freshR:false,feet:null,yaw:0,off:null,ft:1,last:null};
+const S={A:null,m:null,mir:false,f:0,done:0,on:false,freshF:false,freshR:false,feet:null,yaw:0,off:null,ft:1,last:null,w:0,ph:0,join:0};
 const h=game.handler,baseStep=h.step,baseReset=h.reset;
-h.reset=function(...a){S.m=null;S.off=null;S.last=null;S.yaw=0;S.on=false;return baseReset.apply(this,a)};
+h.reset=function(...a){S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
 const start=(self,m)=>{const hand=self.hand===1?0:1;S.m=m;S.mir=hand!==m.from;S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
  self.lastSeg=-1;self.t=0;self.name=m.id==='idle'?'cycle':'mc_'+m.id;
  const side=(m.to===m.from?0:m.to===1?-2:2)*(S.mir?-1:1)*self.hand;
- self.move=m.id==='idle'?null:{push:{side,fwd:.5},pushed:false};if(m.id!=='idle')self.count++};
+ self.move=m.id==='idle'?null:{push:{side,fwd:.5},pushed:false}};
+// legs while moving: the same stance as standing still, with a smooth stride added on top
+function stride(feet,A,D,dt){
+ const sp=hypot(A.vx,A.vz),R=actorRight(A.yaw),Fw=actorFwd(A.yaw);
+ S.w+=(clamp((sp-.2)/1.2,0,1)-S.w)*min(1,dt*7);
+ const T=clamp(.66-.06*sp,.4,.66),duty=.56,len=min(.85,sp*T*duty),dx=sp>.05?(A.vx*R[0]+A.vz*R[2])/sp:0,dz=sp>.05?(A.vx*Fw[0]+A.vz*Fw[2])/sp:0;
+ S.ph=(S.ph+dt/T*min(1,S.w*3))%1;
+ return feet.map((ft,i)=>{const side=i?-1:1,u=(S.ph+i*.5)%1,q=clamp((u-duty)/(1-duty),0,1),o=u<duty?.5-u/duty:smooth(q)-.5,
+   home=[side*.22*D.k,D.ankle,side*.07],p=mix3(ft.p,home,S.w*.8);
+  p[0]+=dx*o*len*S.w*.7;p[2]+=dz*o*len*S.w;if(u>=duty)p[1]+=.13*sin(PI*q)*S.w;
+  if(S.w>.01)p[0]=side*max(mix(-1,.07,S.w),side*p[0]);
+  return{p,pitch:mix(ft.pitch,u<duty?0:.35*sin(PI*q),S.w)}})}
+const pack=(pose,ball,yaw,feet)=>[...flat(pose,ball),yaw,...feet.flatMap(f=>[...f.p,f.pitch])];
+const unpack=v=>({...unflat(v),yaw:v[35],feet:[36,40].map(o=>({p:v.slice(o,o+3),pitch:v[o+3]}))});
 h.step=function(dt,A,k,style){
  if(style.pack!=='mc'){if(S.on){S.on=false;S.m=null;this.move=null;this.name='cycle';this.t=0;this.lastSeg=-1}return baseStep.call(this,dt,A,k,style)}
- const D=A.character.dims,sp=hypot(A.vx,A.vz);
+ const D=A.character.dims;
  if(!S.on){S.on=true;S.m=null;S.last=null}
  S.A=A;
  if(!S.m)start(this,MOVES.idle);
  const want=this.queue[0];
- if(want){const m=MOVES[ALIAS[want]||want];
+ if(want){const m=MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
   if(!m||m.id==='idle')this.queue.shift();
-  // cancel right away: the new move blends out of whatever pose and ball position we are in
-  else{const b=ballAt(S.m,S.f,S.mir,D);this.queue.shift();this.hand=b.hand===0?1:-1;start(this,m)}}
- const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*SPEED);this.t+=dt;
+  // tapping the move that is already playing does not rewind it (that looked frozen)
+  else if(m===S.m&&(S.f-m.a)/(m.b-m.a)<.6)this.queue.shift();
+  // a different move cancels it, after a tenth of a second so it can be seen
+  else if(idle||(S.f-S.m.a)/(FPS*SPEED)>=.1){const b=ballAt(S.m,S.f,S.mir,D);this.queue.shift();
+   this.hand=b.held||!S.last?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m)}}
+ const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*SPEED*(m.id==='turn'?.85:1));this.t+=dt;
  const c=clipRow(m,S.f,S.mir),b=build(c.r,D),ball=ballAt(m,S.f,S.mir,D);
- // carry the player as far as the captured move travelled
- if(m.id!=='idle'){const u=smooth((S.f-m.a)/(m.b-m.a)),d=(u-S.done)*(D.legU+D.legL);S.done=u;
+ const frame={x:A.x,z:A.z,yaw:A.yaw+b.yaw},rel=p=>local(A,toWorld(frame,p));
+ let pose=b.pose,bl=rel(ball.p),yaw=b.yaw,feet=stride(b.feet.map(f=>({p:rel(f.p),pitch:f.pitch})),A,D,dt);
+ // carry the player as far as the captured move travelled (the stick takes over when moving)
+ if(m.id!=='idle'){const u=smooth((S.f-m.a)/(m.b-m.a)),d=(u-S.done)*(D.legU+D.legL)*(1-S.w);S.done=u;
   const R=actorRight(A.yaw),Fw=actorFwd(A.yaw);A.x=clamp(A.x+(R[0]*c.travel[0]+Fw[0]*c.travel[1])*d,-7,7);A.z=clamp(A.z+(R[2]*c.travel[0]+Fw[2]*c.travel[1])*d,-5,5.2)}
- const frame={x:A.x,z:A.z,yaw:A.yaw+b.yaw};
- let pose=b.pose,bl=local(A,toWorld(frame,ball.p));
- if(S.off&&S.ft<1){S.ft=min(1,S.ft+dt/FADE);const w=smooth(S.ft),v=flat(pose,bl),x=unflat(v.map((n,i)=>mix(S.off[i],n,w)));pose=x.pose;bl=x.ball}
- S.last=flat(pose,bl);this.world=toWorld(A,bl);this.release=this.floor=null;this.hand=ball.hand===0?1:-1;
- // on the move, use the game's footwork so the feet step instead of sliding
- S.feet=sp>RUN?null:b.feet.map(x=>({p:toWorld(frame,x.p),pitch:x.pitch}));S.yaw=b.yaw;S.freshF=S.freshR=true;
+ // one single blend for body, ball, turn and feet, so nothing snaps apart
+ if(S.off&&S.ft<1){S.ft=min(1,S.ft+dt/FADE);const w=smooth(S.ft),v=pack(pose,bl,yaw,feet),x=unpack(v.map((n,i)=>i===35?S.off[i]+wrap(n-S.off[i])*w:mix(S.off[i],n,w)));pose=x.pose;bl=x.ball;yaw=x.yaw;feet=x.feet}
+ S.last=pack(pose,bl,yaw,feet);this.world=toWorld(A,bl);this.release=this.floor=null;this.hand=ball.hand===0?1:-1;
+ S.feet=feet;S.yaw=yaw;S.freshF=S.freshR=true;
  const events=ball.hit!==undefined&&ball.hit>before&&ball.hit<=S.f?['bounce']:[],out={E:null,events,push:null,pose,holdGlide:false,finished:null};
  const id=A.character.model;
  if(id!=='custom'&&models[id]?.ready)out.pose={b:pose.b.map((v,i)=>i===3?v+BEND:v),h:pose.h};
@@ -105,19 +137,29 @@ h.step=function(dt,A,k,style){
 const baseFeet=stepFeet;
 stepFeet=(feet,A,D,dt,events,airLift)=>{
  if(A===S.A&&S.freshF){S.freshF=false;
-  if(S.feet&&airLift===null){feet.forEach((f,i)=>{const t=S.feet[i];f.p=mix3(f.p,t.p,min(1,dt*30));f.pitch=t.pitch;f.t=1;f.local=null;f.hold=0});A.stanceW=A.stanceF=0;return}}
+  if(S.feet&&airLift===null){S.join=min(1,S.join+dt/.18);const j=smooth(S.join);
+   feet.forEach((f,i)=>{const t=toWorld(A,S.feet[i].p);f.p=j<1?mix3(f.p,t,j):t;f.pitch=S.feet[i].pitch;f.t=1;f.local=null;f.hold=0});A.stanceW=A.stanceF=0;return}}
+ if(A===S.A)S.join=0;
  return baseFeet(feet,A,D,dt,events,airLift)};
-const baseRig=toRigPose;let turn=0,then=performance.now();
+const baseRig=toRigPose;let turn=0;
 toRigPose=(A,pose,jump,yawAdd,feet)=>{
- if(A===S.A){const t=performance.now(),dt=min(.05,(t-then)/1000);then=t;
-  const goal=S.freshR?S.yaw:0;S.freshR=false;turn+=wrap(goal-turn)*min(1,dt*25);yawAdd+=turn}
+ if(A===S.A){turn=S.freshR?S.yaw:turn*.85;S.freshR=false;yawAdd+=turn}
  return baseRig(A,pose,jump,yawAdd,feet)};
+// with this package the stick only moves you: spins come from the Spin buttons, not from pulling down
+const baseTurn=turnBack;
+turnBack=dt=>{if(!(typeof cpu!='undefined'&&cpu)&&DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc'){me.back=0;me.held=0;me.spin=0;return}baseTurn(dt)};
 // ---------- compact pad, bottom right, with only the moves you picked for this player
-const css=document.createElement('style');css.textContent=`#pad{right:calc(env(safe-area-inset-right,0px) + 6px);bottom:calc(env(safe-area-inset-bottom,0px) + 6px);grid-template-columns:repeat(4,52px);gap:3px;padding:4px;border-radius:10px;background:#0007;justify-content:end}
-#pad button[data-a],#pad button.mc,#pad button.pick{height:32px;min-width:0;padding:0 2px;border:1px solid #fff6;border-radius:6px;font:700 10px/1.05 system-ui;overflow:hidden;touch-action:none}
-#pad button.mc{background:#101a33d0}#pad button.mc:active{background:#ff7a2f}
-#pad button[data-a=shoot]{grid-column:span 2;height:32px}
-#movebox{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:#000d;padding:16px}
+const css=document.createElement('style');css.textContent=`#pad{--col:min(88px,27vw);right:calc(env(safe-area-inset-right,0px) + 6px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px);grid-template-columns:repeat(3,var(--col));gap:6px;padding:0;background:none}
+#pad.many{--col:min(80px,23vw);grid-template-columns:repeat(4,var(--col))}
+#pad button[data-a],#pad button.mc,#pad button.pick{height:56px;min-width:0;padding:0 4px;border:2px solid #fff8;border-radius:14px;font:800 14px/1.1 system-ui;overflow:hidden;touch-action:none}
+#pad.many button.mc,#pad.many button.pick{height:48px;font-size:12px}
+#pad button.mc{background:#101a33e0}#pad button.mc:active,#pad button[data-a]:active{filter:brightness(1.6);transform:scale(.95)}
+#pad button.pick{background:#0009;font-size:13px}
+#pad button[data-a=shoot]{grid-column:span 2;height:78px;font-size:24px}
+#pad button[data-a=dunk]{height:78px;font-size:22px}
+#pad.many button[data-a=shoot]{grid-column:span 3}
+#movebox{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:safe center;overflow-y:auto;background:#000e;padding:16px}
+#movebox button,.moveset button{min-height:44px}
 #movebox .chips,.moveset .chips{justify-content:center;max-width:360px}`;
 document.head.append(css);
 const pad=document.getElementById('pad'),user=me.character,KEY='ghh-mcmoves';
@@ -129,6 +171,7 @@ const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleSt
  if(key===shown)return;shown=key;
  for(const b of pad.querySelectorAll('.mc,.pick'))b.remove();
  for(const a of ['cross','between','behind','snatch','size'])pad.querySelector(`[data-a="${a}"]`).style.display=on?'none':'';
+ pad.classList.toggle('many',on&&ids.length>11);
  if(!on)return;
  const first=pad.firstChild;
  for(const[id,name]of LIST){if(!ids.includes(id))continue;const b=el('button',{type:'button',className:'mc',textContent:name});
