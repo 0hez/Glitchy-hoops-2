@@ -156,15 +156,7 @@ const DUNK_R=[[0,[.17,0,0]],[.09,[.17,.2,.22]],[.17,[.17,0,.38]],[.27,[.17,0,-.2
 const DUNK_L=[[0,[-.17,0,0]],[.09,[-.17,0,-.3]],[.18,[-.17,.18,-.34]],[.27,[-.17,.18,.14]],[.34,[-.17,0,.3]],[.45,[-.17,.1,-.3]],[.57,[-.18,.3,-.4]],[.64,[-.18,.24,-.34]],[.73,[-.18,.12,.3]],[.82,[-.2,.08,.1]],[.94,[-.24,0,-.06]]];
 // x, height (x body scale), z of the ball in flight; legs are the airborne left/right ankle shape
 // cock = where the ball is wound up [right, height, behind(-)]; tilt = side lean of the body (+ is to the right)
-const DUNKS={
- "TWO-HAND BACK SCRATCHER":{two:true,hang:1,arch:-.28,tilt:0,cock:[0,1.93,-.29]},
- "ONE-HAND BACK SCRATCHER":{hang:1,arch:-.25,tilt:-.08,cock:[.24,1.9,-.3]},
- "TWO-HAND SIDE-TILT BACK SCRATCHER":{two:true,hang:1,arch:-.22,tilt:.42,cock:[.06,1.93,-.28]},
- "TWO-HAND LEFT-TILT BACK SCRATCHER":{two:true,hang:1,arch:-.22,tilt:-.42,cock:[-.06,1.93,-.28]},
- "ONE-HAND SIDE-TILT BACK SCRATCHER":{hang:1,arch:-.2,tilt:-.45,cock:[.22,1.9,-.29]},
- "TWO-HAND DEEP ARCH SCRATCHER":{two:true,hang:1,arch:-.46,tilt:0,cock:[0,1.84,-.34]},
- "ONE-HAND SIDE TOMAHAWK":{hang:1,arch:-.18,tilt:-.3,cock:[.5,2.02,-.18]},
- "TWO-HAND POWER DUNK":{two:true,hang:1,arch:-.14,tilt:0,cock:[0,2.16,-.08]}};
+const DUNKS={mine:{two:false,hang:1,arch:-.2,tilt:0,cock:[.24,1.9,-.2]}};
 // both feet jump and kick back together on two-hand dunks
 const TWO_LEGS=s=>[[0,[s*.17,0,0]],[.17,[s*.2,0,.12]],[.34,[s*.2,0,0]],[.43,[s*.18,.1,-.1]],[.53,[s*.18,.34,-.36]],[.62,[s*.18,.24,-.14]],[.74,[s*.2,.12,.04]],[.9,[s*.23,0,.05]],[1,[s*.23,0,.04]]];
 // right knee drives up and forward, left leg trails behind, then both come down to land

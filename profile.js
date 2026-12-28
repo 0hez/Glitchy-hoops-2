@@ -6,7 +6,7 @@ function defaultProfile(){
  for(const slot in d.clothing)for(const id in d.clothing[slot]){const it=d.clothing[slot][id];if(it.colors){colors[id]=[...it.colors];fabrics[id]=it.fabric}}
  return{version:1,name:'ROOKIE',number:7,body,face:{jaw:0,nose:0,brow:0,cheek:0},look:{skin:'#8a5433',hair:1,hairColor:'#17110e'},
   attributes:{close:75,mid:72,three:72,handle:75,speed:74,dunk:72,stamina:75},
-  animations:{jumpBase:'set',release1:'classic',release2:'high',releaseBlend:.3,dribbleStyle:'mocap',sizeUp:'rhythm',dunk:'mix',celebration:'auto',greenFx:'ring',meter:'bar'},
+  animations:{jumpBase:'set',release1:'classic',release2:'high',releaseBlend:.3,dribbleStyle:'mocap',sizeUp:'rhythm',dunk:'mine',celebration:'auto',greenFx:'ring',meter:'bar'},
   equipped,colors,fabrics,owned:[],vc:3000,grant:1,court:'city',stats:{makes:0,greens:0,careerWins:0}}}
 // Never trust a payload: copy only known keys with the right type and range.
 function sanitize(raw){
