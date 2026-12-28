@@ -25,7 +25,33 @@ function tick(now){requestAnimationFrame(tick);
   if(hit(4))input.sizeUp=true;
   if(DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack!=='mc'){
    const x=g.axes[2],y=g.axes[3],r=Math.hypot(x,y);
-   if(r>.6&&!flick){flick=true;input.queue=Math.abs(x)>Math.abs(y)?'cross':y<0?'hesi':'behind'}else if(r<.35)flick=false}}
+   if(r>.6&&!flick){flick=true;input.queue=Math.abs(x)>Math.abs(y)?'cross':y<0?'hesi':window.padDown||'behind'}else if(r<.35)flick=false}}
  for(let i=0;i<g.buttons.length;i++)was[i]=down(i)}
 requestAnimationFrame(tick);
+// ---------- controller settings: swap action buttons and pick the right-stick-down move
+const NAMES=['Cross ✕','Circle ○','Square □','Triangle △','L1','R1','L2','R2'],ACTIONS=[['Shoot / steal',2],['Dunk / block',3],['Sprint',7],['Size-up',4]];
+let set={};try{set=JSON.parse(localStorage.getItem('ghh-pad'))||{}}catch{}
+const apply=()=>{window.padDown=set.down||''},save=()=>{apply();try{localStorage.setItem('ghh-pad',JSON.stringify(set))}catch{}};apply();
+const real=navigator.getGamepads?.bind(navigator);
+if(real)navigator.getGamepads=()=>[...real()].map(p=>{if(!p||game.mode==='menu'||cursor)return p;const b=[...p.buttons];
+ for(const[,i]of ACTIONS)if(set[i]!=null)b[i]=p.buttons[set[i]];return{connected:p.connected,axes:p.axes,buttons:b}});
+const el_=(t,o)=>Object.assign(document.createElement(t),o);
+const open_=el_('button',{textContent:'🎮 Controls'}),box=el_('div',{hidden:true});
+open_.style.cssText='position:fixed;z-index:70;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);padding:8px 10px;border-radius:10px;border:0;background:#000b;color:#fff';
+box.style.cssText='position:fixed;z-index:71;left:16px;right:16px;top:15%;padding:16px;border-radius:14px;background:#111;color:#fff;font:16px system-ui';
+const row=(label,opts,value,pick)=>{const s=el_('select',{});for(const[v,n]of opts)s.append(el_('option',{value:v,textContent:n}));s.value=value;s.onchange=()=>{pick(s.value);save()};
+ const l=el_('label',{textContent:label+' '});l.style.cssText='display:flex;justify-content:space-between;margin:10px 0';l.append(s);return l};
+open_.onclick=()=>{box.replaceChildren(...ACTIONS.map(([n,i])=>row(n,NAMES.map((x,k)=>[k,x]),set[i]??i,v=>set[i]=+v)),
+ row('Right stick down',[['','Default (crouch cross)'],['cross','Crossover'],['between','Between legs'],['behind','Behind back'],['hesi','Hesi']],set.down||'',v=>set.down=v),
+ el_('button',{textContent:'Done',onclick:()=>box.hidden=true}));box.hidden=false};
+document.body.append(open_,box);
+setInterval(()=>{open_.hidden=game.mode!=='menu'},300);
 })();
+// NBA 2K style park camera: the right stick looks around while walking
+(()=>{const read=navigator.getGamepads?.bind(navigator);if(!read)return;
+// the dribble code must not see the right stick while you walk the park
+navigator.getGamepads=()=>[...read()].map(p=>p&&game.mode==='mypark'?{connected:p.connected,buttons:p.buttons,axes:[p.axes[0],p.axes[1],0,0],look:[p.axes[2],p.axes[3]]}:p);
+let last=0;const dead=v=>Math.abs(v)>.15?v:0;
+requestAnimationFrame(function cam(now){requestAnimationFrame(cam);const dt=Math.min(.05,(now-last)/1000);last=now;
+ const p=[...navigator.getGamepads()].find(q=>q&&q.look);if(!p)return;
+ camYaw-=dead(p.look[0])*2.6*dt;camPitch=Math.max(.1,Math.min(1.1,camPitch+dead(p.look[1])*1.3*dt))})})();
