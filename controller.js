@@ -54,4 +54,4 @@ navigator.getGamepads=()=>[...read()].map(p=>p&&game.mode==='mypark'?{connected:
 let last=0;const dead=v=>Math.abs(v)>.15?v:0;
 requestAnimationFrame(function cam(now){requestAnimationFrame(cam);const dt=Math.min(.05,(now-last)/1000);last=now;
  const p=[...navigator.getGamepads()].find(q=>q&&q.look);if(!p)return;
- camYaw-=dead(p.look[0])*2.6*dt;camPitch=Math.max(.1,Math.min(1.1,camPitch+dead(p.look[1])*1.3*dt))})})();
+ window.parkLook?.(-dead(p.look[0])*2.6*dt,dead(p.look[1])*1.3*dt)})})();

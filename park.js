@@ -125,6 +125,7 @@ cameraGoal=()=>{if(game.mode!='mypark'){const g=oldCam();if(!fromPark)return g;c
  return{eye:[clamp(me.x+bx*flat,-32.5,32.5),1.2+7.6*sin(camPitch),clamp(me.z+bz*flat,BOUND[2]-2,BOUND[3]+3)],look:[me.x-bx,1.2,me.z-bz],shift:[0,0],stiff:14}};
 // drag the right half of the screen to turn the camera; the left half still walks
 let camYaw=0,camPitch=.36,looker=null;
+window.parkLook=(yaw,pitch)=>{camYaw+=yaw;camPitch=clamp(camPitch+pitch,.1,1.1)};
 const down=canvas.onpointerdown,move=canvas.onpointermove,up=canvas.onpointerup;
 canvas.onpointerdown=e=>{if((game.mode=='mypark'||fromPark)&&!selecting&&e.clientX>innerWidth/2){if(!looker){looker={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}return}down(e)};
 canvas.onpointermove=e=>{if(!looker||e.pointerId!==looker.id)return move(e);
