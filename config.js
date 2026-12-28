@@ -5,7 +5,7 @@ const DATA={
  body:{heightCm:[175,221,193],weightKg:[70,135,95],wingspanCm:[175,235,203],shoulder:[.9,1.15,1],muscle:[0,1,.4]},
  face:['jaw','nose','brow','cheek'],
  courts:{
-  city:{name:'City Street Court',sun:[-.35,.75,-.4],sunColor:[1,.93,.82],night:0,exposure:1,rays:0,map:[1,0,0,0],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
+  city:{name:'City Street Court',sun:[-.35,.75,-.4],sunColor:[1,.93,.82],night:0,exposure:1,rays:0,map:[1,0,0,0],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:2,floorA:[.035,.055,.17],floorB:[.07,.27,.68],paint:[.62,.14,.08]},
   night:{name:'City Night',sun:[.3,.55,.6],sunColor:[.22,.3,.52],night:1,exposure:1,rays:0,map:[1,0,0,0],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
   brick:{name:'Brickside Park',sun:[-.85,.3,.3],sunColor:[1,.62,.34],night:0,exposure:1,rays:0,map:[0,-1,-4.9,6.4],scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.5,.26,.12],floorB:[.61,.35,.16],paint:[.11,.18,.36]},
   alps:{name:'Swiss Alps Court',sun:[-.35,.75,-.4],sunColor:[1,.93,.82],night:0,exposure:1,rays:0,map:[1,0,0,0],pano:'alps',scenery:'downtown',hill:.8,sea:0,urban:1,snowy:0,g1:[.13,.21,.08],g2:[.26,.29,.1],dirt:[.29,.22,.2],floorType:1,floorA:[.34,.09,.1],floorB:[.42,.12,.13],paint:[.08,.1,.16]},

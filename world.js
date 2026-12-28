@@ -103,9 +103,11 @@ void main(){vec3 N=normalize(n),c;
 if(id<.5){vec2 h=p.xz-vec2(0,-6);vec3 a;
  if(floorType<.5){vec2 pl_=vec2(p.x*5.,p.z*.8+hs(vec2(floor(p.x*5.),3.)));a=mix(floorA,floorB,hs(floor(pl_)))*(.9+.2*no(vec2(p.x*60.,p.z*3.)))*(1.-.2*step(fract(pl_.x),.04));}
  else a=floorA*(.88+.24*no(p.xz*28.))*(.94+.12*no(p.xz*.8));
+ if(floorType>1.5&&length(h)<6.6&&h.y>0.)a=floorB*(.9+.2*no(p.xz*28.));
  if(abs(p.x)<2.45&&h.y<5.4&&h.y>-1.2)a=paint*(.9+.2*no(p.xz*20.));
  float w=max(ln(abs(p.x)-2.45)*step(h.y,5.4),ln(h.y-5.4)*step(abs(p.x),2.45));
  w=max(w,max(ln(length(h-vec2(0,5.4))-1.8),ln(length(h)-6.6)*step(0.,h.y)));w=max(w,max(ln(abs(p.x)-7.),ln(h.y+1.2)));
+ if(floorType>2.5){w=0.;a=mix(floorA,floorB,no(p.xz*.3))*(.75+.5*no(p.xz*4.))*(.8+.4*no(p.xz*22.));}
  a=mix(a,vec3(.82),w);a*=.92+.16*no(p.xz*3.);float bp=floorType<.5?.04:.16;N=normalize(N+vec3(no(p.xz*35.)-.5,0.,no(p.xz*35.+11.)-.5)*bp);
  float sd=sh(p,ball,.13);for(int i=0;i<5;i++){float y=.25+float(i)*.36;sd=max(sd,max(sh(p,vec3(pl.x,y,pl.z),.24),sh(p,vec3(pl2.x,y,pl2.z),.24)));}
  float bt=(-6.45-p.z)/(abs(SUN.z)<.01?.01:SUN.z);if(bt>0.){vec3 q=p+SUN*bt;vec2 e=abs(q.xy-vec2(0,3.45))-vec2(.9,.55);sd=max(sd,1.-smoothstep(-.08,.12,max(e.x,e.y)));}
