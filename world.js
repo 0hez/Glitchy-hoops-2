@@ -31,8 +31,8 @@ col=16.*sum*B*.0597*(1.+mu*mu)+SUNCOL*pow(max(mu,0.),40.)*.18;col=1.-exp(-col*1.
 float cl=no(d.xz/(d.y+.18)*2.2)*.65+no(d.xz/(d.y+.18)*6.)*.35;col=mix(col,mix(vec3(.82,.82,.86),SUNCOL,.35),smoothstep(.56,.85,cl)*smoothstep(.02,.2,d.y)*.55);}
 if(NIGHT<.5)col=mix(col,SUNCOL*vec3(1.,.86,.8),pow(1.-clamp(abs(d.y),0.,1.),5.)*(1.-smoothstep(.2,.6,SUN.y))*.55);
 if(d.y<0.)col=mix(col,vec3(.13,.11,.11),min(-d.y*5.,1.));o=vec4(col,1);}`);
-const sky=prog(quad,`in vec2 v;out vec4 o;uniform samplerCube env;uniform vec3 F,R,U;
-void main(){vec3 d=normalize(F+R*v.x+U*v.y);float m=dot(d,SUN);vec3 c=textureLod(env,d,0.).rgb;
+const sky=prog(quad,`in vec2 v;out vec4 o;uniform samplerCube env;uniform vec3 F,R,U;uniform float beach;
+void main(){vec3 d=normalize(F+R*v.x+U*v.y);float m=dot(d,SUN);vec3 c=textureLod(env,d,0.).rgb;if(beach>.5)c=mix(vec3(.1,.22,.48),vec3(.008,.025,.12),smoothstep(0.,.45,d.y));
 if(NIGHT>.5){vec3 g=floor(d*260.);c+=vec3(.8)*step(.9965,hs(g.xy+g.z*7.3))*smoothstep(.08,.3,d.y);c=mix(c,vec3(.85,.88,.95),smoothstep(.99955,.9997,m));}
 else c+=SUNCOL*smoothstep(.9993,.9997,m)*.7;
 o=vec4(c,1);gl_FragDepth=.999999;}`);
@@ -107,8 +107,8 @@ if(id<.5){vec2 h=p.xz-vec2(0,-6);vec3 a;
  if(abs(p.x)<2.45&&h.y<5.4&&h.y>-1.2)a=paint*(.9+.2*no(p.xz*20.));
  float w=max(ln(abs(p.x)-2.45)*step(h.y,5.4),ln(h.y-5.4)*step(abs(p.x),2.45));
  w=max(w,max(ln(length(h-vec2(0,5.4))-1.8),ln(length(h)-6.6)*step(0.,h.y)));w=max(w,max(ln(abs(p.x)-7.),ln(h.y+1.2)));
- if(floorType>2.5){w=0.;a=mix(floorA,floorB,no(p.xz*.3))*(.75+.5*no(p.xz*4.))*(.8+.4*no(p.xz*22.));}
- a=mix(a,vec3(.82),w);a*=.92+.16*no(p.xz*3.);float bp=floorType<.5?.04:.16;N=normalize(N+vec3(no(p.xz*35.)-.5,0.,no(p.xz*35.+11.)-.5)*bp);
+ if(floorType>2.5){w=0.;a=mix(floorA,floorB,no(p.xz*.3))*(.75+.5*no(p.xz*4.))*(.8+.4*no(p.xz*22.));if(floorType>3.2)a=mix(floorA,floorB,no(p.xz*.5))*(.94+.12*no(p.xz*14.));}
+ a=mix(a,vec3(.82),w);if(floorType>2.1&&floorType<2.5)a=mix(a,vec3(.75,.22,.08),ln(length(h)-6.6)*step(0.,h.y));a*=.92+.16*no(p.xz*3.);float bp=floorType<.5?.04:.16;N=normalize(N+vec3(no(p.xz*35.)-.5,0.,no(p.xz*35.+11.)-.5)*bp);
  float sd=sh(p,ball,.13);for(int i=0;i<5;i++){float y=.25+float(i)*.36;sd=max(sd,max(sh(p,vec3(pl.x,y,pl.z),.24),sh(p,vec3(pl2.x,y,pl2.z),.24)));}
  float bt=(-6.45-p.z)/(abs(SUN.z)<.01?.01:SUN.z);if(bt>0.){vec3 q=p+SUN*bt;vec2 e=abs(q.xy-vec2(0,3.45))-vec2(.9,.55);sd=max(sd,1.-smoothstep(-.08,.12,max(e.x,e.y)));}
  c=shade(a,N,p,(floorType<.5?.18:.55)+.2*no(p.xz*1.3),.045)*(1.-.45*sd)*(.65+.35*smoothstep(.05,.7,length(p.xz-vec2(0,-6.9))))*(1.-.55*smoothstep(.5,.1,length(p.xz-ball.xz))/(1.+ball.y*.4))*(1.-.5*smoothstep(.8,.2,length(p.xz-pl.xz)))*(1.-.5*smoothstep(.8,.2,length(p.xz-pl2.xz)));
@@ -319,8 +319,8 @@ function drawWorld(cam,shadow){
  gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,cw,ch);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,null);
  gl.bindVertexArray(null);
- sky.use({F:add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),R:mul(R,tn*as),U:mul(U,tn)});gl.drawArrays(gl.TRIANGLES,0,3);
- const t=theme;cityEye=eye;if(t.pano)drawPano(VP,t.pano);else drawCity(VP);if(t.nyc)drawSquare(VP);
+ sky.use({beach:theme.beach?1:0,F:add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),R:mul(R,tn*as),U:mul(U,tn)});gl.drawArrays(gl.TRIANGLES,0,3);
+ const t=theme;cityEye=eye;if(t.pano)drawPano(VP,t.pano);else if(!t.beach)drawCity(VP);if(t.nyc)drawSquare(VP);
  obj.use({VP,eye,ball:shadow.ball,pl:shadow.a,pl2:shadow.b,floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType});
  drawObj(cube,[0,-.1,0],[15,.2,16],0);
  drawObj(cube,[0,1.6,-6.9],[.18,3.2,.18],5);drawObj(cube,[0,3.2,-6.68],[.14,.14,.45],5);
