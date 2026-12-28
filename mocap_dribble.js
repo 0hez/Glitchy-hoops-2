@@ -27,10 +27,13 @@ const IDLE=['idle','Pound',22,42];
 // second capture, added as its own package: its frames and ball contacts follow the first one's
 const OFF=F.length;F.push(...MOCAP2.f);H.push(...MOCAP2.holds.map(([f,h])=>[f+OFF,h]));
 const NEW=MOCAP2.moves.map(([id,name,a,b])=>[id,name,a+OFF,b+OFF]);
-const isNew=()=>me.profile.animations.dribbleStyle==='mocap2',list=()=>isNew()?NEW:LIST;
+const OFF3=F.length;F.push(...MOCAP3.f);H.push(...MOCAP3.holds.map(([f,h])=>[f+OFF3,h]));
+const NEW3=MOCAP3.moves.map(([id,name,a,b])=>[id,name,a+OFF3,b+OFF3]);
+const is3=()=>me.profile.animations.dribbleStyle==='mocap3';
+const isNew=()=>is3()||me.profile.animations.dribbleStyle==='mocap2',cur=()=>is3()?NEW3:NEW,list=()=>isNew()?cur():LIST;
 const NIDLE=NEW.find(m=>m[0].startsWith('n_pound'))||NEW[0];
 const handOf=f=>H.find(g=>g[0]>=f-1)[1];
-const MOVES={};for(const[id,name,a,b]of[IDLE,...LIST,...NEW])MOVES[id]={id,name,a,b,from:handOf(a),to:handOf(b)};
+const MOVES={};for(const[id,name,a,b]of[IDLE,...LIST,...NEW,...NEW3])MOVES[id]={id,name,a,b,from:handOf(a),to:handOf(b)};
 // the game's own move names (keyboard, CPU, size-ups) play the matching captured move
 const ALIAS={hesi:'drop'};
 const wrap=a=>Math.atan2(sin(a),cos(a));
@@ -115,10 +118,10 @@ h.step=function(dt,A,k,style){
  const D=A.character.dims;
  if(!S.on){S.on=true;S.m=null;S.last=null}
  S.A=A;
- const rest=isNew()?{...MOVES[NIDLE[0]],id:'idle'}:MOVES.idle;
+ const rest=isNew()?{...MOVES[(is3()?NEW3.find(m=>m[0].startsWith('p_pound'))||NEW3[0]:NIDLE)[0]],id:'idle'}:MOVES.idle;
  if(!S.m)start(this,rest);
  const want=this.queue[0];
- if(want){const m=isNew()?MOVES[want]||MOVES['n_'+want]||MOVES['n_cross']:MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
+ if(want){const m=isNew()?MOVES[want]||MOVES['n_'+want]||MOVES[is3()?NEW3[0][0]:'n_cross']:MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
   if(!m||m.id==='idle')this.queue.shift();
   // tapping the move that is playing again keeps it waiting, so spamming chains one after another
   else if(idle||((S.f-S.m.a)/(FPS*SPEED)>=.1&&(m!==S.m||(S.f-m.a)/(m.b-m.a)>=.6))){const b=ballAt(S.m,S.f,S.mir,D),past=b.hit===undefined||S.f>=b.hit;
@@ -187,7 +190,7 @@ const SLOTS=[['lr','Swipe left / right','cross'],['d','Swipe down','crouch'],['u
 let swipe=false,maps={};try{swipe=localStorage.getItem('ghh-swipe')==='1';maps=JSON.parse(localStorage.getItem('ghh-swipemoves'))||{}}catch{}
 const moveFor=slot=>maps[user.model]?.[slot]??SLOTS.find(x=>x[0]===slot)[2];
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-const picked=()=>isNew()?NEW.map(x=>x[0]):Array.isArray(saved[user.model])?saved[user.model]:DEF;
+const picked=()=>isNew()?cur().map(x=>x[0]):Array.isArray(saved[user.model])?saved[user.model]:DEF;
 let shown=null;
 const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc',ids=picked(),key=on+':'+isNew()+':'+swipe+':'+ids.join();
  if(key===shown)return;shown=key;
@@ -278,3 +281,4 @@ sync();setInterval(sync,200);
 });
 })();
 DATA.anims.dribbleStyle.mocap2={name:'Mocap Package 2',rate:1,height:1,wide:1,pack:'mc'};
+DATA.anims.dribbleStyle.mocap3={name:'Mocap Package 3',rate:1,height:1,wide:1,pack:'mc'};

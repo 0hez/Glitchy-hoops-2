@@ -10,19 +10,24 @@ const SIX=FOUR.concat([['Alpine Court 5',22,24],['Alpine Court 6',-22,24]]);
 function palm2(x,z,h){add_(null,[x,0,z],[h/5.37,h/5.37,h/5.37],0,[1,1,1],0);L[L.length-1].nat='palm'}
 function strand(x0,z0,x1,z1,y){for(let i=0;i<=24;i++){const t=i/24,p=[mix(x0,x1,t),y-.9*sin(t*PI),mix(z0,z1,t)];box(p,[.05,.05,.05],[.05,.05,.05]);if(i%3==1)ball([p[0],p[1]-.12,p[2]],.11,[1,.8,.42],7)}}
 function beach(){
- for(let z=-12;z<=46;z+=.9){const x=10.6+1.1*sin(z*.13);box([x,.25,z],[.45,.62,.95],[.52,.34,.24]);box([x,.6,z],[.62,.12,.95],[.68,.5,.36])}
- for(let z=-8;z<=40;z+=12){post(12.6,z,6.4,.11,[.3,.24,.18]);strand(12.6,z,12.6,z+12,6.3);strand(12.6,z,-9.5,z+3,6.5)}
- for(const[x,z,h]of[[15,34,9],[17,20,7],[14,6,6.5],[19,-4,7.5],[14,-16,6],[4,-19,6.5],[-8,-20,5.5],[-20,-18,7],[-30,6,7],[-31,28,8]])palm2(x,z,h);
- // lagoon with a lit edge
- L.push({nat:'water',p:[26,-.05,8],S:[9.2,.6,56],col:[1,1,1]});for(const x of[21.4,30.6]){box([x,.25,8],[.4,.5,56],[.55,.55,.65]);box([x,.52,8],[.14,.08,56],[.15,.55,1],7)}
- // volcano, lava and pink smoke
- add_(cone,[12,10.5,-70],[34,22,34],6,[.22,.12,.1]);add_(cone,[-2,5,-74],[16,11,16],6,[.12,.08,.08]);
- for(let k=0;k<20;k++){const t=k/20;for(const d of[-.5,.6])box([12+d*(1-t)*9+sin(k+d*3)*.6,t*21,-70+(1-t)*20.3],[.4-t*.2,1.5,.3],[1,.25+t*.2,.2],7)}
- for(let i=0;i<14;i++)ball([12+sin(i*2.3)*(1+i*.2),22+i*.8,-70+cos(i*1.7)*2],1.6+i*.17,[.85,.3+i*.012,.55],7)
- // curved resort hotel with lit floors
- for(let i=0;i<22;i++){const a=i/21,x=-58+a*40,z=-30-22*sin(a*PI*.55);for(let f=0;f<6;f++){const y=1.2+f*2.3*(1-a*.25);box([x,y,z],[2.1,1.5,3],[.16,.19,.3]);box([x,y+.1,z+1.55],[1.5,.7,.08],f%2?[.55,.75,1]:[1,.82,.55],7);box([x,y+.95,z+.2],[2.2,.35,3.6],[.75,.78,.85])}}
- // steps up from the sand, with a ball resting on them
- for(let k=0;k<4;k++)box([11.5+k*.8,.14+k*.14,37],[.8,.28+k*.28,6],[.62,.42,.3]);ball([8.4,.28,35],.28,[.62,.24,.06],6)}
+ const xs=COURTS.map(c=>c[1]),R=Math.max(...xs)+10.5,L0=Math.min(...xs)-10.5,dark=[.05,.05,.055],grey=[.55,.54,.52];
+ // black walkways around each court
+ for(const[,x,z]of COURTS){for(const s of[-1,1]){box([x+s*8.4,-.06,z],[1.8,.1,19],dark);box([x,-.06,z+s*8.9],[18.6,.1,1.8],dark)}
+  // curved grey hoop stalk
+  for(let k=0;k<12;k++){const a=k/11*PI*.65;box([x,.3+sin(a)*3.6,z-7.7+(1-cos(a))*.8],[.5,.5,.28],grey)}}
+ // graffiti walls, bench, then palms, sand and pink sea on the right
+ const g=[[.85,.2,.45],[.15,.7,.75],[.9,.75,.2],[.9,.9,.9],[.4,.2,.6]];
+ for(let z=-12;z<=44;z+=5){box([R,.6,z],[.5,1.2,4.6],grey);for(let k=0;k<5;k++)box([R-.27,.4+(k*7%3)*.22,z-1.8+k*.9],[.04,.5,.75],g[abs(k+z)%5])}
+ box([R-1.2,.45,16],[.6,.1,3],dark);for(const z of[14.8,17.2])box([R-1.2,.22,z],[.5,.44,.12],dark);
+ for(let z=-16;z<=44;z+=6.5){palm2(R+2.5+abs(z)%3,z,7+abs(z)%4)}
+ for(const x of[-18,-12,-6,8,14,19])palm2(x,-19-abs(x)%4,6+abs(x)%3);
+ L.push({nat:'water',p:[R+28,-.1,8],S:[36,.6,80],col:[1,.6,.7]});
+ // tall twin floodlight and street lamps
+ post(R-3,2,9,.18,grey);box([R-4,9,2],[2,.12,.12],grey);for(const[x,y]of[[R-5,9],[R-3,9.7]])box([x,y,2],[.9,.4,.6],[1,.95,.8],7);
+ for(let z=-8;z<=40;z+=16){post(L0,z,6,.11,dark);ball([L0,6.1,z],.3,[1,.85,.6],7)}
+ // street and lit high-rises on the left
+ box([L0-6,-.08,12],[8,.1,80],dark);
+ for(let i=0;i<11;i++){const x=L0-16-i%3*5,z=-42+i*9,h=10+i*37%19;box([x,h/2,z],[6,h,6],[.5,.38,.34]);for(let y=2;y<h;y+=2.4)box([x+3.05,y,z],[.08,.6,4.6],i%3?[1,.75,.4]:[1,.4,.6],7)}}
 function setLayout(){const c=map=='city',a=map=='alps';COURTS=c?NINE:a?SIX:FOUR;BOUND=c?[-31,31,-10,53]:[-31,31,-9,34];PORTAL[0]=c?-10.5:-11;PORTAL[2]=c?11:12}
 function tree(x,z,s){add_(null,[x,0,z],[s*1.6,s*1.6,s*1.6],0,[1,1,1],0);L[L.length-1].nat='palm'}
 function cityPark(){for(const[,x,z]of NINE){box([x,-.07,z],[17.2,.1,18],[.72,.17,.11]);box([x+7.9,-.015,z+6],[.6,.012,4],[.95,.75,.1]);post(x+9.4,z+8,1,.14,[.9,.9,.9])}
@@ -47,15 +52,13 @@ const leaf=(x,z)=>{post(x,z,2.2,.28,[.28,.19,.12]);ball([x,2.8,z],1,[.17,.34,.12
 // name, ground, walkway, court colors, scenery
 const MAPS={
  city:['City Blocks',[.2,.2,.22],[.5,.48,.45],[[.16,.3,.62],[.6,.18,.14],[.13,.42,.34],[.35,.22,.55]],()=>{const c=[[.55,.25,.18],[.45,.3,.22],[.62,.4,.28],[.38,.2,.18]];ring((x,z,i)=>house(x,z,6,5,1.6*(4+i*7%3),c[i%4]));for(let x=-28;x<=28;x+=8)leaf(x,9.4);box([14,.8,22],[1.2,1.6,1.2],[.6,.58,.54]);ball([14,2.8,22],1.2,[.95,.45,.1],6)}],
- night:['Volcano Beach',[.66,.55,.41],[.68,.5,.36],[[.04,.45,.55],[.55,.05,.4],[.25,.1,.55],[.05,.2,.5]],()=>{const g=[[.2,.28,.4],[.28,.2,.38],[.15,.3,.33]],n=[[1,.1,.7],[.1,.9,1],[1,.8,.1]];ring((x,z,i)=>{const h=1.6*(6+i*5%6);house(x,z,5.4,5,h,g[i%3],2);box([x,h*.55,z<0?z+2.56:z>30?z-2.56:z],[3,.35,.15],n[i%3],7)});for(let x=-28;x<=28;x+=8)lamp(x,9.4,n[abs(x)%3]);for(let i=0;i<4;i++)box([14,.6+i*1.2,22],[2.4-i*.5,.25,2.4-i*.5],n[i%3],7)}],
- brick:['Brickside Yards',[.3,.2,.16],[.45,.33,.26],[[.66,.38,.1],[.2,.24,.3],[.5,.12,.1],[.12,.33,.4]],()=>{const art=[[.95,.4,.1],[.1,.7,.6],[.9,.8,.2],[.8,.2,.5]];ring((x,z,i)=>{const h=1.6*(3+i%2);house(x,z,6.2,5,h,[.5,.2,.13]);if(z<0)for(let k=0;k<3;k++)box([x-2+k*2,.9,z+2.53],[1.8,1.2+(i+k)%3*.4,.08],art[(i+k)%4]);if(i%3==0)add_(cyl,[x,h+1.4,z],[2,2,2],6,[.36,.23,.14])});for(let x=-28;x<=28;x+=8)lamp(x,9.4,[1,.7,.3]);for(const[x,z]of[[13,21],[15,21.5],[14,23]])post(x,z,1.3,1.1,[.2,.35,.5])}],
+ night:['Cilantro Beach',[.66,.55,.41],[.68,.5,.36],[[.42,.08,.09],[.07,.2,.19],[.42,.08,.09],[.07,.2,.19]],()=>{const g=[[.2,.28,.4],[.28,.2,.38],[.15,.3,.33]],n=[[1,.1,.7],[.1,.9,1],[1,.8,.1]];ring((x,z,i)=>{const h=1.6*(6+i*5%6);house(x,z,5.4,5,h,g[i%3],2);box([x,h*.55,z<0?z+2.56:z>30?z-2.56:z],[3,.35,.15],n[i%3],7)});for(let x=-28;x<=28;x+=8)lamp(x,9.4,n[abs(x)%3]);for(let i=0;i<4;i++)box([14,.6+i*1.2,22],[2.4-i*.5,.25,2.4-i*.5],n[i%3],7)}],
+ brick:['Brickside Yards',[.3,.2,.16],[.45,.33,.26],[[.66,.38,.1],[.2,.24,.3],[.5,.12,.1],[.12,.33,.4]],()=>{box([0,-.32,12],[240,.2,240],[.3,.2,.16]);for(let x=-28;x<=28;x+=8)lamp(x,9.4,[1,.7,.3]);for(const[x,z]of[[13,21],[15,21.5],[14,23]])post(x,z,1.3,1.1,[.2,.35,.5])}],
  alps:['Alpine Village',[.75,.78,.82],[.55,.4,.26],[[.55,.1,.1],[.1,.3,.5],[.1,.35,.2],[.3,.3,.36]],()=>{for(let i=0;i<3;i++)ball([14,.9+i*1.3,22],1.1-i*.3,[.97,.98,1],6)}],
- halong:['Bay Docks',[.45,.31,.18],[.62,.46,.28],[[.04,.42,.45],[.7,.22,.15],[.75,.55,.1],[.1,.25,.5]],()=>{for(let x=-28;x<=28;x+=8){lamp(x,9.4,[1,.25,.1]);}box([14,1,22],[1,2,4],[.5,.2,.1]);box([14,3.4,22],[.15,3,.15],[.3,.2,.1]);box([14,3.6,23],[.1,2.2,1.8],[.9,.3,.15])}],
- iceland:['Highland Camp',[.11,.12,.13],[.34,.36,.34],[[.14,.36,.52],[.3,.42,.16],[.5,.28,.12],[.28,.2,.42]],()=>{ring((x,z,i)=>{if(!(i%2)){ball([x,.6,z],2,[.14,.15,.16],6);ball([x+2,.3,z+1],1.1,[.22,.23,.24],6)}});for(let x=-28;x<=28;x+=8)ball([x,.4,9.4],.6,[.25,.34,.14]);for(let i=0;i<5;i++)box([14,.35+i*.65,22],[2.2-i*.38,.6,2-i*.3],[.3,.32,.34])}]};
+ halong:['Bay Docks',[.45,.31,.18],[.62,.46,.28],[[.04,.42,.45],[.7,.22,.15],[.75,.55,.1],[.1,.25,.5]],()=>{const c=[[.55,.25,.18],[.45,.3,.22],[.62,.4,.28],[.38,.2,.18]];ring((x,z,i)=>house(x,z,6,5,1.6*(3+i%3),c[i%4]));for(let x=-28;x<=28;x+=8){leaf(x,9.4);lamp(x+4,9.4,[1,.8,.5])}}]};
 function build(id){map=MAPS[id]?id:'city';const[,ground,walk,cols,scenery]=MAPS[map];L=[];setLayout();
  if(map=='iceland'){box([0,-.2,12],[78,.2,60],[.16,.36,.1]);for(let i=0;i<26;i+=2)box([-37.5+i*3,-.099,12],[3,.01,60],[.2,.43,.12]);
   for(let x=-30;x<=30;x+=1.5)for(const z of[-10.5,14.8,35])for(let j=0;j<3;j++)add_(cone,[x+j*.14,0,z+j%2*.12],[.07,.3,.07],9,[.24,.5,.14])}
- else if(map=='halong')L.push({nat:'water',p:[0,-.16,12],S:[90,.6,72],col:[1,1,1]});
  else if(map!='alps'&&map!='city'){box([0,-.2,12],[78,.2,60],ground);box([0,-.07,12],[62,.1,4],walk)}
  if(map!='night')box([PORTAL[0],.05,PORTAL[2]],[4,.1,4],[.32,.1,.5]);map=='city'?cityPark():map=='night'?beach():scenery()}
 function travel(id){setCourt(id);build(id)}
@@ -133,11 +136,9 @@ drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=theme.beac
  const{F,R,U,VP,tn,as,shift,eye}=cam,t=theme,o=walking||home?[0,0]:off;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,cw,ch);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
  for(const u of[gl.TEXTURE2,gl.TEXTURE3]){gl.activeTexture(u);gl.bindTexture(gl.TEXTURE_2D,null)}gl.bindVertexArray(null);
  sky.use({beach:t.beach?1:0,F:add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),R:mul(R,tn*as),U:mul(U,tn)});gl.drawArrays(gl.TRIANGLES,0,3);cityEye=eye;
- if(t.pano)drawPano(VP,t.pano);else drawCity(VP);gl.clear(gl.DEPTH_BUFFER_BIT);
+ if(t.pano)drawPano(VP,t.pano);else if(map!='brick')drawCity(VP);gl.clear(gl.DEPTH_BUFFER_BIT);
  let natLU=null;const use=(x,z,sy=1)=>(natLU=[moved(VP,x,z,sy),[eye[0]-x,eye[1],eye[2]-z]],obj.use({VP:moved(VP,x,z,sy),eye:[eye[0]-x,eye[1],eye[2]-z],ball:[shadow.ball[0]-x,shadow.ball[1],shadow.ball[2]-z],pl:[shadow.a[0]-x,0,shadow.a[2]-z],pl2:[shadow.b[0]-x,0,shadow.b[2]-z],floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType}));
  const scene=()=>{for(const q of L){if(q.nat){natDraw(q,natLU);continue}obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,identity3,q.col)}};
- if(map=='halong'){const cull=gl.isEnabled(gl.CULL_FACE);gl.disable(gl.CULL_FACE);use(-o[0],-o[1],-1);scene();if(cull)gl.enable(gl.CULL_FACE);
-}
  use(-o[0],-o[1]);scene();
  if(map=='city'){obj.use({VP:moved(VP,-o[0],-o[1]),eye:[eye[0]+o[0],eye[1],eye[2]+o[1]],floorA:[.06,.15,.025],floorB:[.15,.29,.05],floorType:3,style:0});drawObj(cube,[0,-.25,22],[150,.2,150],0)}
  if(map=='night'){obj.use({VP:moved(VP,-o[0],-o[1]),eye:[eye[0]+o[0],eye[1],eye[2]+o[1]],floorA:[.55,.44,.29],floorB:[.66,.54,.37],floorType:3.5,style:0});drawObj(cube,[0,-.25,10],[120,.2,130],0)}
