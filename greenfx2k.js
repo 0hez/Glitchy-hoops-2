@@ -1,31 +1,33 @@
 'use strict';
-// 2K-STYLE GREEN EFFECTS: replaces the old rings and lines. Drawn over the court, pinned to your player and the ball.
+// 3D PERFECT RELEASE EFFECTS: pre-rendered animations (greenfx_sprites.js) pinned above the head, beside the player or at the feet
 (()=>{
-const FX={flame:'🟢 Head Fire',ring:'❇️ Floor Shockwave',bolt:'✳️ Emerald Lightning',aura:'💚 Body Aura',ball:'🟩 Fireball',machine:'💲 Green Machine',smoke:'🌿 Green Smoke',crown:'🍀 Flame Crown',beam:'✅ Light Beam',inferno:'🐲 Inferno'};
-for(const k in FX)DATA.anims.greenFx[k]={name:FX[k]}; // before the saved profile is checked
+const FX={flame:'Green Fire',ring:'Slime Splash',bolt:'Half Moon',aura:'Radioactive',ball:'Treasure Chest',machine:'Grass Block',smoke:'Side Flame',crown:'Side Arc',beam:'Foot Arc',inferno:'Half Moon + Splash'};
+for(const k in FX)DATA.anims.greenFx[k]={name:FX[k]};
+const IMG={};for(const k in GFX){IMG[k]=new Image();IMG[k].src=GFX[k]}
 addEventListener('DOMContentLoaded',()=>{
-let live=null,parts=[],last=performance.now(),view=null;
-const LABEL={flame:['🟢','ON FIRE'],ring:['❇️','SPLASH'],bolt:['✳️','LIGHTNING'],aura:['💚','PURE'],ball:['🟩','HEAT CHECK'],machine:['💲','GREEN MACHINE'],smoke:['🌿','SMOOTH'],crown:['🍀','MONEY'],beam:['✅','PERFECT'],inferno:['🐲','UNSTOPPABLE']};
-const show=present;present=(v,...r)=>{view=v;return show(v,...r)}; // keep this frame's camera
-fx.burst=(kind,at)=>{if(kind==='none'||me.profile.animations.greenFx==='none')return;live={kind:me.profile.animations.greenFx,t:0,at:[...at]};parts=[]};
+let live=null,view=null,last=performance.now();
+const show=present;present=(v,...r)=>{view=v;return show(v,...r)};
+fx.burst=kind=>{if(kind!=='none'&&me.profile.animations.greenFx!=='none')live={kind:me.profile.animations.greenFx,t:0}};
 const spark=fx.spark.bind(fx);fx.spark=(p,v,c,...r)=>{if(!(c[1]>.9&&c[0]<.5))spark(p,v,c,...r)};
 const old=drawMeter;
 drawMeter=info=>{old(info);
- const now=performance.now(),dt=min(.05,(now-last)/1000);last=now;
- if(game.mode==='menu'||!me.J){live=null;parts=[];return}
- if((!live&&!parts.length)||!view)return;
- const head=view.project(me.J.head);if(!head||!live){live=null;return}
- live.t+=dt;const{kind:k,t}=live;if(t>1.6){live=null;return}
- const chest=view.project(me.J.chest),s=Math.max(12,chest?Math.hypot(head[0]-chest[0],head[1]-chest[1]):20);
- const[icon,word]=LABEL[k]||LABEL.flame,size=Math.round(Math.max(18,Math.min(30,s*.75))),a=Math.min(1,(1.6-t)/.3),pop=t<.18?.6+t/.18*.55:Math.max(1,1.15-(t-.18));
- // one label above the head; each style only changes how it moves
- const dy=k==='beam'?-t*s*.5:k==='ball'?-Math.abs(Math.sin(t*9))*s*.25*Math.max(0,1-t):0,dx=k==='bolt'&&t<.5?(random()-.5)*5:0;
- ctx.save();ctx.translate(head[0]+dx,head[1]-s*.95+dy);ctx.scale(pop,pop);ctx.globalAlpha=a;
- ctx.font=`900 ${size}px "Big Shoulders Display",system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
- const text=icon+' '+word,w=ctx.measureText(text).width+size;
- ctx.fillStyle='rgba(0,20,6,.78)';ctx.strokeStyle='#00ff46';ctx.lineWidth=2.5;ctx.shadowColor='#00ff46';ctx.shadowBlur=10+6*Math.sin(t*14);
- ctx.beginPath();ctx.roundRect(-w/2,-size*.75,w,size*1.5,size*.35);ctx.fill();ctx.stroke();
- ctx.fillStyle='#00ff46';ctx.fillText(text,0,1);
- ctx.restore()};
+ const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
+ if(game.mode==='menu'){live=null;return}
+ if(!live||!view||!me.J)return;
+ live.t+=dt;const{kind,t}=live;if(t>1.6){live=null;return}
+ const head=view.project(me.J.head),mid=view.project(me.J.chest),foot=view.project([me.x,0,me.z]);if(!head||!mid||!foot)return;
+ const s=Math.max(12,Math.hypot(head[0]-mid[0],head[1]-mid[1])),pop=t<.2?.3+t/.2*.85:Math.max(1,1.15-(t-.2)),bob=Math.sin(t*6)*s*.08;
+ // key, centre x, anchor y, width, height, anchor (0 top .. 1 bottom), frame
+ const draw=(k,x,y,w,h,ay=.5,f=Math.floor(t*14)%12)=>{const im=IMG[k];if(!im.complete||!im.width)return;
+  ctx.save();ctx.translate(x,y);ctx.scale(pop,pop);ctx.globalAlpha=Math.min(1,(1.6-t)/.35);ctx.shadowColor='#1dff3a';ctx.shadowBlur=14;
+  ctx.drawImage(im,f*160,0,160,160,-w/2,-h*ay,w,h);ctx.restore()};
+ const once=Math.min(11,Math.floor(t*11)),up=head[1]-s*1.6+bob;
+ if(kind==='flame')draw('flame',head[0],head[1]-s*.45,s*3.2,s*2.8,.93);
+ if(kind==='bolt'||kind==='inferno')draw('bolt',head[0]-s*1.3,head[1]-s*1.1+bob,s*2.8,s*2.8);
+ if(kind==='aura'||kind==='ball'||kind==='machine')draw(kind,head[0],up,s*2.3,s*2.3);
+ if(kind==='ring'||kind==='inferno')draw('ring',foot[0],foot[1],s*4.6,s*4.6,.77,once);
+ if(kind==='smoke')draw('smoke',mid[0]+s*1.6,foot[1]-s*.6,s*4,s*5.6,.93);
+ if(kind==='crown')draw('crown',mid[0]-s*.5,mid[1],s*4,s*4,.5,once);
+ if(kind==='beam')draw('beam',foot[0],foot[1],s*4,s*4,.66,once)};
 });
 })();
