@@ -57,7 +57,7 @@ function release(){
  const T=clamp(.9+dist*.062,1,1.5);
  const blocked=hasDefender()&&contest>.72&&random()<(contest-.6)*(1.05-attr('close')/200);
  if(blocked){b.v=[(random()-.5)*3,-1.5,3.2];s.result='miss';flash('Blocked','#ff5d4a');sfx.floor(6);return}
- if(green){makeShot(b,T,meterAt(s.mt)>=1-s.window*.4||m>=1-s.window*.4);s.result='green';me.profile.stats.greens++;onGreen();return}
+ if(green){makeShot(b,T,true);s.result='green';me.profile.stats.greens++;onGreen();return}
  const err=abs(e)-s.window;
  if(!smothered&&err<.14&&random()<.35*(1-contest)){makeShot(b,T,false,true);s.result='rimin';game.messageT=0;$('msg').textContent='';return}
  const k=1+(smothered?(random()<.5?-.08:.08):Math.sign(e)*clamp(.022+err*.7,0,.14))+(random()-.5)*(contest*.04+hypot(me.vx,me.vz)*.008+.008);

@@ -4,7 +4,7 @@
 const COURTS=[['Home Court',0,0,[.16,.3,.62]],['The Cage',22,0,[.6,.18,.14]],['Sunset Court',-22,0,[.13,.42,.34]],['Uptown Court',0,24,[.35,.22,.55]]];
 let L=[],map='';
 const add_=(m,p,S,id,col=[1,1,1],style=0)=>L.push({m,p,S,id,col,style}),box=(p,S,col,id=6)=>add_(cube,p,S,id,col),ball=(p,r,col,id=9)=>add_(sphere,p,[r,r,r],id,col),post=(x,z,h,r,col)=>add_(cyl,[x,h/2,z],[r,h,r],6,col);
-const PORTAL=[-9.8,2.5,8],PR=2.5;
+const PORTAL=[-11,2.5,12],PR=2.5;
 const house=(x,z,w,d,h,col,s=0,roof=[.3,.22,.18])=>{add_(cube,[x,h/2-.15,z],[w,h,d],4,col,s);box([x,h,z],[w+.3,.25,d+.3],roof)};
 const ring=fn=>{for(let i=0;i<11;i++){const x=-32+i*6.4;fn(x,-14,i);fn(x,38,i+4)}for(let i=0;i<7;i++){const z=-6+i*6.4;fn(-36,z,i+2);fn(36,z,i+7)}};
 const lamp=(x,z,col)=>{post(x,z,4,.14,[.15,.15,.17]);ball([x,4.1,z],.28,col,7)};
@@ -13,15 +13,15 @@ const pine=(x,z,s=1)=>{post(x,z,s,.25*s,[.3,.2,.13]);for(let i=0;i<4;i++)add_(co
 const leaf=(x,z)=>{post(x,z,2.2,.28,[.28,.19,.12]);ball([x,2.8,z],1,[.17,.34,.12])};
 // name, ground, walkway, court colors, scenery
 const MAPS={
- city:['City Blocks',[.2,.2,.22],[.5,.48,.45],[[.16,.3,.62],[.6,.18,.14],[.13,.42,.34],[.35,.22,.55]],()=>{const c=[[.55,.25,.18],[.45,.3,.22],[.62,.4,.28],[.38,.2,.18]];ring((x,z,i)=>house(x,z,6,5,1.6*(4+i*7%3),c[i%4]));for(let x=-28;x<=28;x+=8)leaf(x,12);box([14,.8,22],[1.2,1.6,1.2],[.6,.58,.54]);ball([14,2.8,22],1.2,[.95,.45,.1],6)}],
- night:['Neon Nights',[.07,.07,.1],[.16,.15,.2],[[.04,.45,.55],[.55,.05,.4],[.25,.1,.55],[.05,.2,.5]],()=>{const g=[[.2,.28,.4],[.28,.2,.38],[.15,.3,.33]],n=[[1,.1,.7],[.1,.9,1],[1,.8,.1]];ring((x,z,i)=>{const h=1.6*(6+i*5%6);house(x,z,5.4,5,h,g[i%3],2);box([x,h*.55,z<0?z+2.7:z>30?z-2.7:z],[3,.35,.15],n[i%3],7)});for(let x=-28;x<=28;x+=8)lamp(x,12,n[abs(x)%3]);for(let i=0;i<4;i++)box([14,.6+i*1.2,22],[2.4-i*.5,.25,2.4-i*.5],n[i%3],7)}],
- brick:['Brickside Yards',[.3,.2,.16],[.45,.33,.26],[[.66,.38,.1],[.2,.24,.3],[.5,.12,.1],[.12,.33,.4]],()=>{const art=[[.95,.4,.1],[.1,.7,.6],[.9,.8,.2],[.8,.2,.5]];ring((x,z,i)=>{const h=1.6*(3+i%2);house(x,z,6.2,5,h,[.5,.2,.13]);if(z<0)for(let k=0;k<3;k++)box([x-2+k*2,.9,z+2.6],[1.8,1.2+(i+k)%3*.4,.08],art[(i+k)%4]);if(i%3==0)add_(cyl,[x,h+1.4,z],[2,2,2],6,[.36,.23,.14])});for(let x=-28;x<=28;x+=8)lamp(x,12,[1,.7,.3]);for(const[x,z]of[[13,21],[15,21.5],[14,23]])post(x,z,1.3,1.1,[.2,.35,.5])}],
+ city:['City Blocks',[.2,.2,.22],[.5,.48,.45],[[.16,.3,.62],[.6,.18,.14],[.13,.42,.34],[.35,.22,.55]],()=>{const c=[[.55,.25,.18],[.45,.3,.22],[.62,.4,.28],[.38,.2,.18]];ring((x,z,i)=>house(x,z,6,5,1.6*(4+i*7%3),c[i%4]));for(let x=-28;x<=28;x+=8)leaf(x,9.4);box([14,.8,22],[1.2,1.6,1.2],[.6,.58,.54]);ball([14,2.8,22],1.2,[.95,.45,.1],6)}],
+ night:['Neon Nights',[.07,.07,.1],[.16,.15,.2],[[.04,.45,.55],[.55,.05,.4],[.25,.1,.55],[.05,.2,.5]],()=>{const g=[[.2,.28,.4],[.28,.2,.38],[.15,.3,.33]],n=[[1,.1,.7],[.1,.9,1],[1,.8,.1]];ring((x,z,i)=>{const h=1.6*(6+i*5%6);house(x,z,5.4,5,h,g[i%3],2);box([x,h*.55,z<0?z+2.56:z>30?z-2.56:z],[3,.35,.15],n[i%3],7)});for(let x=-28;x<=28;x+=8)lamp(x,9.4,n[abs(x)%3]);for(let i=0;i<4;i++)box([14,.6+i*1.2,22],[2.4-i*.5,.25,2.4-i*.5],n[i%3],7)}],
+ brick:['Brickside Yards',[.3,.2,.16],[.45,.33,.26],[[.66,.38,.1],[.2,.24,.3],[.5,.12,.1],[.12,.33,.4]],()=>{const art=[[.95,.4,.1],[.1,.7,.6],[.9,.8,.2],[.8,.2,.5]];ring((x,z,i)=>{const h=1.6*(3+i%2);house(x,z,6.2,5,h,[.5,.2,.13]);if(z<0)for(let k=0;k<3;k++)box([x-2+k*2,.9,z+2.53],[1.8,1.2+(i+k)%3*.4,.08],art[(i+k)%4]);if(i%3==0)add_(cyl,[x,h+1.4,z],[2,2,2],6,[.36,.23,.14])});for(let x=-28;x<=28;x+=8)lamp(x,9.4,[1,.7,.3]);for(const[x,z]of[[13,21],[15,21.5],[14,23]])post(x,z,1.3,1.1,[.2,.35,.5])}],
  alps:['Alpine Village',[.75,.78,.82],[.55,.4,.26],[[.55,.1,.1],[.1,.3,.5],[.1,.35,.2],[.3,.3,.36]],()=>{for(let i=0;i<3;i++)ball([14,.9+i*1.3,22],1.1-i*.3,[.97,.98,1],6)}],
- halong:['Bay Docks',[.45,.31,.18],[.62,.46,.28],[[.04,.42,.45],[.7,.22,.15],[.75,.55,.1],[.1,.25,.5]],()=>{for(let x=-28;x<=28;x+=8){lamp(x,12,[1,.25,.1]);}box([14,1,22],[1,2,4],[.5,.2,.1]);box([14,3.4,22],[.15,3,.15],[.3,.2,.1]);box([14,3.6,23],[.1,2.2,1.8],[.9,.3,.15])}],
- iceland:['Highland Camp',[.11,.12,.13],[.34,.36,.34],[[.14,.36,.52],[.3,.42,.16],[.5,.28,.12],[.28,.2,.42]],()=>{ring((x,z,i)=>{if(!(i%2)){ball([x,.6,z],2,[.14,.15,.16],6);ball([x+2,.3,z+1],1.1,[.22,.23,.24],6)}});for(let x=-28;x<=28;x+=8)ball([x,.4,12.4],.8,[.25,.34,.14]);for(let i=0;i<5;i++)box([14,.35+i*.65,22],[2.2-i*.38,.6,2-i*.3],[.3,.32,.34])}]};
+ halong:['Bay Docks',[.45,.31,.18],[.62,.46,.28],[[.04,.42,.45],[.7,.22,.15],[.75,.55,.1],[.1,.25,.5]],()=>{for(let x=-28;x<=28;x+=8){lamp(x,9.4,[1,.25,.1]);}box([14,1,22],[1,2,4],[.5,.2,.1]);box([14,3.4,22],[.15,3,.15],[.3,.2,.1]);box([14,3.6,23],[.1,2.2,1.8],[.9,.3,.15])}],
+ iceland:['Highland Camp',[.11,.12,.13],[.34,.36,.34],[[.14,.36,.52],[.3,.42,.16],[.5,.28,.12],[.28,.2,.42]],()=>{ring((x,z,i)=>{if(!(i%2)){ball([x,.6,z],2,[.14,.15,.16],6);ball([x+2,.3,z+1],1.1,[.22,.23,.24],6)}});for(let x=-28;x<=28;x+=8)ball([x,.4,9.4],.6,[.25,.34,.14]);for(let i=0;i<5;i++)box([14,.35+i*.65,22],[2.2-i*.38,.6,2-i*.3],[.3,.32,.34])}]};
 function build(id){map=MAPS[id]?id:'city';const[,ground,walk,cols,scenery]=MAPS[map];L=[];
  if(map=='iceland'){box([0,-.2,12],[78,.2,60],[.16,.36,.1]);for(let i=0;i<26;i+=2)box([-37.5+i*3,-.099,12],[3,.01,60],[.2,.43,.12]);
-  for(let x=-30;x<=30;x+=1.5)for(const z of[-10.5,11.2,35])for(let j=0;j<3;j++)add_(cone,[x+j*.14,0,z+j%2*.12],[.07,.3,.07],9,[.24,.5,.14])}
+  for(let x=-30;x<=30;x+=1.5)for(const z of[-10.5,14.8,35])for(let j=0;j<3;j++)add_(cone,[x+j*.14,0,z+j%2*.12],[.07,.3,.07],9,[.24,.5,.14])}
  else if(map!='halong'){box([0,-.2,12],[78,.2,60],ground);box([0,-.07,12],[62,.1,4],walk)}
  else for(let x=-28;x<=28;x+=2)box([x,-.07,12],[1.85,.06,3.6],[.55,.75,.8]);
  box([PORTAL[0],.05,PORTAL[2]],[4,.1,4],[.32,.1,.5]);scenery()}
@@ -44,11 +44,14 @@ for(const id of['quit','leave']){const old=$(id).onclick;$(id).onclick=e=>{if(fr
 const btn=(text,fn)=>el('button',{type:'button',textContent:text,onclick:fn});
 const emerge=()=>{card.hidden=true;portal={out:true,t:0};armed=false};
 function chooser(){card.replaceChildren(el('div',{textContent:'Where to?'}),...Object.entries(MAPS).filter(([id])=>id!=map).map(([id,m])=>btn(m[0],()=>{travel(id);park=id;me.place(PORTAL[0],PORTAL[2],0);emerge();flash(m[0],'#c77dff')})),btn('Stay here',emerge));card.hidden=false}
-let phase=0;
-function walkFrame(D,dt,sp){const L=D.legU+D.legL,arm=D.upper+D.fore,n=WALK.f.length-1;phase=(phase+sp*dt/(WALK.stride*L))%1;
- const x=phase*n,i=x|0,r=WALK.f[i].map((v,j)=>mix(v,WALK.f[min(n,i+1)][j],x-i)),lift=r[0]*L;
- const h=[1,-1].map((s,m)=>{const o=3+m*9;return{w:[s*D.shoulderX+r[o]*arm,D.top-.055+lift+r[o+1]*arm,r[o+2]*arm],pole:r.slice(o+3,o+6),f:norm(r.slice(o+6,o+9)),n:norm([-s*.6,.7,0])}});
+let phase=0,running=false,legsNow=null;
+function clipFrame(C,D,u){const L=D.legU+D.legL,arm=D.upper+D.fore,n=C.f.length-1,x=u*n,i=x|0,r=C.f[i].map((v,j)=>mix(v,C.f[min(n,i+1)][j],x-i)),lift=r[0]*L;
+ const h=[1,-1].map((s,m)=>{const o=3+m*9;return{w:[s*D.shoulderX+r[o]*arm,D.top-.055+lift+r[o+1]*arm,r[o+2]*arm],pole:r.slice(o+3,o+6),f:norm(r.slice(o+6,o+9)),n:[-s,0,0]}});
  return{pose:{b:[-lift,0,0,r[1],0,0,0,r[2]],h},legs:[0,1].map(m=>r.slice(21+m*3,24+m*3).map(v=>v*L/D.k))}}
+const runBtn=el('button',{id:'run',type:'button',textContent:'Run'});document.body.append(runBtn);
+runBtn.onclick=()=>{running=!running;runBtn.classList.toggle('on',running)};
+style.textContent+=`#run{display:none;position:fixed;z-index:25;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 170px);width:76px;height:76px;border-radius:50%;border:3px solid #ffc08a;background:#a5481f;color:#fff;font:800 18px system-ui;touch-action:none}
+#run.on{background:#ff7a2f;border-color:#fff}body.walk #run{display:block}`;
 const oldUpdate=update;
 update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate(dt)}
  const D=me.character.dims,ease=min(1,dt*10);game.clock+=dt;me.cap=null;me.capOut=null;
@@ -58,13 +61,15 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  if(portal){portal.t+=dt;
   if(portal.out){me.vx=0;me.vz=portal.t>.35?3.4:0;me.z+=me.vz*dt;me.yaw=0;if(portal.t>1.5)portal=null}
   else{const k=min(1,dt*4);me.x+=(PORTAL[0]-me.x)*k;me.z+=(PORTAL[2]-me.z)*k;me.vx=me.vz=0;me.yaw+=dt*9*min(1,portal.t);if(portal.t>1.3&&!portal.open){portal.open=true;chooser()}}}
- else{const n=max(1,hypot(input.x,input.y));const sx=input.x/n*2.4,sy=input.y/n*2.4;me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,-31,31);me.z=clamp(me.z+me.vz*dt,-9,34);
+ else{const n=max(1,hypot(input.x,input.y));const sx=input.x/n*(running?5.2:2.2),sy=input.y/n*(running?5.2:2.2);me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,-31,31);me.z=clamp(me.z+me.vz*dt,-9,34);
   if(hypot(me.vx,me.vz)>.3)me.yaw=Math.atan2(me.vx,me.vz)}
- const sp=hypot(me.vx,me.vz),W=sp>.25&&!portal?.out||portal?.out&&sp>0?walkFrame(D,dt,sp):null;
- const pose=me.blender.apply(W?'walk':'idle',W?W.pose:relaxedPose(D.k,sp,game.clock),dt);stepFeet(me.feet,me,D,dt,[],null);if(W)placeLegs(me,D,W.legs,0);me.J=solveSkeleton(D,toRigPose(me,pose,0,0,me.feet));
+ const sp=hypot(me.vx,me.vz),C=sp<.25?IDLE:sp>3.4?RUN:WALK;
+ phase=(phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
+ const W=clipFrame(C,D,phase),pose=me.blender.apply(C===IDLE?'idle':C===RUN?'run':'walk',W.pose,dt),k=min(1,dt*18);
+ legsNow=legsNow?legsNow.map((l,i)=>mix3(l,W.legs[i],k)):W.legs;stepFeet(me.feet,me,D,dt,[],null);placeLegs(me,D,legsNow,0);me.J=solveSkeleton(D,toRigPose(me,pose,0,0,me.feet));
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
- const c=COURTS.find(([,x,z])=>hypot(me.x-x,me.z-z-5.6)<1.6)||null;
+ const c=COURTS.find(([,x,z])=>abs(me.x-x)<7.5&&abs(me.z-z)<8)||null;
  if(c!==at){at=c;if(c)card.replaceChildren(el('div',{textContent:c[0]}),btn('Practice',()=>join('practice')),btn('Play Game',()=>join('park')))}
  card.hidden=!c};
 // the purple bubble: see-through from outside, closing up solid around whoever it swallows
@@ -79,7 +84,7 @@ present=(view,dof)=>{if(game.mode=='mypark'){
 const oldCam=cameraGoal;
 cameraGoal=()=>{if(game.mode!='mypark'){const g=oldCam();if(!fromPark)return g;const c=cos(camYaw),n=sin(camYaw),x=g.eye[0]-me.x,z=g.eye[2]-me.z,lx=g.look[0]-me.x,lz=g.look[2]-me.z,w=min(1,abs(camYaw));
   return{...g,eye:[me.x+x*c+z*n,g.eye[1]+(camPitch-.36)*5,me.z-x*n+z*c],look:[me.x+(lx*c+lz*n)*(1-w),g.look[1],me.z+(lz*c-lx*n)*(1-w)]}}const bx=sin(camYaw),bz=cos(camYaw),flat=7.6*cos(camPitch);
- return{eye:[me.x+bx*flat,1.2+7.6*sin(camPitch),me.z+bz*flat],look:[me.x-bx,1.2,me.z-bz],shift:[0,0],stiff:14}};
+ return{eye:[clamp(me.x+bx*flat,-32.5,32.5),1.2+7.6*sin(camPitch),clamp(me.z+bz*flat,-11,35.5)],look:[me.x-bx,1.2,me.z-bz],shift:[0,0],stiff:14}};
 // drag the right half of the screen to turn the camera; the left half still walks
 let camYaw=0,camPitch=.36,looker=null;
 const down=canvas.onpointerdown,move=canvas.onpointermove,up=canvas.onpointerup;

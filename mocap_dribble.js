@@ -223,7 +223,7 @@ const fresh=(p,x,y)=>Object.assign(p,{x,y,lx:x,ly:y,h:null,turn:0,len:0,done:fal
 // end the current stroke: a loop is a circle, anything else goes by where it pointed
 const finish=p=>{if(p.done)return;const dx=p.lx-p.x,dy=p.ly-p.y;
  if(Math.abs(p.turn)>=PI*1.35&&p.len>90){play(moveFor('circle'));p.done=true}else if(hypot(dx,dy)>=28&&Math.abs(p.turn)<PI*.8){flick(dx,dy);p.done=true}};
-document.addEventListener('pointerdown',e=>{if(e.target!==court||!swipe||!mine()||e.clientX<innerWidth*.5)return;
+document.addEventListener('pointerdown',e=>{if(game.mode==='mypark'||e.target!==court||!swipe||!mine()||e.clientX<innerWidth*.5)return;
  e.stopPropagation();e.preventDefault();unlockAudio();court.setPointerCapture(e.pointerId);
  const p=fresh({},e.clientX,e.clientY);p.t=performance.now();p.used=false;touches.set(e.pointerId,p)},true);
 document.addEventListener('pointermove',e=>{const p=touches.get(e.pointerId);if(!p)return;e.stopPropagation();

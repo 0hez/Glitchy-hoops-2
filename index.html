@@ -14,7 +14,7 @@
 </div>
 <div id="msg"></div>
 <div id="end" hidden><h2 id="endTitle"></h2><p id="endText"></p><button id="again">Play again</button><button id="leave">Main menu</button></div>
-<script>addEventListener('error',e=>{let d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:999;background:#b00;color:#fff;font:13px monospace;padding:8px';document.body.appendChild(d)}d.textContent+=(e.message||'error')+' @ '+(e.filename||'').split('/').pop()+':'+e.lineno+'  '})</script>
+<script>addEventListener('error',e=>{let d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:999;background:#b00;color:#fff;font:13px monospace;padding:8px';if(e.filename||!/^Script error/.test(e.message))document.body.appendChild(d)}if(!e.filename&&/^Script error/.test(e.message))return;d.textContent+=(e.message||'error')+' @ '+(e.filename||'').split('/').pop()+':'+e.lineno+'  '})</script>
 <script>// stop accidental zooming: iOS ignores user-scalable=no for pinches and double taps
 for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});</script>
