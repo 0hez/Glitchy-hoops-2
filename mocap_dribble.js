@@ -27,6 +27,7 @@ const IDLE=['idle','Pound',22,42];
 // second capture, added as its own package: its frames and ball contacts follow the first one's
 const OFF=F.length;F.push(...MOCAP2.f);H.push(...MOCAP2.holds.map(([f,h])=>[f+OFF,h]));
 const NEW=MOCAP2.moves.map(([id,name,a,b])=>[id,name,a+OFF,b+OFF]);
+const MOCAP3=(typeof window.MC3!='undefined'?window.MC3:{f:[],holds:[],moves:[]});
 const OFF3=F.length;F.push(...MOCAP3.f);H.push(...MOCAP3.holds.map(([f,h])=>[f+OFF3,h]));
 const NEW3=MOCAP3.moves.map(([id,name,a,b])=>[id,name,a+OFF3,b+OFF3]);
 const is3=()=>me.profile.animations.dribbleStyle==='mocap3';
@@ -281,4 +282,4 @@ sync();setInterval(sync,200);
 });
 })();
 DATA.anims.dribbleStyle.mocap2={name:'Mocap Package 2',rate:1,height:1,wide:1,pack:'mc'};
-DATA.anims.dribbleStyle.mocap3={name:'Mocap Package 3',rate:1,height:1,wide:1,pack:'mc'};
+if(window.MC3)DATA.anims.dribbleStyle.mocap3={name:'Mocap Package 3',rate:1,height:1,wide:1,pack:'mc'};

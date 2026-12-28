@@ -55,7 +55,7 @@ const MAPS={
  night:['Cilantro Beach',[.66,.55,.41],[.68,.5,.36],[[.42,.08,.09],[.07,.2,.19],[.42,.08,.09],[.07,.2,.19]],()=>{const g=[[.2,.28,.4],[.28,.2,.38],[.15,.3,.33]],n=[[1,.1,.7],[.1,.9,1],[1,.8,.1]];ring((x,z,i)=>{const h=1.6*(6+i*5%6);house(x,z,5.4,5,h,g[i%3],2);box([x,h*.55,z<0?z+2.56:z>30?z-2.56:z],[3,.35,.15],n[i%3],7)});for(let x=-28;x<=28;x+=8)lamp(x,9.4,n[abs(x)%3]);for(let i=0;i<4;i++)box([14,.6+i*1.2,22],[2.4-i*.5,.25,2.4-i*.5],n[i%3],7)}],
  brick:['Brickside Yards',[.3,.2,.16],[.45,.33,.26],[[.66,.38,.1],[.2,.24,.3],[.5,.12,.1],[.12,.33,.4]],()=>{box([0,-.32,12],[240,.2,240],[.3,.2,.16]);for(let x=-28;x<=28;x+=8)lamp(x,9.4,[1,.7,.3]);for(const[x,z]of[[13,21],[15,21.5],[14,23]])post(x,z,1.3,1.1,[.2,.35,.5])}],
  alps:['Alpine Village',[.75,.78,.82],[.55,.4,.26],[[.55,.1,.1],[.1,.3,.5],[.1,.35,.2],[.3,.3,.36]],()=>{for(let i=0;i<3;i++)ball([14,.9+i*1.3,22],1.1-i*.3,[.97,.98,1],6)}],
- halong:['Bay Docks',[.45,.31,.18],[.62,.46,.28],[[.04,.42,.45],[.7,.22,.15],[.75,.55,.1],[.1,.25,.5]],()=>{const c=[[.55,.25,.18],[.45,.3,.22],[.62,.4,.28],[.38,.2,.18]];ring((x,z,i)=>house(x,z,6,5,1.6*(3+i%3),c[i%4]));for(let x=-28;x<=28;x+=8){leaf(x,9.4);lamp(x+4,9.4,[1,.8,.5])}}]};
+ halong:['Bay Docks',[.45,.31,.18],[.62,.46,.28],[[.04,.42,.45],[.7,.22,.15],[.75,.55,.1],[.1,.25,.5]],()=>{box([0,-.32,12],[240,.2,240],[.45,.31,.18]);const c=[[.55,.25,.18],[.45,.3,.22],[.62,.4,.28],[.38,.2,.18]];ring((x,z,i)=>house(x,z,6,5,1.6*(3+i%3),c[i%4]));for(let x=-28;x<=28;x+=8){leaf(x,9.4);lamp(x+4,9.4,[1,.8,.5])}}]};
 function build(id){map=MAPS[id]?id:'city';const[,ground,walk,cols,scenery]=MAPS[map];L=[];setLayout();
  if(map=='iceland'){box([0,-.2,12],[78,.2,60],[.16,.36,.1]);for(let i=0;i<26;i+=2)box([-37.5+i*3,-.099,12],[3,.01,60],[.2,.43,.12]);
   for(let x=-30;x<=30;x+=1.5)for(const z of[-10.5,14.8,35])for(let j=0;j<3;j++)add_(cone,[x+j*.14,0,z+j%2*.12],[.07,.3,.07],9,[.24,.5,.14])}
@@ -136,7 +136,7 @@ drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=theme.beac
  const{F,R,U,VP,tn,as,shift,eye}=cam,t=theme,o=walking||home?[0,0]:off;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,cw,ch);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
  for(const u of[gl.TEXTURE2,gl.TEXTURE3]){gl.activeTexture(u);gl.bindTexture(gl.TEXTURE_2D,null)}gl.bindVertexArray(null);
  sky.use({beach:t.beach?1:0,F:add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),R:mul(R,tn*as),U:mul(U,tn)});gl.drawArrays(gl.TRIANGLES,0,3);cityEye=eye;
- if(t.pano)drawPano(VP,t.pano);else if(map!='brick')drawCity(VP);gl.clear(gl.DEPTH_BUFFER_BIT);
+ if(t.pano)drawPano(VP,t.pano);;gl.clear(gl.DEPTH_BUFFER_BIT);
  let natLU=null;const use=(x,z,sy=1)=>(natLU=[moved(VP,x,z,sy),[eye[0]-x,eye[1],eye[2]-z]],obj.use({VP:moved(VP,x,z,sy),eye:[eye[0]-x,eye[1],eye[2]-z],ball:[shadow.ball[0]-x,shadow.ball[1],shadow.ball[2]-z],pl:[shadow.a[0]-x,0,shadow.a[2]-z],pl2:[shadow.b[0]-x,0,shadow.b[2]-z],floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType}));
  const scene=()=>{for(const q of L){if(q.nat){natDraw(q,natLU);continue}obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,identity3,q.col)}};
  use(-o[0],-o[1]);scene();
