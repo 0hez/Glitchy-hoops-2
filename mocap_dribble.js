@@ -19,8 +19,6 @@ const F=DATA_MC.f,H=DATA_MC.holds,B=DATA_MC.bounces,FPS=DATA_MC.fps,SPEED=1.15,F
  // Half Spin whips the body round and back very fast: soften just that part
  for(let n=0;n<4;n++){const y=F.map(r=>r[6]);for(let f=173;f<190;f++)F[f][6]=y[f]+(turn(y[f-1]-y[f])+turn(y[f+1]-y[f]))/4}}
 // id, button label, first frame, last frame (both with the ball in a hand)
-const STEP={cross:[.65,.1],wide:[1.05,0],low:[.5,.15],between:[.35,.25],between2:[.3,-.1],double:[.3,0],behind:[.6,-.15],wrap:[.4,0],spin:[.5,.35],
- turn:[.35,-.2],lunge:[.3,.8],hop:[.75,0],drop:[.2,-.35],inout:[.25,.35],quick:[.35,0],snatch:[0,-.8],crouch:[.35,-1.15]};
 const BEND=.32; // extra forward lean from the waist up, for the downloaded 3D models only
 const LIST=[['cross','Crossover',132,143],['wide','Wide Cross',411,425],['low','Low Cross',261,280],['between','Between',57,73],['between2','Switch Legs',322,335],
  ['double','Double Legs',105,132],['behind','Behind Back',243,261],['wrap','Wrap',347,357],['spin','Spin',73,105],['turn','Half Spin',172,190],
@@ -67,47 +65,27 @@ function shape(m,p,u,pose){if(ASIS.includes(m.id))return p;
  if(p[1]>.45&&p[1]<1.5){const dx=p[0]-px,dz=p[2]-pz,r=hypot(dx/.27,dz/.22);
   if(r<1){if(back)p[2]=mix(p[2],pz-.22*Math.sqrt(max(0,1-(dx/.27)**2))-.04,bend);else if(r>.01){const g=mix(1,1/r,bend);p[0]=px+dx*g;p[2]=pz+dz*g}}}
  return p}
-// The ball stays in the hand and only leaves it for the quick trip to the floor and back
-const holder=f=>{let k=B.findIndex(v=>v>=f);if(k<0)k=B.length;const lo=k?B[k-1]:-1,hi=k<B.length?B[k]:1e9;
- const g=H.find(g=>g[0]>lo&&g[0]<hi)||[...H].reverse().find(g=>g[0]<=f)||H[0];return g[1]};
-const flight=i=>clamp(min(i?(B[i]-B[i-1])/2-1:4,i<B.length-1?(B[i+1]-B[i])/2-1:4),3,4);
 function ballAt(m,f,mir,D){
- const at=x=>{const q=build(clipRow(m,x,mir).r,D).pose;return q.h.map(h=>clear(h,q.b[1],q.b[2]))},side=h=>mir?1-h:h;
- const i=B.findIndex((v,i)=>abs(f-v)<flight(i));
- if(i<0){const s=side(holder(f));return{p:gripPoint(at(f)[s]),hand:s,held:true}}
- const hit=B[i],T=flight(i),from=hit-T,to=hit+T,a=side(holder(hit-.5)),b=side(holder(hit+.5));
- const rel=gripPoint(at(from)[a]),cat=gripPoint(at(to)[b]),floor=[mix(rel[0],cat[0],.5),BR,mix(rel[2],cat[2],.5)],now=build(clipRow(m,f,mir).r,D);
+ const at=(x)=>build(clipRow(m,x,mir).r,D).pose.h;
+ let i=H.findIndex(g=>f<=g[0]+2);if(i<0)i=H.length-1;
+ const g=H[i],side=h=>mir?1-h:h;
+ if(f>=g[0]-2||i===0){const s=side(g[1]);return{p:gripPoint(at(f)[s]),hand:s,held:true}}
+ const q=H[i-1],from=q[0]+2,to=g[0]-2;
+ if(f<=from){const s=side(q[1]);return{p:gripPoint(at(f)[s]),hand:s,held:true}}
+ const rel=gripPoint(at(from)[side(q[1])]),cat=gripPoint(at(to)[side(g[1])]);
+ let hit=B.find(v=>v>q[0]&&v<g[0]);if(hit===undefined)hit=(from+to)/2;hit=clamp(hit,from+1,to-1);
+ const k=(hit-from)/max(1,to-from),floor=[mix(rel[0],cat[0],k),BR,mix(rel[2],cat[2],k)];
+ const at2=build(clipRow(m,f,mir).r,D);
  if(LEGS.includes(m.id)){const ft=build(clipRow(m,hit,mir).r,D).feet; // bounce it between the two feet
   floor[0]=(ft[0].p[0]+ft[1].p[0])/2;floor[2]=(ft[0].p[2]+ft[1].p[2])/2}
- let p;if(f<=hit){const u=clamp((f-from)/T,0,1);p=mix3(rel,floor,u);p[1]=mix(rel[1],BR,pow(u,1.35))}
- else{const u=clamp((f-hit)/T,0,1);p=mix3(floor,cat,u);p[1]=mix(BR,cat[1],1-pow(1-u,1.55))}
- return{p:shape(m,p,(f-from)/(2*T),now.pose),hand:f<=hit?a:b,held:false,hit,catch:clamp(1-(to-f)/2,0,1),to:b}}
-// keep wrists out of the chest and hips
-function clear(h,px,pz){const y=h.w[1],t=clamp((y-.55)/.2,0,1)*clamp((1.6-y)/.2,0,1),dx=h.w[0]-px,dz=h.w[2]-pz,r=hypot(dx/.25,dz/.2);
- if(!t||r>=1||r<.01)return h;const g=mix(1,1/r,t*clamp(r/.4,0,1));return{...h,w:[px+dx*g,y,pz+dz*g]}}
-// Behind the Back is hand-authored: the hand takes the ball round the hip, bounces it behind, the other hand collects it.
-// [time, wrist x, y, z, fingers, palm]  written for a right-hand start (x is to the player's right)
-const BB_A=[[0,[.44,.98,.12],[0,-.4,1],[0,-1,0]],[.2,[.42,.94,-.08],[0,-1,.1],[-.2,-.3,-1]],[.38,[.27,.9,-.29],[-.2,-1,0],[-1,-.2,-.2]],[.55,[.25,.86,-.26],[-.3,-1,0],[-1,-.3,0]],[1,[.42,.96,.08],[0,-.6,1],[0,-1,0]]];
-const BB_B=[[0,[-.42,1,.16],[0,-.3,1],[0,-1,0]],[.38,[-.42,.84,-.1],[0,-1,-.2],[.6,-.1,-.8]],[.62,[-.36,.8,-.14],[0,-1,-.3],[.5,-.2,-.8]],[.82,[-.44,.92,.08],[0,-.5,1],[0,-1,0]],[1,[-.42,1,.18],[0,-.3,1],[0,-1,0]]];
-const BB={from:.38,hit:.5,to:.62};
-function behindFrame(u,D,px,pz,mir){
- const k=D.k,x=mir?-1:1;
- const hand=(keys,v,s)=>{const w=keyedV(keys.map(q=>[q[0],q[1]]),v),f=keyedV(keys.map(q=>[q[0],q[2]]),v),n=keyedV(keys.map(q=>[q[0],q[3]]),v);
-  return{w:[x*w[0]*k+px,w[1]*k,w[2]+pz],f:norm([x*f[0],f[1],f[2]]),n:norm([x*n[0],n[1],n[2]]),pole:[-s*x,-.15,-.35]}};
- const A=v=>hand(BB_A,v,1),C=v=>hand(BB_B,v,-1),a=mir?1:0,h=[];h[a]=A(u);h[1-a]=C(u);
- let ball,held=true,i=a,hit;
- if(u<=BB.from)ball=gripPoint(h[a]);
- else if(u>=BB.to){i=1-a;ball=gripPoint(h[i])}
- else{held=false;const rel=gripPoint(A(BB.from)),cat=gripPoint(C(BB.to)),floor=[px-x*.05,BR,pz-.38];
-  if(u<=BB.hit){const t=(u-BB.from)/(BB.hit-BB.from);ball=mix3(rel,floor,t);ball[1]=mix(rel[1],BR,pow(t,1.35))}
-  else{i=1-a;var near=clamp((u-BB.to+.06)/.06,0,1);const t=(u-BB.hit)/(BB.to-BB.hit);ball=mix3(floor,cat,t);ball[1]=mix(BR,cat[1],1-pow(1-t,1.55))}}
- return{h,ball,hand:i,held,catch:near||0,to:1-a}}
+ if(f<=hit){const u=clamp((f-from)/max(1,hit-from),0,1),p=mix3(rel,floor,u);p[1]=mix(rel[1],BR,pow(u,1.35));return{p:shape(m,p,(f-from)/max(1,to-from),at2.pose),hand:side(q[1]),held:false,hit}}
+ const u=clamp((f-hit)/max(1,to-hit),0,1),p=mix3(floor,cat,u);p[1]=mix(BR,cat[1],1-pow(1-u,1.55));return{p:shape(m,p,(f-from)/max(1,to-from),at2.pose),hand:side(g[1]),held:false,hit}}
 const flat=(p,ball)=>[...p.b,...p.h.flatMap(h=>[...h.w,...h.f,...h.n,...(h.pole||[1,-.45,-.6])]),...ball];
 const unflat=v=>({pose:{b:v.slice(0,8),h:[0,1].map(i=>{const o=8+i*12;return{w:v.slice(o,o+3),f:v.slice(o+3,o+6),n:v.slice(o+6,o+9),pole:v.slice(o+9,o+12)}})},ball:v.slice(32,35)});
 const local=(A,p)=>{const d=[p[0]-A.x,0,p[2]-A.z];return[dot(d,actorRight(A.yaw)),p[1],dot(d,actorFwd(A.yaw))]};
-const S={A:null,m:null,mir:false,f:0,done:0,on:false,freshF:false,freshR:false,feet:null,yaw:0,off:null,ft:1,last:null,w:0,ph:0,join:0,err:[0,0,0]};
+const S={A:null,m:null,mir:false,f:0,done:0,on:false,freshF:false,freshR:false,feet:null,yaw:0,off:null,ft:1,last:null,w:0,ph:0,join:0};
 const h=game.handler,baseStep=h.step,baseReset=h.reset;
-h.reset=function(...a){S.err=[0,0,0];S.grip=null;S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
+h.reset=function(...a){S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
 const start=(self,m)=>{const hand=self.hand===1?0:1;S.m=m;S.mir=hand!==m.from;S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
  self.lastSeg=-1;self.t=0;self.name=m.id==='idle'?'cycle':'mc_'+m.id;
  const side=(m.to===m.from?0:m.to===1?-2:2)*(S.mir?-1:1)*self.hand;
@@ -140,44 +118,22 @@ h.step=function(dt,A,k,style){
   else if(idle||(S.f-S.m.a)/(FPS*SPEED)>=.1){const b=ballAt(S.m,S.f,S.mir,D);this.queue.shift();
    this.hand=b.held||!S.last?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m)}}
  const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*SPEED*(m.id==='turn'?.85:1));this.t+=dt;
- const c=clipRow(m,S.f,S.mir),b=build(c.r,D),u=clamp((S.f-m.a)/(m.b-m.a),0,1),behind=m.id==='behind';
- let ball,hands=b.pose.h.map(h=>clear(h,b.pose.b[1],b.pose.b[2])),body=[...b.pose.b],turnY=b.yaw,hit;
- if(behind){body[5]*=.25;turnY*=.25;const q=behindFrame(u,D,body[1],body[2],S.mir);hands=q.h;ball={p:q.ball,hand:q.hand,held:q.held,catch:q.catch,to:q.to};
-  const at=m.a+(m.b-m.a)*BB.hit;if(before<at&&S.f>=at)hit=at}
- else{ball=ballAt(m,S.f,S.mir,D);if(ball.hit!==undefined&&ball.hit>before&&ball.hit<=S.f)hit=ball.hit}
- const frame={x:A.x,z:A.z,yaw:A.yaw+turnY},rel=p=>local(A,toWorld(frame,p));
- let pose={b:body,h:hands},bl=behind?ball.p:rel(ball.p),yaw=turnY;
- let feet=b.feet.map(f=>({p:rel(f.p),pitch:f.pitch}));
- // the move carries the whole body: the lead foot steps out first, the other pushes off and follows
- if(m.id!=='idle'){const dest=S.mir?1-m.to:m.to,[side,fwd]=STEP[m.id],sx=side*(dest===0?1:-1),p=smooth(u),d=p-S.done;S.done=p;
-  const R=actorRight(A.yaw),Fw=actorFwd(A.yaw),g=1-.5*S.w;
-  A.x=clamp(A.x+(R[0]*sx+Fw[0]*fwd)*d*g,-7,7);A.z=clamp(A.z+(R[2]*sx+Fw[2]*fwd)*d*g,-5,5.2);
-  const lead=abs(sx)>abs(fwd)?(sx>0?0:1):fwd<0?1:0;
-  feet=feet.map((f,i)=>{const q=i===lead?clamp(u/.55,0,1):clamp((u-.4)/.6,0,1),off=(smooth(q)-p)*g*(1-S.w);
-   return{p:[f.p[0]+sx*off*.75,f.p[1]+.1*sin(PI*q)*(1-S.w),f.p[2]+fwd*off*.75],pitch:f.pitch}});
-  pose.b[0]+=.07*sin(PI*u)*D.k}
- feet=stride(feet,A,D,dt);
+ const c=clipRow(m,S.f,S.mir),b=build(c.r,D),ball=ballAt(m,S.f,S.mir,D);
+ const frame={x:A.x,z:A.z,yaw:A.yaw+b.yaw},rel=p=>local(A,toWorld(frame,p));
+ let pose=b.pose,bl=rel(ball.p),yaw=b.yaw,feet=stride(b.feet.map(f=>({p:rel(f.p),pitch:f.pitch})),A,D,dt);
+ // carry the player as far as the captured move travelled (the stick takes over when moving)
+ if(m.id!=='idle'){const u=smooth((S.f-m.a)/(m.b-m.a)),d=(u-S.done)*(D.legU+D.legL)*(1-S.w);S.done=u;
+  const R=actorRight(A.yaw),Fw=actorFwd(A.yaw);A.x=clamp(A.x+(R[0]*c.travel[0]+Fw[0]*c.travel[1])*d,-7,7);A.z=clamp(A.z+(R[2]*c.travel[0]+Fw[2]*c.travel[1])*d,-5,5.2)}
  // one single blend for body, ball, turn and feet, so nothing snaps apart
  if(S.off&&S.ft<1){S.ft=min(1,S.ft+dt/FADE);const w=smooth(S.ft),v=pack(pose,bl,yaw,feet),x=unpack(v.map((n,i)=>i===35?S.off[i]+wrap(n-S.off[i])*w:mix(S.off[i],n,w)));pose=x.pose;bl=x.ball;yaw=x.yaw;feet=x.feet}
  S.last=pack(pose,bl,yaw,feet);this.world=toWorld(A,bl);this.release=this.floor=null;this.hand=ball.hand===0?1:-1;
- S.grip=ball.held?{i:ball.hand,w:S.off?smooth(S.ft):1,held:true}:{i:ball.to,w:smooth(ball.catch||0),held:false};
  S.feet=feet;S.yaw=yaw;S.freshF=S.freshR=true;
- const events=hit!==undefined?['bounce']:[],out={E:null,events,push:null,pose,holdGlide:false,finished:null};
+ const events=ball.hit!==undefined&&ball.hit>before&&ball.hit<=S.f?['bounce']:[],out={E:null,events,push:null,pose,holdGlide:false,finished:null};
  const id=A.character.model;
- if(id!=='custom'&&models[id]?.ready)out.pose={b:pose.b.map((v,i)=>i===3?v+BEND*(behind?1-.75*sin(PI*u):1):v),h:pose.h};
+ if(id!=='custom'&&models[id]?.ready)out.pose={b:pose.b.map((v,i)=>i===3?v+BEND:v),h:pose.h};
  if(this.move&&!this.move.pushed&&S.f>(m.a+m.b)/2){this.move.pushed=true;out.push={side:0,fwd:0}}
  if(S.f>=m.b){if(m.id!=='idle')out.finished=this.name;start(this,MOVES.idle)}
  return out};
-// lock the ball to the hand that is actually drawn, on every body type
-const baseSolve=solveSkeleton;
-solveSkeleton=(D,q)=>{const J=baseSolve(D,q),g=S.grip;
- if(g&&S.A&&q.feet===S.A.feet){S.grip=null;const a=q.arms[g.i],f=norm(a.finger),n=norm(sub(a.palm,mul(f,dot(f,a.palm)))),
-  planned=[...game.ball.p],hand=add(add(J.arms[g.i][2],f,.07),n,BR+.018);
-  // on release, ease out of wherever the hand really was; on the catch, ease into it
-  if(!g.held){S.err=mul(S.err,.82);game.ball.p=add(game.ball.p,S.err,1)}
-  game.ball.p=mix3(game.ball.p,hand,g.w);if(g.held)S.err=sub(game.ball.p,planned);
-  if(S.last){const b=local(S.A,game.ball.p);S.last[32]=b[0];S.last[33]=b[1];S.last[34]=b[2]}}
- return J};
 const baseFeet=stepFeet;
 stepFeet=(feet,A,D,dt,events,airLift)=>{
  if(A===S.A&&S.freshF){S.freshF=false;
