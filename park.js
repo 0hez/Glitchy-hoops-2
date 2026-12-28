@@ -2,59 +2,95 @@
 // MY PARK: walk the neighborhood, step on a court spot, then practice or play.
 (()=>{
 const COURTS=[['Home Court',0,0,[.16,.3,.62]],['The Cage',22,0,[.6,.18,.14]],['Sunset Court',-22,0,[.13,.42,.34]],['Uptown Court',0,24,[.35,.22,.55]]];
-const L=[],add_=(m,p,S,id,col=[1,1,1],style=0)=>L.push({m,p,S,id,col,style}),box=(p,S,col,id=6)=>add_(cube,p,S,id,col);
-box([0,-.2,9],[72,.2,58],[.2,.2,.22]);
-for(const[,x,z,col]of COURTS){box([x,-.06,z],[15.4,.12,16],col);
- for(const[px,pz,w,d]of[[0,-7,14,.1],[0,7,14,.1],[-7,0,.1,14],[7,0,.1,14],[0,-1.6,4.9,.1],[-2.4,-4.3,.1,5.4],[2.4,-4.3,.1,5.4]])box([x+px,.01,z+pz],[w,.02,d],[.92,.92,.9]);
- box([x,1.6,z-6.9],[.18,3.2,.18],[.25,.25,.27]);box([x,3.45,z-6.45],[1.8,1.1,.1],[.85,.87,.9]);
- if(x||z){box([x,3.05,z-5.9],[.46,.05,.46],[1,.4,.1]);box([x,2.85,z-5.9],[.34,.35,.34],[.9,.9,.9])}
- box([x,.02,z+5.6],[1.8,.03,1.8],[1,.82,.15]);
- for(let i=-7;i<=7;i+=2)box([x+i,1,z-8.2],[.08,2,.08],[.3,.3,.32]);box([x,2,z-8.2],[14,.06,.06],[.3,.3,.32])}
-// brownstones around the block
-const brick=[[.55,.25,.18],[.45,.3,.22],[.62,.4,.28],[.38,.2,.18]];
-const house=(x,z,w,d,fl,i)=>{const h=fl*1.6;add_(cube,[x,h/2-.15,z],[w,h,d],4,brick[i%4],0);box([x,h,z],[w+.3,.25,d+.3],[.3,.22,.18])};
-for(let i=0;i<11;i++){const x=-32+i*6.4;house(x,-13,6,5,4+i*7%3,i);house(x,37,6,5,3+i*5%3,i+1)}
-for(let i=0;i<7;i++){const z=-6+i*6.4;house(-35,z,5,6,3+i%3,i+2);house(35,z,5,6,4+i%2,i+3)}
-// sidewalks, trees, benches and a ball sculpture in the plaza
-box([0,-.07,12],[62,.1,4],[.5,.48,.45]);
-for(let x=-28;x<=28;x+=8){box([x,1,12],[.25,2,.25],[.3,.2,.12]);add_(sphere,[x,2.7,12],[1,1,1],9,[.17,.34,.12]);box([x+3,.4,12],[2,.12,.5],[.45,.28,.14])}
-box([14,.8,22],[1.2,1.6,1.2],[.6,.58,.54]);add_(sphere,[14,2.8,22],[1.2,1.2,1.2],6,[.95,.45,.1]);
-
+let L=[],map='';
+const add_=(m,p,S,id,col=[1,1,1],style=0)=>L.push({m,p,S,id,col,style}),box=(p,S,col,id=6)=>add_(cube,p,S,id,col),ball=(p,r,col,id=9)=>add_(sphere,p,[r,r,r],id,col),post=(x,z,h,r,col)=>add_(cyl,[x,h/2,z],[r,h,r],6,col);
+const PORTAL=[-9.8,2.5,8],PR=2.5;
+const house=(x,z,w,d,h,col,s=0,roof=[.3,.22,.18])=>{add_(cube,[x,h/2-.15,z],[w,h,d],4,col,s);box([x,h,z],[w+.3,.25,d+.3],roof)};
+const ring=fn=>{for(let i=0;i<11;i++){const x=-32+i*6.4;fn(x,-14,i);fn(x,38,i+4)}for(let i=0;i<7;i++){const z=-6+i*6.4;fn(-36,z,i+2);fn(36,z,i+7)}};
+const lamp=(x,z,col)=>{post(x,z,4,.14,[.15,.15,.17]);ball([x,4.1,z],.28,col,7)};
+const palm=(x,z)=>{post(x,z,4.5,.3,[.4,.29,.18]);for(let i=0;i<6;i++){const a=i*PI/3;add_(sphere,[x+cos(a),4.5,z+sin(a)],[abs(cos(a))+.3,.1,abs(sin(a))+.3],9,[.13,.42,.2])}};
+const pine=(x,z,s=1)=>{post(x,z,s,.25*s,[.3,.2,.13]);for(let i=0;i<4;i++)add_(cone,[x,s*(1.3+i*.65),z],[s*(2-i*.38),s*1.2,s*(2-i*.38)],9,[.09,.24,.13])};
+const leaf=(x,z)=>{post(x,z,2.2,.28,[.28,.19,.12]);ball([x,2.8,z],1,[.17,.34,.12])};
+// name, ground, walkway, court colors, scenery
+const MAPS={
+ city:['City Blocks',[.2,.2,.22],[.5,.48,.45],[[.16,.3,.62],[.6,.18,.14],[.13,.42,.34],[.35,.22,.55]],()=>{const c=[[.55,.25,.18],[.45,.3,.22],[.62,.4,.28],[.38,.2,.18]];ring((x,z,i)=>house(x,z,6,5,1.6*(4+i*7%3),c[i%4]));for(let x=-28;x<=28;x+=8)leaf(x,12);box([14,.8,22],[1.2,1.6,1.2],[.6,.58,.54]);ball([14,2.8,22],1.2,[.95,.45,.1],6)}],
+ night:['Neon Nights',[.07,.07,.1],[.16,.15,.2],[[.04,.45,.55],[.55,.05,.4],[.25,.1,.55],[.05,.2,.5]],()=>{const g=[[.2,.28,.4],[.28,.2,.38],[.15,.3,.33]],n=[[1,.1,.7],[.1,.9,1],[1,.8,.1]];ring((x,z,i)=>{const h=1.6*(6+i*5%6);house(x,z,5.4,5,h,g[i%3],2);box([x,h*.55,z<0?z+2.7:z>30?z-2.7:z],[3,.35,.15],n[i%3],7)});for(let x=-28;x<=28;x+=8)lamp(x,12,n[abs(x)%3]);for(let i=0;i<4;i++)box([14,.6+i*1.2,22],[2.4-i*.5,.25,2.4-i*.5],n[i%3],7)}],
+ brick:['Brickside Yards',[.3,.2,.16],[.45,.33,.26],[[.66,.38,.1],[.2,.24,.3],[.5,.12,.1],[.12,.33,.4]],()=>{const art=[[.95,.4,.1],[.1,.7,.6],[.9,.8,.2],[.8,.2,.5]];ring((x,z,i)=>{const h=1.6*(3+i%2);house(x,z,6.2,5,h,[.5,.2,.13]);if(z<0)for(let k=0;k<3;k++)box([x-2+k*2,.9,z+2.6],[1.8,1.2+(i+k)%3*.4,.08],art[(i+k)%4]);if(i%3==0)add_(cyl,[x,h+1.4,z],[2,2,2],6,[.36,.23,.14])});for(let x=-28;x<=28;x+=8)lamp(x,12,[1,.7,.3]);for(const[x,z]of[[13,21],[15,21.5],[14,23]])post(x,z,1.3,1.1,[.2,.35,.5])}],
+ alps:['Alpine Village',[.75,.78,.82],[.55,.4,.26],[[.55,.1,.1],[.1,.3,.5],[.1,.35,.2],[.3,.3,.36]],()=>{ring((x,z,i)=>{if(i%2){house(x,z,4.6,4,3.2,[.42,.26,.15],3,[.95,.96,1]);box([x,3.7,z],[3,.7,3],[.95,.96,1])}else{pine(x-1.4,z,1.6);pine(x+1.6,z+1,1.2)}});for(let x=-28;x<=28;x+=8)pine(x,12,.9);for(let i=0;i<3;i++)ball([14,.9+i*1.3,22],1.1-i*.3,[.97,.98,1],6)}],
+ halong:['Bay Docks',[.45,.31,.18],[.62,.46,.28],[[.04,.42,.45],[.7,.22,.15],[.75,.55,.1],[.1,.25,.5]],()=>{const c=[[.93,.62,.45],[.45,.75,.7],[.95,.8,.4]];ring((x,z,i)=>{if(i%2)house(x,z,4.6,4,3.2,c[i%3],3,[.55,.14,.1]);else palm(x,z)});for(let x=-28;x<=28;x+=8){lamp(x,12,[1,.25,.1]);palm(x+4,34)}box([14,1,22],[1,2,4],[.5,.2,.1]);box([14,3.4,22],[.15,3,.15],[.3,.2,.1]);box([14,3.6,23],[.1,2.2,1.8],[.9,.3,.15])}],
+ iceland:['Highland Camp',[.11,.12,.13],[.34,.36,.34],[[.14,.36,.52],[.3,.42,.16],[.5,.28,.12],[.28,.2,.42]],()=>{ring((x,z,i)=>{if(i%2)house(x,z,4.8,4,2.8,[.8,.22,.16],3,[.22,.36,.12]);else{ball([x,.6,z],2,[.14,.15,.16],6);ball([x+2,.3,z+1],1.1,[.22,.23,.24],6)}});for(let x=-28;x<=28;x+=8)ball([x,.4,12.4],.8,[.25,.34,.14]);for(let i=0;i<5;i++)box([14,.35+i*.65,22],[2.2-i*.38,.6,2-i*.3],[.3,.32,.34])}]};
+function build(id){map=MAPS[id]?id:'city';const[,ground,walk,cols,scenery]=MAPS[map];L=[];
+ box([0,-.2,12],[78,.2,60],ground);box([0,-.07,12],[62,.1,4],walk);
+ COURTS.forEach(([,x,z],n)=>{box([x,-.06,z],[15.4,.12,16],cols[n]);
+  for(const[px,pz,w,d]of[[0,-7,14,.1],[0,7,14,.1],[-7,0,.1,14],[7,0,.1,14],[0,-1.6,4.9,.1],[-2.4,-4.3,.1,5.4],[2.4,-4.3,.1,5.4]])box([x+px,.01,z+pz],[w,.02,d],[.92,.92,.9]);
+  box([x,1.6,z-6.9],[.18,3.2,.18],[.25,.25,.27]);box([x,3.45,z-6.45],[1.8,1.1,.1],[.85,.87,.9]);
+  if(x||z){box([x,3.05,z-5.9],[.46,.05,.46],[1,.4,.1]);box([x,2.85,z-5.9],[.34,.35,.34],[.9,.9,.9])}
+  box([x,.02,z+5.6],[1.8,.03,1.8],[1,.82,.15])});
+ box([PORTAL[0],.05,PORTAL[2]],[4,.1,4],[.32,.1,.5]);scenery()}
+function travel(id){setCourt(id);build(id)}
 const style=document.createElement('style');style.textContent=`body.walk #pad,body.walk #score,body.walk #info,body.walk #stam{display:none!important}
 #spot{position:fixed;z-index:20;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);padding:12px;border-radius:14px;background:#000d;color:#fff;text-align:center;font:800 18px system-ui}
-#spot button{margin:10px 6px 0;padding:14px 22px;border:0;border-radius:10px;background:#ff7a2f;color:#fff;font:800 16px system-ui}
+#spot{max-height:60vh;overflow:auto}#spot button{margin:10px 6px 0;padding:14px 22px;border:0;border-radius:10px;background:#ff7a2f;color:#fff;font:800 16px system-ui}
 #spot[hidden]{display:none}#sel.parksel .side.com,#sel.parksel .vs b{display:none}`;document.head.append(style);
 const card=el('div',{id:'spot',hidden:true});document.body.append(card);
-let fromPark=false,at=null,last=[0,5.6];
+let fromPark=false,at=null,last=[-7.5,16],portal=null,armed=true,park='';
 const oldStart=startMode;
 startMode=m=>{if(m!='mypark'){document.body.classList.remove('walk');sel.classList.remove('parksel');card.hidden=true;return oldStart(m)}
- oldStart('practice');game.mode='mypark';document.body.classList.add('walk');me.place(last[0],last[1],PI);flash('My Park');
- fromPark=false;sel.classList.add('parksel');const go=sel.querySelector('[data-a=go]');if(go)go.textContent='Enter My Park';
- const relabel=new MutationObserver(()=>{const b=sel.querySelector('[data-a=go]');if(b&&sel.classList.contains('parksel')&&b.textContent!='Enter My Park')b.textContent='Enter My Park'});relabel.observe(sel,{childList:true,subtree:true})};
-function join(mode){last=[me.x,me.z];arcadeTarget=0;card.hidden=true;startMode(mode);selecting=false;sel.hidden=true;fromPark=true}
+ oldStart('practice');game.mode='mypark';document.body.classList.add('walk');travel(park||profile.court);me.place(last[0],last[1],PI);portal=null;armed=true;at=null;fromPark=false;flash(MAPS[map][0]);
+ sel.classList.add('parksel')};
+new MutationObserver(()=>{const b=sel.querySelector('[data-a=go]');if(b&&sel.classList.contains('parksel')&&b.textContent!='Enter My Park')b.textContent='Enter My Park'}).observe(sel,{childList:true,subtree:true});
+function join(mode){last=[me.x,me.z];park=map;arcadeTarget=0;card.hidden=true;startMode(mode);selecting=false;sel.hidden=true;fromPark=true}
 function backToPark(){startMode('mypark');selecting=false;sel.hidden=true;$('end').hidden=true}
-for(const id of['quit','leave']){const old=$(id).onclick;$(id).onclick=e=>{if(fromPark)return backToPark();document.body.classList.remove('walk');card.hidden=true;old.call($(id),e)}}
+function leave(){park='';last=[-7.5,16];fromPark=false;portal=null;document.body.classList.remove('walk');card.hidden=true;setCourt(profile.court)}
+for(const id of['quit','leave']){const old=$(id).onclick;$(id).onclick=e=>{if(fromPark&&game.mode!='mypark')return backToPark();if(game.mode=='mypark')leave();old.call($(id),e)}}
+const btn=(text,fn)=>el('button',{type:'button',textContent:text,onclick:fn});
+const emerge=()=>{card.hidden=true;portal={out:true,t:0};armed=false};
+function chooser(){card.replaceChildren(el('div',{textContent:'Where to?'}),...Object.entries(MAPS).filter(([id])=>id!=map).map(([id,m])=>btn(m[0],()=>{travel(id);park=id;me.place(PORTAL[0],PORTAL[2],0);emerge();flash(m[0],'#c77dff')})),btn('Stay here',emerge));card.hidden=false}
 const oldUpdate=update;
 update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate(dt)}
- const D=me.character.dims,n=max(1,hypot(input.x,input.y)),ease=min(1,dt*10);game.clock+=dt;me.cap=null;me.capOut=null;
- me.vx+=(input.x/n*4.6-me.vx)*ease;me.vz+=(input.y/n*4.6-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,-31,31);me.z=clamp(me.z+me.vz*dt,-9,33);
- if(hypot(me.vx,me.vz)>.3)me.yaw=Math.atan2(me.vx,me.vz);
+ const D=me.character.dims,ease=min(1,dt*10);game.clock+=dt;me.cap=null;me.capOut=null;
+ const gap=hypot(me.x-PORTAL[0],me.z-PORTAL[2]);
+ if(!portal&&armed&&gap<PR){portal={t:0};at=null;card.hidden=true;sfx.ui()}
+ if(!portal&&gap>PR+.8)armed=true;
+ if(portal){portal.t+=dt;
+  if(portal.out){me.vx=0;me.vz=portal.t>.35?3.4:0;me.z+=me.vz*dt;me.yaw=0;if(portal.t>1.5)portal=null}
+  else{const k=min(1,dt*4);me.x+=(PORTAL[0]-me.x)*k;me.z+=(PORTAL[2]-me.z)*k;me.vx=me.vz=0;me.yaw+=dt*9*min(1,portal.t);if(portal.t>1.3&&!portal.open){portal.open=true;chooser()}}}
+ else{const n=max(1,hypot(input.x,input.y));const sx=input.x/n*4.6,sy=input.y/n*4.6;me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,-31,31);me.z=clamp(me.z+me.vz*dt,-9,34);
+  if(hypot(me.vx,me.vz)>.3)me.yaw=Math.atan2(me.vx,me.vz)}
  const pose=me.blender.apply('idle',relaxedPose(D.k,hypot(me.vx,me.vz),game.clock),dt);stepFeet(me.feet,me,D,dt,[],null);me.J=solveSkeleton(D,toRigPose(me,pose,0,0,me.feet));
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
+ if(portal)return;
  const c=COURTS.find(([,x,z])=>hypot(me.x-x,me.z-z-5.6)<1.6)||null;
- if(c!==at){at=c;if(c)card.replaceChildren(el('div',{textContent:c[0]}),el('button',{type:'button',textContent:'Practice',onclick:()=>join('practice')}),el('button',{type:'button',textContent:'Play Game',onclick:()=>join('park')}))}
+ if(c!==at){at=c;if(c)card.replaceChildren(el('div',{textContent:c[0]}),btn('Practice',()=>join('practice')),btn('Play Game',()=>join('park')))}
  card.hidden=!c};
+// the purple bubble: see-through from outside, closing up solid around whoever it swallows
+const oldPresent=present;
+present=(view,dof)=>{if(game.mode=='mypark'){
+  const t=game.clock,in_=portal?portal.out?1-smooth((portal.t-.2)/.8):smooth((portal.t-.25)/.9):0,r=PR*(1+.04*sin(t*3)+.25*in_),ball_=(p,s,a,col)=>{gl.blendColor(0,0,0,a);drawObj(sphere,p,[s,s,s],7,identity3,col)};
+  obj.use({VP:view.VP,eye:view.eye});gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
+  ball_(PORTAL,r,mix(.34,.97,in_),[.45,.08,.8]);ball_(PORTAL,r*.62,.22,[.75,.3,1]);
+  gl.depthMask(true);gl.disable(gl.BLEND);
+  for(let i=0;i<14;i++){const a=t*1.6+i*PI/7;drawObj(sphere,[PORTAL[0]+cos(a)*(r+.25),PORTAL[1]+sin(a*2+i)*1.1,PORTAL[2]+sin(a)*(r+.25)],[.1,.1,.1],7,identity3,[.85,.55,1])}}
+ oldPresent(view,dof)};
 const oldCam=cameraGoal;
-cameraGoal=()=>game.mode!='mypark'?oldCam():{eye:[me.x,4.2,me.z+7],look:[me.x,1.2,me.z-1],shift:[0,0],stiff:6};
+cameraGoal=()=>{if(game.mode!='mypark')return oldCam();const bx=sin(camYaw),bz=cos(camYaw),flat=7.6*cos(camPitch);
+ return{eye:[me.x+bx*flat,1.2+7.6*sin(camPitch),me.z+bz*flat],look:[me.x-bx,1.2,me.z-bz],shift:[0,0],stiff:14}};
+// drag the right half of the screen to turn the camera; the left half still walks
+let camYaw=0,camPitch=.36,looker=null;
+const down=canvas.onpointerdown,move=canvas.onpointermove,up=canvas.onpointerup;
+canvas.onpointerdown=e=>{if(game.mode=='mypark'&&!selecting&&e.clientX>innerWidth/2){if(!looker){looker={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}return}down(e)};
+canvas.onpointermove=e=>{if(!looker||e.pointerId!==looker.id)return move(e);
+ camYaw-=(e.clientX-looker.x)*.009;camPitch=clamp(camPitch+(e.clientY-looker.y)*.005,.1,1.1);looker.x=e.clientX;looker.y=e.clientY};
+canvas.onpointerup=canvas.onpointercancel=e=>{if(looker&&e.pointerId===looker.id){looker=null;return}up(e)};
 const oldWorld=drawWorld;
-drawWorld=(cam,shadow)=>{if(game.mode!='mypark')return oldWorld(cam,shadow);const keep=props,city=drawCity,sq=drawSquare;
+drawWorld=(cam,shadow)=>{if(game.mode!='mypark')return oldWorld(cam,shadow);
  // same sky and lighting, but the neighborhood replaces the single court
  const{F,R,U,VP,tn,as,shift,eye}=cam;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,cw,ch);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
  for(const t of[gl.TEXTURE2,gl.TEXTURE3]){gl.activeTexture(t);gl.bindTexture(gl.TEXTURE_2D,null)}gl.bindVertexArray(null);
  sky.use({F:add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),R:mul(R,tn*as),U:mul(U,tn)});gl.drawArrays(gl.TRIANGLES,0,3);cityEye=eye;
- const t=theme;obj.use({VP,eye,ball:shadow.ball,pl:shadow.a,pl2:shadow.b,floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType});
+ const t=theme;if(t.pano){drawPano(VP,t.pano);gl.clear(gl.DEPTH_BUFFER_BIT)}obj.use({VP,eye,ball:shadow.ball,pl:shadow.a,pl2:shadow.b,floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType});
  for(const q of L){obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,identity3,q.col)}};
 // main menu tile
-const tile=el('button',{className:'tile',type:'button',onclick:()=>{unlockAudio();play('mypark')}},el('b',{textContent:'My Park'}),el('span',{textContent:'Walk the neighborhood and pick a court'}));
+const tile=el('button',{className:'tile',type:'button',onclick:()=>{unlockAudio();play('mypark')}},el('b',{textContent:'My Park'}),el('span',{textContent:'Walk the park, play, and portal to other maps'}));
 tile.style.setProperty('--hue','#ff7a2f');$('carousel').prepend(tile);
 })();
