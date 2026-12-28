@@ -182,7 +182,7 @@ function dunkFrame(kind,D,u,from,blocked,boost){const k=D.k,st=DUNKS[kind]||Obje
  const turn=v=>{const x=v[0]*cos(tilt)+v[1]*sin(tilt),y=v[1]*cos(tilt)-v[0]*sin(tilt);return[x,y*cos(lean)-v[2]*sin(lean),v[2]*cos(lean)+y*sin(lean)]};
  const carry=p=>{const r=turn([p[0],p[1]-wy,p[2]]);return[r[0],r[1]+wy,r[2]]};
  const c=st.cock,x=two?0:.26,Y=y=>y*k+lift;
- const path=keyedV([[0,from],[.17,[x*.6,1.05*k-hip,.34]],[.33,[x,1.15*k-hip,.33]],[.41,[x,Y(1.52),.4]],[.47,[x,Y(2.08),.22]],[.52,[c[0],Y(c[1]),c[2]]],[.56,[c[0],Y(c[1]),c[2]]],[.59,[two?0:.2,Y(2.2),.02]],[SLAM,[two?0:.14,hoop[1]+.17,.42]]],u);
+ const path=keyedV([[0,from],[.17,[x*.6,1.05*k-hip,.34]],[.33,[x,1.15*k-hip,.33]],[.41,[x,Y(1.52),.4]],[.47,[x,Y(2.08),.22]],[.52,[c[0],Y(c[1]),c[2]]],[.56,[c[0],Y(c[1]),c[2]]],[.59,[two?0:.2,Y(2.2),.02]],[SLAM,[two?0:.14,hoop[1]+.17,.42]]].flatMap(q=>!st.swing?[q]:q[0]===.47?st.swing.map(([t,p])=>[t,[p[0],Y(p[1]),p[2]]]):q[0]>.4&&q[0]<.57?[]:[q]),u);
  const carried=smooth((u-.36)/.08)*(1-smooth((u-.57)/.05)),ball=mix3(path,carry(path),carried);
  // elbow directions are in body space, where +x is the player's LEFT: the right elbow needs -x
  const elbow=(sd,a)=>{const p=keyedV([[0,[1,-.5,-.5]],[.33,[1,-.6,-.2]],[.45,[.55,-.3,1]],[.55,[.45,.3,1]],[SLAM,[1,-.1,.4]]],a);return[-sd*p[0],p[1],p[2]]};
@@ -199,7 +199,7 @@ function dunkFrame(kind,D,u,from,blocked,boost){const k=D.k,st=DUNKS[kind]||Obje
  const finish=(h,sd)=>mixHand(mixHand(h,land(sd),off),restHand(sd,k,hip),rest);
  const h0=finish(mixHand(main,rimHand(1),w),1),h1=finish(two?mixHand(other,rimHand(-1),w):other,-1);
  const sw=u>SLAM?sin((u-SLAM)*22)*max(0,1-(u-SLAM)/.22):0;
- const legs=legsAt(two?[TWO_LEGS(1),TWO_LEGS(-1)]:[RUN_R,RUN_L],u).map(q=>[q[0],q[1],q[2]+sw*.16]);
+ const legs=legsAt(st.legs||(two?[TWO_LEGS(1),TWO_LEGS(-1)]:[RUN_R,RUN_L]),u).map(q=>[q[0],q[1],q[2]+sw*.16]);
  return{pose:{b:[hip,0,0,lean-sw*.1,tilt,0,0,keyed([[0,0],[.42,-.2],[.62,.1],[1,0]],u)],h:[h0,h1]},ball,jump,legs}}
 // Layup: gather to the hip, step right-left, jump off the left foot with the right knee up, finger roll
 const LAY_R=[[0,[.17,0,0]],[.1,[.17,.18,.25]],[.2,[.17,0,.38]],[.32,[.17,0,-.16]],[.43,[.17,.2,-.2]],[.56,[.16,.6,.32]],[.71,[.17,.54,.28]],[.85,[.2,.16,.1]],[.93,[.24,0,.02]]];
