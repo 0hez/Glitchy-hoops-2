@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-const F="'Big Shoulders Display',system-ui",st=document.createElement('style');
+const F="'Big Shoulders Display',system-ui",st=document.createElement('style'),art=(c,n)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 50' preserveAspectRatio='none'><defs><linearGradient id='m' x1='0' y1='0' x2='0' y2='1'><stop stop-color='#fff'/><stop offset='.45' stop-color='${c}'/><stop offset='1' stop-color='#17131f'/></linearGradient></defs><path d='M2 20L18 4H142L158 20L142 36H18Z' fill='#100d18' stroke='url(#m)' stroke-width='4'/><path d='M50 6Q80 42 110 6' fill='none' stroke='${c}' stroke-width='2' opacity='.6'/><path d='M58 36H102L95 48H65Z' fill='url(#m)'/><text x='80' y='46' font-family='sans-serif' font-size='10' font-weight='900' text-anchor='middle' fill='#fff'>LV ${n}</text></svg>`)}")`;
 const COL=['#8b929e','#3fae5a','#2f7fe0','#14b8a6','#9b4dff','#e0243a','#ff7a1a','#ffc928'];
 st.textContent=`#mk{position:fixed;inset:0;z-index:80;overflow:auto;color:#fff;font-family:${F};padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 16px;background:radial-gradient(ellipse at 0 75%,#ff5a0088,#0000 30%),radial-gradient(ellipse at 100% 75%,#ff5a0088,#0000 30%),repeating-linear-gradient(0deg,#0000 0 46px,#0007 46px 49px),#1d1714}
 #mk h1{text-align:center;margin:4px 0 10px;font:900 34px ${F};letter-spacing:2px;color:#e9dccb;text-shadow:0 3px 0 #000}#mk h1 i{display:inline-block;vertical-align:middle;width:44px;height:44px;line-height:40px;font-size:20px;border:3px solid #c9762f;border-radius:50%;margin-right:8px;color:#e79a4b}
@@ -9,14 +9,9 @@ st.textContent=`#mk{position:fixed;inset:0;z-index:80;overflow:auto;color:#fff;f
 .mkg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mkg button{position:relative;padding:3px;border:2px solid #5a483b;background:linear-gradient(#171c2a,#05060a);color:#fff;font:900 13px ${F};text-transform:uppercase}
 .mkg img{width:100%;height:14vh;object-fit:contain;display:block}.mkg small{display:block;color:#e79a4b}.mkg .on{border-color:#ffb45a;box-shadow:0 0 6px #fff,0 0 18px #ff6a00}.mkg .lk img{filter:brightness(.25)}
 .mkf{display:flex;justify-content:center;gap:6px;margin-top:12px;flex-wrap:wrap}.mkf button{background:#000b;border:1px solid #5a483b;border-radius:20px;color:#fff;font:900 15px ${F};padding:10px 14px}.mkf i{font-style:normal;margin-right:6px}
-.ntag[data-ban]{translate:calc(-50% + 20px) 4px;min-width:104px;padding:5px 14px 5px 26px;text-align:center;text-transform:uppercase;font:900 13px ${F};border:2px solid var(--c);background:linear-gradient(100deg,#0b0b10 45%,var(--c));clip-path:none}
-.ntag[data-ban]::before{content:attr(data-ban);position:absolute;left:-9px;top:50%;translate:0 -50%;width:24px;height:24px;line-height:24px;rotate:0deg;border-radius:50%;background:var(--c);border:2px solid #fff}
-${COL.map((c,i)=>`.ntag[data-ban="${i+1}"]{--c:${c}}`).join('')}
-.ntag:is([data-ban="3"],[data-ban="4"],[data-ban="5"],[data-ban="6"],[data-ban="7"],[data-ban="8"]){border-width:3px 8px;border-style:double solid}
-.ntag:is([data-ban="5"],[data-ban="6"],[data-ban="7"],[data-ban="8"]){box-shadow:0 -7px 0 -3px var(--c),0 0 12px var(--c)}
-.ntag[data-ban="8"]{background:linear-gradient(110deg,#7a5200,#ffd84a,#fff6c2,#ffb800,#7a5200);background-size:300% 100%;animation:shine 1.6s linear infinite;color:#2a1800;text-shadow:0 1px #fff8;border-color:#fff1a8}
-.ntag:is([data-ban="7"],[data-ban="8"])::after{content:'';position:absolute;inset:-9px -14px;z-index:-1;border-radius:14px;background:conic-gradient(#ff2a00,#ffd000,#ff6a00,#ff2a00,#ffd000,#ff2a00);filter:blur(6px);animation:fire .5s linear infinite alternate}
-@keyframes shine{to{background-position:-300% 0}}@keyframes fire{to{filter:blur(9px) hue-rotate(20deg);transform:scale(1.07,1.25)}}
+.ntag[data-ban]{translate:calc(-50% + 20px) 2px;width:170px}.ntag[data-ban] svg{display:block;text-shadow:none}
+.ntag:is([data-ban="7"],[data-ban="8"])::after{content:'';position:absolute;inset:-4px -8px 6px;z-index:-2;border-radius:20px;background:conic-gradient(#ff2a00,#ffd000,#ff6a00,#ff2a00,#ffd000,#ff2a00);filter:blur(7px);animation:fire .5s linear infinite alternate}
+@keyframes shine{to{filter:brightness(1.6)}}@keyframes fire{to{filter:blur(9px) hue-rotate(20deg);transform:scale(1.07,1.25)}}
 #cut{position:fixed;inset:0;z-index:90;background:linear-gradient(115deg,#3b0764 49.6%,#fff 50%,#7a0f1e 50.4%);display:flex;flex-direction:column;justify-content:space-around;color:#fff;font:italic 900 46px ${F};text-transform:uppercase;border-block:10vh solid #000}
 #cut b{padding:0 24px;animation:in .45s ease-out}#cut b+b{text-align:right;animation-name:in2}#cut span{text-align:center;font-size:72px}@keyframes in{from{translate:-100% 0}}@keyframes in2{from{translate:100% 0}}
 body.inmenu #logo{background:linear-gradient(#fff,#d8b4fe 40%,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-stroke:1px #2e1065;text-shadow:none!important;filter:drop-shadow(0 0 8px #a855f7)}`;
@@ -43,7 +38,7 @@ const box=$('roster');if(box)new MutationObserver(()=>{if(box.hidden)return;cons
 window.myBan=()=>{let b=0;try{b=+localStorage.getItem('ghh-ban')}catch{}return b||myLevel()};
 const mine=el('div',{className:'ntag',hidden:true});document.body.append(mine);
 const world=drawWorld;drawWorld=(c,s)=>{world(c,s);const p=game.mode!='menu'&&c.project([me.x,0,me.z]);mine.hidden=!p;
- if(p){mine.dataset.ban=myBan();mine.textContent=me.profile.name;mine.style.transform=`translate(${p[0]-20}px,${p[1]+4}px)`}};
+ if(p){setBan(mine,me.profile.name,myBan());mine.style.transform=`translate(${p[0]-20}px,${p[1]+4}px)`}};
 const adm=$('adm');if(adm){const pick=el('select',{onchange(){try{localStorage.setItem('ghh-ban',this.value)}catch{}}},el('option',{value:0,textContent:'Banner: my real level'}),...COL.map((_,i)=>el('option',{value:i+1,textContent:i==7?'Equip Legend banner':'Equip level '+(i+1)+' banner'})));
  pick.style.cssText='width:100%;padding:13px;background:#120d22;color:#fff';try{pick.value=localStorage.getItem('ghh-ban')||0}catch{}adm.append(pick)}
 // quick pregame walk-up card
