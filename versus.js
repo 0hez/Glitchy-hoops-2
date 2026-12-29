@@ -105,7 +105,7 @@ update=dt=>{if(!selecting)baseUpdate(dt)};
 const pick={p1:'ch01',com:null,side:'p1'},sel=document.createElement('div');sel.id='sel';sel.hidden=true;document.body.appendChild(sel);
 // the chosen player is remembered and is the one shown in the main menu
 try{const p=localStorage.getItem('ghh-pick');if(CHARS[p])pick.p1=p}catch{}
-function setPick(id){if(!CHARS[id])return;pick.p1=id;try{localStorage.setItem('ghh-pick',id)}catch{}}
+function setPick(id){if(!CHARS[id]||window.locked?.(id))return;pick.p1=id;try{localStorage.setItem('ghh-pick',id)}catch{}}
 function openSelect(){selecting=true;pick.com=null;pick.side='p1';sel.hidden=false;drawSelect()}
 function drawSelect(){
  const card=s=>{const id=pick[s],look=!id?0:s=='p1'?window.GHH.store[id]?.look||0:rival.character.pickLook||0;

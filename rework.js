@@ -9,6 +9,14 @@ body.online:not(.match) #pad button:not([data-a=shoot]):not([data-a=dunk]){visib
 #gate button{font:900 22px 'Big Shoulders Display',system-ui;padding:14px;background:#e0243a;color:#fff;border:0;border-radius:30px;text-transform:uppercase}
 #logo{font:900 italic 64px 'Big Shoulders Display',system-ui!important;color:#c084fc!important;text-shadow:0 0 8px #a855f7,0 0 26px #7c3aed,3px 3px 0 #3b0764;animation:gh 2.4s ease-in-out infinite alternate}
 @keyframes gh{to{filter:brightness(1.5) drop-shadow(0 0 14px #d8b4fe)}}`;
+css.textContent+=`body:not(.inmenu) #mbtn,#who,.padbtn{display:none!important}body.walk .gbtn+.gbtn{display:none!important}
+body.inmenu #logo{display:block;position:fixed;z-index:40;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;left:auto;transform:none;perspective:300px}
+body.inmenu #logo{font-size:30px!important;animation:spin 4s ease-in-out infinite alternate}@keyframes spin{from{transform:rotateY(-35deg)}to{transform:rotateY(35deg)}}
+#adm{background:linear-gradient(160deg,#1a1030,#07060d)!important;border:1px solid #a855f7;border-radius:14px;padding:16px!important;box-shadow:0 0 30px #7c3aed66;color:#fff;font:700 13px system-ui}
+#adm>div:first-child{font:900 22px 'Big Shoulders Display',system-ui;color:#d8b4fe;border-bottom:2px solid #a855f7;padding-bottom:8px}
+#adm input,#adm button{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:13px;border-radius:8px;border:1px solid #4c3a75;background:#120d22;color:#fff;font:800 14px system-ui}
+#adm button{border-left:5px solid #a855f7;text-align:left}
+#pin{touch-action:none;cursor:move}`;
 document.head.append(css);
 const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
 window.nameGate=done=>{if($('gate'))return;
@@ -22,6 +30,11 @@ let now=null;window.ghMatch=m=>{now=m;document.body.classList.toggle('match',!!m
 const label=(i,t)=>sb.children[i].firstChild.nodeValue=t;
 const end=endGame;endGame=(won,title)=>{end(won,title);if(!parkCourt())return;$('end').hidden=true;
  setTimeout(()=>{if(game.mode=='menu'||game.mode=='mypark')return;won?shootAround():walkOff();$('end').hidden=true},1500)};
+// drag the online count anywhere; the console button puts it away again
+const pin=$('pin');if(pin){const place=(x,y)=>Object.assign(pin.style,{position:'fixed',left:x+'px',top:y+'px',right:'auto',bottom:'auto',zIndex:70});
+ try{const p=JSON.parse(localStorage.getItem('ghh-pinpos'));if(p)place(...p)}catch{}
+ pin.onpointerdown=e=>pin.setPointerCapture(e.pointerId);
+ pin.onpointermove=e=>{if(!pin.hasPointerCapture(e.pointerId))return;const p=[clamp(e.clientX-40,0,innerWidth-90),clamp(e.clientY-15,0,innerHeight-30)];place(...p);try{localStorage.setItem('ghh-pinpos',JSON.stringify(p))}catch{}}}
 const prev=update;update=dt=>{prev(dt);if(!window.ghOnline){label(0,'OPPONENT');label(1,'YOUR TEAM');return}
  if(!now)return;const n=sb.querySelectorAll('b');label(0,now.name);n[0].textContent=now.them;label(1,me.profile.name);n[1].textContent=now.me;sb.lastChild.textContent='21'};
 })();

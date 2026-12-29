@@ -108,7 +108,7 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
  const c=COURTS.find(([,x,z])=>abs(me.x-x)<7.5&&abs(me.z-z)<8)||null;
- if(c!==at){at=c;if(c)card.replaceChildren(el('div',{textContent:c[0]}),btn('Play CPU',()=>join('park')),btn('Play Online',()=>{window.ghOnline=map+':'+c[0];at=c;join('practice');net.connect()}))}
+ if(c!==at){at=c;if(c)card.replaceChildren(el('div',{textContent:c[0]}),btn('Play CPU',()=>join('park')),btn('Play Online',()=>{window.ghOnline=map+':'+c[0];at=c;join('practice');window.net.connect()}))}
  card.hidden=!c};
 // the purple bubble: see-through from outside, closing up solid around whoever it swallows
 const oldPresent=present;
@@ -125,7 +125,7 @@ style.textContent+=`#walkoff{position:fixed;inset:0;z-index:60;pointer-events:no
 window.walkOff=()=>{const[x,z]=off,court=COURTS.find(c=>c[1]==x&&c[2]==z);if(!court)return;const d=Math.sign(last[1]-z)||1;
  backToPark();camYaw=0;me.place(x,z,d>0?0:PI);cut={t:0,d};hop.hidden=false;};
 window.parkCourt=()=>fromPark&&COURTS.find(c=>c[1]==off[0]&&c[2]==off[1]);
-window.shootAround=()=>{const c=parkCourt();at=c;window.ghOnline=map+':'+c[0];join('practice');net.connect()};
+window.shootAround=()=>{const c=parkCourt();at=c;window.ghOnline=map+':'+c[0];join('practice');window.net.connect()};
 const walkUp=update;
 update=dt=>{if(cut&&game.mode!='mypark'){cut=null;hop.hidden=true}
  if(cut){cut.t+=dt;input.x=0;input.y=cut.t<4.6?cut.d:0;if(cut.t>=4.6){cut=null;hop.hidden=true}}

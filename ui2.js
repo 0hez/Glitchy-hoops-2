@@ -68,7 +68,7 @@ const oldOpen=openPanel;openPanel=(n,...a)=>{oldOpen(n,...a);if(n=='builder'){co
 // banner, lock, developer console
 let adminKey='',last={};const banner=el('div',{id:'banner',hidden:true}),lockText=el('div'),lock=el('div',{id:'lock',hidden:true},lockText,btn('Developer',()=>{adminKey=prompt('Admin key')||'';cmd('check')},'row2')),pin=el('div',{id:'pin',hidden:true});
 document.body.append(banner,lock,pin);
-const cmd=(c,text)=>net.send({t:'admin',key:adminKey,cmd:c,text});
+const cmd=(c,text)=>window.net.send({t:'admin',key:adminKey,cmd:c,text});
 const status=el('div',{textContent:'Enter your admin key'}),keyIn=el('input',{type:'password',placeholder:'Admin key'}),msgIn=el('input',{placeholder:'Message for players'});
 const act=(t,c)=>btn(t,()=>{adminKey=keyIn.value||adminKey;cmd(c,msgIn.value)});
 const adm=el('div',{id:'adm'},el('div',{textContent:'● LIVE SERVER CONSOLE'}),status,keyIn,msgIn,act('Connect','check'),act('Lock game','lock'),act('Unlock','unlock'),act('Send banner','banner'),btn('Clear banner',()=>cmd('banner','')),
