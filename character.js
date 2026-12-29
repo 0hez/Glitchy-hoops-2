@@ -174,10 +174,10 @@ function htmMesh(D){
   // the model's +x shoe goes on the +x foot
   const foot=an[0]>0?htmRaw[0]:htmRaw[1],lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
   for(let i=0;i<foot.P.length;i++){const j=i%3;lo[j]=min(lo[j],foot.P[i]);hi[j]=max(hi[j],foot.P[i])}
-  const sz=.31*D.k/(hi[2]-lo[2]),sx=.132*D.k/(hi[0]-lo[0]);
+  const sz=.3*D.k/(hi[2]-lo[2]),sx=.145*D.k/(hi[0]-lo[0]);
   for(let i=0;i<foot.P.length;i+=3){const x=foot.P[i],y=foot.P[i+1],z=foot.P[i+2],m=norm([foot.N[i]/sx,foot.N[i+1]/sz,foot.N[i+2]/sz]);
    const mz=z*D.k/S,my=(y+.005)*D.k/S,sole=keyed([[-11.5,3.4],[0,3.05],[5,2.8],[11.5,2.2]],mz),laces=min(min(mz+2.6,5.6-mz),min(1.7-abs(x*D.k/S),my-(7.9-(mz+2.6)*.5)));
-   v.push(an[0]+(x-(lo[0]+hi[0])/2)*sx,(y-lo[1])*sz,an[2]-.093*D.k+(z-lo[2])*sz,...m,bone,bone,1,11,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 1,my-sole,laces)}
+   v.push(an[0]+(x-(lo[0]+hi[0])/2)*sx,(y-lo[1])*sz+((z-lo[2])/(hi[2]-lo[2])<.55?max(0,(y-lo[1])-.45*(hi[1]-lo[1]))*sz*1.4:0),an[2]-.093*D.k+(z-lo[2])*sz,...m,bone,bone,1,11,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 1,my-sole,laces)}
   for(const i of foot.ix)ix.push(base+i)});
  return{v,ix}}
 // ---------- clothing. Every piece is cut from the body's own rings and weights, then offset outward, so it moves with the player.

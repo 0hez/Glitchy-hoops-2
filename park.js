@@ -78,7 +78,7 @@ function backToPark(){startMode('mypark');selecting=false;sel.hidden=true;$('end
 function leave(){offSpot();if(stroll){stroll=null;hop.hidden=true}used=null;spotArmed=true;document.body.classList.remove('inpark');park='';last=[-7.5,16];fromPark=false;portal=null;document.body.classList.remove('walk');card.hidden=true;setCourt(profile.court)}
 for(const id of['quit','leave']){const old=$(id).onclick;$(id).onclick=e=>{if(fromPark&&game.mode!='mypark')return backToPark();if(game.mode=='mypark')leave();old.call($(id),e)}}
 const btn=(text,fn)=>el('button',{type:'button',textContent:text,onclick:fn});
-const exitBtn=el('button',{id:'exitcourt',type:'button',textContent:'Leave',onclick:()=>window.leaveShootaround()});document.body.append(exitBtn);
+const exitBtn=el('button',{id:'exitcourt',type:'button',textContent:'Hop off',onclick:()=>window.leaveShootaround()});document.body.append(exitBtn);
 style.textContent+=`#exitcourt{display:none;position:fixed;z-index:30;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);padding:14px 24px;border-radius:14px;border:2px solid #fff6;background:#000c;color:#fff;font:800 17px system-ui}body.inpark #exitcourt{display:block}body.inpark #quit{display:none!important}`;
 // GOT NEXT circle on the side of every court
 let stroll=null,used=null;const SPOT=8.1,side=x=>x>0?-1:1,spotX=c=>c[1]+side(c[1])*SPOT,GAP=[-1.8,1.8];let spotZ=0;let onSpot=null,spotArmed=true,hop_=0;
@@ -90,11 +90,11 @@ const enter=c=>{used={c,z:spotZ};at=c;window.ghOnline=map+':'+c[0];join('practic
 let wait_=0;
 function getNext(c){wait_=0;
  onSpot=c;at=c;hop_=0;document.body.classList.add('onspot');status.textContent='Waiting for an opponent';
- card.replaceChildren(el('div',{textContent:'GOT NEXT · '+c[0]}),status,btn('Play CPU',()=>{at=c;join('park')}),btn('Hop off',()=>{const d=side(c[1]);offSpot();spotArmed=false;at=null;card.hidden=true;stroll={t:0,turn:.4,left:.55,speed:.9,d,from:me.yaw}}));card.hidden=false;
+ card.replaceChildren(el('div',{textContent:'GOT NEXT · '+c[0]}),status,btn('Hop off',()=>{const d=side(c[1]);offSpot();spotArmed=false;at=null;card.hidden=true;stroll={t:0,turn:.4,left:.55,speed:.9,d,from:me.yaw}}));card.hidden=!full(c);
  const key=map+':'+c[0];window.netWait?.(key,()=>enter(c))}
 function spotStep(dt){const d=side(onSpot[1]),x=spotX(onSpot),z=onSpot[2]+spotZ;
  const k=min(1,dt*10);me.x+=(x-me.x)*k;me.z+=(z-me.z)*k;me.vx=me.vz=0;me.yaw=-d*PI/2;
- if(full(onSpot)){wait_=0;const s=window.gnState;status.textContent='Game in progress · you’re '+(s?.pos>1?'#'+s.pos+' in line':'up next');return}
+ if(full(onSpot)){card.hidden=false;wait_=0;const s=window.gnState;status.textContent='Game in progress · you’re '+(s?.pos>1?'#'+s.pos+' in line':'up next');return}
  // open court: 1.5 seconds on the circle, then the shootaround (a winner already there is matched at once)
  status.textContent='Heading to the court…';wait_+=dt;
  if(wait_>=1.5){const c=onSpot;offSpot();spotArmed=false;card.hidden=true;setTimeout(()=>{if(game.mode=='mypark')enter(c)},0)}}
@@ -132,11 +132,12 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  else if(onSpot)spotStep(dt);
  else{const px=me.x,pz=me.z,n=max(1,hypot(input.x,input.y));const sx=input.x/n*(running?(window.crawling()?4.2:7.8):2.2),sy=input.y/n*(running?(window.crawling()?4.2:7.8):2.2);me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,BOUND[0],BOUND[1]);me.z=clamp(me.z+me.vz*dt,BOUND[2],BOUND[3]);
   // courts are sidelines only until you have next (walking off after a game is exempt)
-  if(!cut&&!inside(px,pz)&&inside(me.x,me.z)){if(!inside(px,me.z))me.x=px;else if(!inside(me.x,pz))me.z=pz;else{me.x=px;me.z=pz}}
+  if(!cut&&!inside(px,pz)&&inside(me.x,me.z)){const c=COURTS.find(c=>abs(me.x-c[1])<7.7&&abs(me.z-c[2])<8.2);if(c&&!full(c)&&!window.entering){window.entering=true;setTimeout(()=>{window.entering=false;if(game.mode=='mypark'){offSpot();card.hidden=true;enter(c)}},0)}if(!inside(px,me.z))me.x=px;else if(!inside(me.x,pz))me.z=pz;else{me.x=px;me.z=pz}}
   if(hypot(me.vx,me.vz)>.3)me.yaw=Math.atan2(me.vx,me.vz)}
  const sp=hypot(me.vx,me.vz),C=sp<.25?IDLE:window.crawling()?CRAWL:sp>3.4?RUN:WALK;
  phase=(phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
  const W=clipFrame(C,D,phase),pose=me.blender.apply(C===IDLE?'idle':C===RUN?'run':C===CRAWL?'crawl':'walk',W.pose,dt),k=min(1,dt*18);
+ if(C===RUN){const b=pose.b;b[3]=.22;b[4]=b[5]=0;pose.h.forEach((h,m)=>{const s=m?-1:1,z=Math.max(-1,Math.min(1,-W.legs[m][2]*1.5));h.w=[s*(D.shoulderX+.05),D.top-.055-(D.upper+D.fore)*(.55-.12*z),z*(D.upper+D.fore)*.45];h.pole=[s*.15,0,-1];h.f=norm([0,.3*z,1])})}
  legsNow=legsNow?legsNow.map((l,i)=>mix3(l,W.legs[i],k)):W.legs;stepFeet(me.feet,me,D,dt,[],null);placeLegs(me,D,legsNow,0);me.J=solveSkeleton(D,toRigPose(me,pose,0,0,me.feet));
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
@@ -229,7 +230,8 @@ css.textContent=`#dsign{position:fixed;left:0;top:0;z-index:1;color:#fff;font:90
 const fade=document.body.appendChild(el('div',{id:'fade'}));sign=document.body.appendChild(el('div',{id:'dsign',innerHTML:'DRIP DISTRICT<br><small>MAIN ST. CLOTHING</small>',hidden:true}));
 // front view painter: draws the real 3D meshes (farthest triangles first)
 function paint(cv,layers){const x=cv.getContext('2d'),T=[];let lo=[9,9],hi=[-9,-9];x.clearRect(0,0,cv.width,cv.height);
- for(const{m,col,hide}of layers){if(!m)continue;const v=m.v;for(let i=0;i<m.ix.length;i+=3){const t=[0,1,2].map(j=>m.ix[i+j]*32);if(hide&&hide>>Math.round(v[t[0]+9])&1)continue;
+ const cr=Math.cos(cv.rot||0),sr=Math.sin(cv.rot||0);
+ for(const{m,col,hide}of layers){if(!m)continue;const v=m.v.slice();for(let o=0;o<v.length;o+=32)for(const k of[0,3]){const a=v[o+k],b=v[o+k+2];v[o+k]=a*cr+b*sr;v[o+k+2]=b*cr-a*sr}for(let i=0;i<m.ix.length;i+=3){const t=[0,1,2].map(j=>m.ix[i+j]*32);if(hide&&hide>>Math.round(v[t[0]+9])&1)continue;
    const pts=t.map(o=>[v[o],v[o+1]]);for(const p of pts)for(const k of[0,1]){lo[k]=min(lo[k],p[k]);hi[k]=max(hi[k],p[k])}
    T.push([(v[t[0]+2]+v[t[1]+2]+v[t[2]+2])/3,pts,col,.45+.55*abs(v[t[0]+5])])}}
  const S=.92*min(cv.width/(hi[0]-lo[0]),cv.height/(hi[1]-lo[1])),cx=(lo[0]+hi[0])/2,cy=(lo[1]+hi[1])/2;
@@ -241,7 +243,7 @@ const NAMES={top:'TOPS',bottom:'BOTTOMS',shoes:'KICKS',socks:'SOCKS',head:'HEADW
 function shop(slot,pick){const p=me.profile,box_=document.getElementById('shop')||document.body.appendChild(el('div',{id:'shop'})),grid=el('div',{className:'g'}),you=el('canvas',{width:300,height:760});
  grid.style.setProperty('--n',slot?2:3);pick??=slot&&p.equipped[slot];
  const out=()=>{box_.remove();open=false;me.place(0,front-3,PI)};
- if(!slot)for(const s of Object.keys(NAMES))if(DATA.clothing[s])grid.append(el('button',{type:'button',className:'c',innerHTML:`<span>${NAMES[s]}</span><b>Enter</b>`,onclick:()=>shop(s)}));
+ if(!slot)for(const s of Object.keys(NAMES))if(DATA.clothing[s])grid.append(el('button',{type:'button',className:'c',innerHTML:`<i style="font-size:48px;font-style:normal;padding:12px">${{top:'👕',bottom:'👖',shoes:'🥾',socks:'🧦',head:'🧢',sleeve:'💪',extra:'⌚'}[s]}</i><span>${NAMES[s]}</span><b>Enter</b>`,onclick:()=>shop(s)}));
  for(const[id,it]of Object.entries(slot?DATA.clothing[slot]:{})){const own=!it.price||p.owned.includes(id),th=el('canvas',{width:160,height:160});
   const c=el('button',{type:'button',className:'c'+(pick==id?' on':''),onclick:()=>{if(pick!=id)return shop(slot,id);if(!own){if(p.vc<it.price){flash('Not enough VC');return}p.vc-=it.price;p.owned.push(id)}p.equipped[slot]=id;saveProfile();me.character.build(p);shop(slot,id)}},
    th,el('span',{textContent:it.name}),el('b',{textContent:p.equipped[slot]==id?'Equipped':!own?'🪙 '+it.price:pick==id?'Tap to equip':'Owned'}));
@@ -252,6 +254,7 @@ function shop(slot,pick){const p=me.profile,box_=document.getElementById('shop')
  if(p.colors[pick]&&(!it_.price||p.owned.includes(pick)))bar.append(...p.colors[pick].map((c,i)=>color(['Main','Trim','Accent'][i],c,v=>p.colors[pick][i]=v)));
  box_.replaceChildren(el('div',{className:'l'},el('h3',{textContent:slot?NAMES[slot]:'DRIP DISTRICT'}),grid,bar,btn('Back',slot?()=>shop():out)),el('div',{className:'r'},el('div',{className:'v',textContent:'🪙 '+p.vc+' VC'}),you));
  const worn={...p.equipped,...(slot?{[slot]:pick}:{})},draw=()=>paint(you,wear(worn)),chip=(v,label,set)=>el('input',{type:'color',value:v,'aria-label':label,style:'width:34px;height:34px;padding:0;border:0',oninput:e=>{set(e.target.value);saveProfile();draw()},onchange:()=>me.character.build(p)});
+ let dx=null;you.style.touchAction='none';you.onpointerdown=e=>{dx=e.clientX;you.setPointerCapture(e.pointerId)};you.onpointermove=e=>{if(dx===null)return;you.rot=(you.rot||0)+(e.clientX-dx)*.015;dx=e.clientX;draw()};you.onpointerup=you.onpointercancel=()=>dx=null;
  draw()}
 spotTags=cam=>{tags(cam);const walk=game.mode=='mypark'&&!selecting,q=walk&&hypot(me.x,me.z-front)<30&&cam.project([0,4.4,front-.6]);sign.hidden=!q||open;if(q)sign.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`;
  if(!walk||open)return;const inside=abs(me.x)<2.4&&me.z>front+.3;if(!inside){armed=true;return}
