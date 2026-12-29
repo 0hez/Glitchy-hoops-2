@@ -19,10 +19,6 @@ ${COL.map((c,i)=>`.ntag[data-ban="${i+1}"]{--c:${c}}`).join('')}
 @keyframes shine{to{background-position:-300% 0}}@keyframes fire{to{filter:blur(9px) hue-rotate(20deg);transform:scale(1.07,1.25)}}
 #cut{position:fixed;inset:0;z-index:90;background:linear-gradient(115deg,#3b0764 49.6%,#fff 50%,#7a0f1e 50.4%);display:flex;flex-direction:column;justify-content:space-around;color:#fff;font:italic 900 46px ${F};text-transform:uppercase;border-block:10vh solid #000}
 #cut b{padding:0 24px;animation:in .45s ease-out}#cut b+b{text-align:right;animation-name:in2}#cut span{text-align:center;font-size:72px}@keyframes in{from{translate:-100% 0}}@keyframes in2{from{translate:100% 0}}
-body.inmenu #carousel{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 56px);bottom:auto!important;left:0;right:0;display:flex!important;overflow-x:auto;gap:4px;padding:0 8px;z-index:30}
-body.inmenu #carousel .tile{background:none!important;border:0!important;transform:none!important;width:auto!important;min-width:0!important;height:auto!important;min-height:0!important;padding:8px 10px!important;font:900 16px ${F};color:#fff;box-shadow:none!important}
-body.inmenu #carousel .tile>:not(b){display:none!important}body.inmenu #carousel .tile.sel{border-bottom:3px solid #fff!important;filter:drop-shadow(0 0 8px #fff)}
-#info2{position:fixed;left:18px;right:30%;top:30%;z-index:30;color:#fff;font:700 15px system-ui;text-shadow:0 2px 4px #000}body:not(.inmenu) #info2{display:none}#info2 h2{font:900 38px ${F};margin:0}#info2 button{background:#ef3b47;border:0;border-radius:30px;color:#fff;font:900 17px ${F};padding:12px 24px}
 body.inmenu #logo{background:linear-gradient(#fff,#d8b4fe 40%,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-stroke:1px #2e1065;text-shadow:none!important;filter:drop-shadow(0 0 8px #a855f7)}`;
 document.head.append(st);
 const btn=(t,f)=>el('button',{type:'button',textContent:t,onclick:f});
@@ -52,10 +48,4 @@ const adm=$('adm');if(adm){const pick=el('select',{onchange(){try{localStorage.s
  pick.style.cssText='width:100%;padding:13px;background:#120d22;color:#fff';try{pick.value=localStorage.getItem('ghh-ban')||0}catch{}adm.append(pick)}
 // quick pregame walk-up card
 window.vsCut=them=>{const d=el('div',{id:'cut'},el('b',{textContent:me.profile.name}),el('span',{textContent:'VS'}),el('b',{textContent:them||'Challenger'}));document.body.append(d);setTimeout(()=>d.remove(),2500)};
-// menu tabs: tap a tab to read it, then Enter
-const car=$('carousel'),info=el('div',{id:'info2'});document.body.append(info);let go=false;
-car.addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t||go)return;e.stopPropagation();e.preventDefault();
- for(const x of car.children)x.classList.toggle('sel',x==t);const n=t.querySelector('b').textContent;
- info.replaceChildren(el('h2',{textContent:n}),el('p',{textContent:t.querySelector('span')?.textContent||''}),btn('Enter '+n,()=>{go=true;t.click();go=false}))},true);
-[...car.children].find(t=>!t.hidden)?.click();
 })();
