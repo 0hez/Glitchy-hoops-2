@@ -26,7 +26,7 @@ function connect(){if(ws&&ws.readyState<2)return;ws=new WebSocket(location.origi
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
   if(d.t=='hello')add(d);else if(d.t=='bye')drop(d.id);
   else if(d.t=='all')for(const[id,s]of d.list){const o=others.get(id);if(o){o.s=s;o.seen=performance.now()}}
-  else if(d.t=='match'&&window.ghOnline){match={id:d.opp,done:false};shut();waiting=null;game.score=0;flash('First to 21')}
+  else if(d.t=='match'&&window.ghOnline){match={id:d.opp,done:false};shut();waiting=null;game.score=0;window.vsCut?.(others.get(d.opp)?.name)}
   else if(d.t=='left'&&match){match=null;flash('Opponent left')}
   else if(d.t=='won'&&match&&!match.done){match=null;streak=0;flash('You lost');window.walkOff()}}}
 function add(d){drop(d.id);const p=sanitize(d.p),c=createCharacter();c.model=Object.hasOwn(CHARS,d.m)?d.m:'custom';skinModel(c);c.build(p);loadModel(c.model);
@@ -49,6 +49,7 @@ setInterval(()=>{const live=game.mode!='menu';pause.hidden=hide.hidden=!live;
  if(!live){vs.textContent='';send({t:'s',s:null});return}connect();if(!me.J)return;const{map,off}=parkInfo(),walk=game.mode=='mypark';
  const s={map,x:+(me.x+off[0]).toFixed(2),z:+(me.z+off[1]).toFixed(2),yaw:+me.yaw.toFixed(2),vx:+me.vx.toFixed(1),vz:+me.vz.toFixed(1),score:game.score,afk:performance.now()-lastTouch>60000&&!input.x&&!input.y};
  if(streak>2&&window.ghOnline)s.fire=off;
+ s.ban=window.myBan?.();
  if(!walk){s.j=Array.from(me.J.bones,(v,i)=>Math.round((v+(i%16==12?off[0]:i%16==14?off[1]:0))*100)/100);s.ball=[game.ball.p[0]+off[0],game.ball.p[1],game.ball.p[2]+off[1]].map(v=>+v.toFixed(2))}
  send({t:'s',s});
  const o=match&&others.get(match.id);vs.textContent=match?`YOU ${game.score}  -  ${o?.s?.score??0} ${o?.name??'OPPONENT'}`:'';
@@ -65,7 +66,7 @@ drawWorld=(c,shadow)=>{oldWorld(c,shadow);cam=c;const now=performance.now(),dt=M
   o.x+=(x-o.x)*k;o.z+=(z-o.z)*k;Object.assign(o,{vx:s.vx,vz:s.vz,yaw:s.yaw});
   let bones;if(s.j?.length==240){bones=Float32Array.from(s.j,(v,i)=>v-(i%16==12?off[0]:i%16==14?off[1]:0));
    obj.use({VP:c.VP,eye:c.eye,style:0});drawObj(sphere,[s.ball[0]-off[0],s.ball[1],s.ball[2]-off[1]],[BR,BR,BR],2,identity3)}else bones=parkPose(o,dt);
-  o.character.draw(c,bones);const p=cam.project([o.x,0,o.z]);o.tag.hidden=!p;if(p){o.tag.textContent=o.name+(s.afk?' (AFK)':'');o.tag.style.transform=`translate(${p[0]-20}px,${p[1]+4}px)`}}
+  o.character.draw(c,bones);const p=cam.project([o.x,0,o.z]);o.tag.hidden=!p;if(p){o.tag.dataset.ban=s.ban||1;o.tag.textContent=o.name+(s.afk?' (AFK)':'');o.tag.style.transform=`translate(${p[0]-20}px,${p[1]+4}px)`}}
  tintFor=keepTint;
  const spots=[...others.values()].filter(o=>o.s?.fire&&o.s.map==map&&now-o.seen<3000).map(o=>o.s.fire);if(streak>2&&window.ghOnline)spots.push(off);
  if(game.mode!='menu')for(const f of spots)burn(c,+f[0]-off[0],+f[1]-off[1],now/1000)};

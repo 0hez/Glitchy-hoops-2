@@ -13,7 +13,11 @@ const sigBase=(id,fb)=>({...copy(fb),body:{...DATA.models[id].body},animations:{
 const repOf=id=>store[id]?.rep||0;
 // A level needs the REP to unlock it AND a one-time VC purchase, per player
 const PRICE=[0,500,1000,2000,3500,5500,8000];
-const earned=(id,i)=>repOf(id)>=LV[i][1];
+const earned=(id,i)=>true;
+// whole models unlock by total REP; their versions only cost VC
+const ORDER=['custom','ch16','ch02','ch01','ch17','parasite','ch23','ch32'],NEED=[0,100,300,700,1500,3000,5000,8000],need=id=>NEED[ORDER.indexOf(id)]||0;
+window.lvOf=id=>ORDER.indexOf(id)+1;window.myLevel=()=>{const t=Object.keys(CHARS).reduce((a,k)=>a+repOf(k),0);return NEED.filter(n=>t>=n).length};
+window.locked=id=>{if(window.DEV?.on('unlockAll')||Object.keys(CHARS).reduce((t,k)=>t+repOf(k),0)>=need(id))return false;flash('Level '+(ORDER.indexOf(id)+1)+': needs '+need(id)+' REP');return true};
 const unlocked=(id,i)=>i==0||id!='custom'&&window.DEV?.on('unlockAll')||id!='custom'&&earned(id,i)&&!!store[id].bought?.[i];
 function buy(id,i){if(profile.vc<PRICE[i]){flash('Not enough VC');return false}
  profile.vc-=PRICE[i];(store[id].bought||={})[i]=1;persist();saveProfile();header();sfx.ui();return true}
@@ -38,7 +42,7 @@ function apply(actor,id,fallback){const s=store[id]||{},p=sanitize({...sigBase(i
  for(const k of KEEP)actor.profile[k]=p[k];
  // your own player wears your own face, hair and clothes, even as the CPU
  if(id=='custom'&&actor.profile!==profile)for(const k of['look','face','equipped','colors','fabrics'])actor.profile[k]=copy(profile[k]);actor.character.build(actor.profile);actor.character.loaded=id}
-window.usePlayer=id=>{apply(me,id,base);me.character.model=id;loadModel(id)};
+window.usePlayer=id=>{if(window.locked(id))return;apply(me,id,base);me.character.model=id;loadModel(id)};
 window.keepPlayer=()=>{const id=me.character.loaded,s=store[id]||(store[id]={});for(const k of KEEP)s[k]=copy(profile[k]);persist()};
 const oldSave=saveProfile;saveProfile=()=>{if(editing&&game.mode=='menu'&&ui.screen=='builder'){const s=store[editing]||(store[editing]={});for(const k of KEEP)s[k]=copy(profile[k]);persist()}oldSave()};
 const oldDraw=c=>{const d=c.draw;c.draw=(...a)=>{const i=c.previewLook??c.devLook??(c===user?store[c.model]?.look||0:c.pickLook||0);tintFor=store[c.model]?looks(c.model)[i]:{};d(...a)}};oldDraw(me.character);oldDraw(rival.character);
@@ -52,7 +56,7 @@ const box=el('div',{id:'roster',hidden:true});document.body.append(box);
 function choose(){box.replaceChildren(el('h2',{textContent:'Select a player to edit'}),el('div',{className:'people'},...Object.keys(CHARS).map(id=>el('button',{type:'button',onclick:()=>edit(id)},el('img',{src:id+'_card.png',alt:''}),el('strong',{textContent:CHARS[id]}),...badgeFor(id)))),el('button',{type:'button',textContent:'Back',onclick:()=>{box.hidden=true}}));box.hidden=false}
 const oldOpen=openPanel;
 let levelTabs=null;const animTabs=()=>({Body:['hero','idle'],Face:['face','idle'],...PANELS.locker.tabs,Attributes:levelTabs.Attributes,Animations:levelTabs.Animations});
-function edit(id){box.hidden=true;setPick(id);user.previewLook=null;editing=store.last=id;persist();apply(me,id,base);me.character.model=id;loadModel(id);PANELS.builder.tabs=id=='custom'?animTabs():levelTabs;oldOpen('builder');$('ptitle').textContent=CHARS[id]}
+function edit(id){if(window.locked(id))return;box.hidden=true;setPick(id);user.previewLook=null;editing=store.last=id;persist();apply(me,id,base);me.character.model=id;loadModel(id);PANELS.builder.tabs=id=='custom'?animTabs():levelTabs;oldOpen('builder');$('ptitle').textContent=CHARS[id]}
 openPanel=n=>{if(n=='builder')return choose();
  // the Locker Room dresses your own player
  if(n=='locker'){editing='custom';window.usePlayer('custom')}const id=pick.p1=='custom'&&n=='looks'?'ch01':pick.p1;oldOpen(n);
