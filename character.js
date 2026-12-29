@@ -180,6 +180,32 @@ function htmMesh(D){
    v.push(an[0]+(x-(lo[0]+hi[0])/2)*sx,(y-lo[1])*sz+((z-lo[2])/(hi[2]-lo[2])<.55?max(0,(y-lo[1])-.45*(hi[1]-lo[1]))*sz*1.4:0),an[2]-.093*D.k+(z-lo[2])*sz,...m,bone,bone,1,11,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 1,my-sole,laces)}
   for(const i of foot.ix)ix.push(base+i)});
  return{v,ix}}
+// ---------- procedural 950-style duck boot (same vertex layout as the imported shoe)
+function boot950Mesh(D){
+ const v=[],ix=[],k=D.k,{limbs}=bodyParts(D);
+ for(const side of[1,-1]){const an=limbs[side].an,footBone=(side>0?9:12)+2;
+  // rings are in boot space: ankle at 0, ground at -.108, toe toward +z. zone: [above sole, lace]
+  const loft=(rings,zone)=>{const n=rings[0].length,base=v.length/32,P=rings.flat(),N=P.map(()=>[0,0,0]),T=[];
+   for(let r=0;r<rings.length-1;r++)for(let i=0;i<n;i++){const a=r*n+i,b=r*n+(i+1)%n;T.push([a,b,a+n],[b,b+n,a+n])}
+   for(const t of T){const f=cross(sub(P[t[1]],P[t[0]]),sub(P[t[2]],P[t[0]]));for(const i of t)for(let j=0;j<3;j++)N[i][j]+=f[j]}
+   P.forEach((p,i)=>{const r=i/n|0,c=[0,1,2].map(j=>rings[r].reduce((s,q)=>s+q[j],0)/n);let m=norm(N[i]);if(m.reduce((s,x,j)=>s+x*(p[j]-c[j]),0)<0)m=m.map(x=>-x);
+    const bone=p[1]>.02?footBone-1:footBone;v.push(an[0]+p[0]*k,(p[1]+.108)*k,an[2]+p[2]*k,...m,bone,bone,1,11,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 1,...zone)});
+   for(const t of T)ix.push(...t.map(i=>base+i))};
+  const ring=fn=>Array.from({length:18},(_,i)=>fn(i/18*2*PI)),pw=(x,e)=>Math.sign(x)*Math.abs(x)**e;
+  const foot=[[-.094,.004,-.04],[-.085,.042,-.015],[-.065,.062,.008],[-.01,.066,.016],[.05,.068,.008],[.1,.069,-.008],[.15,.066,-.022],[.185,.054,-.034],[.212,.028,-.052],[.219,.002,-.062]];
+  const slab=(rows,base,zone,g=0)=>loft(rows.map(([z,w,top])=>ring(a=>[pw(cos(a),.7)*(w+g),sin(a)>=0?base+(top+g-base)*sin(a)**.7:base,z])),zone);
+  slab(foot.map(([z,w])=>[z*1.03,w+.008,-.064]),-.098,[-1,-1]);
+  for(const z of[-.065,-.025,.045,.09,.135,.175])slab([[z-.012,.052,-.094],[z+.012,.052,-.094]],-.108,[-1,-1]);
+  slab(foot,-.066,[1,-1]);slab(foot.slice(5),-.064,[1,1],.004);
+  for(const[z,w,top]of[[.12,.068,-.013],[.147,.066,-.021],[.174,.058,-.03]])slab([[z-.004,w,top],[z,w,top+.004],[z+.004,w,top]],-.064,[1,1],.004);
+  const oval=(y,rx,rz)=>ring(a=>[cos(a)*rx,y,sin(a)*rz-.008]);
+  loft([oval(-.045,.063,.074),oval(.02,.061,.068),oval(.07,.06,.068),oval(.17,.066,.073),oval(.28,.074,.08)],[1,-1]);
+  for(const[y,rx,rz,h]of[[.07,.061,.069,.006],[.278,.074,.08,.011]])loft([oval(y-h,rx,rz),oval(y,rx+h,rz+h),oval(y+h,rx,rz)],[1,1]);
+  const front=[[-.012,.128],[.012,.094],[.04,.067],[.095,.06],[.155,.063],[.215,.067]];
+  for(const x of[-.031,.031])loft(front.map(([y,z])=>ring(a=>[x+cos(a)*.011,y,z+sin(a)*.011])),[1,1]);
+  for(const[y,z]of[[.022,.092],[.07,.072],[.125,.072],[.19,.076]])loft([-.038,-.033,.033,.038].map((x,i)=>ring(a=>{const r=i%3?.009:.002;return[x,y+cos(a)*r,z+sin(a)*r]})),[1,1]);
+ }
+ return{v,ix}}
 // ---------- clothing. Every piece is cut from the body's own rings and weights, then offset outward, so it moves with the player.
 const TOPS={tank:{pat:1,t:.014,sl:0,neck:[.072,.13,.07],arm:1,num:1},retro:{pat:2,t:.014,sl:0,neck:[.066,.1,.06],arm:1,num:1},
  tee:{pat:3,t:.017,sl:.37,neck:[.07,.075,.045],num:1},striped:{pat:4,t:.017,sl:.37,neck:[.07,.075,.045]},polo:{pat:5,t:.017,sl:.36,neck:[.068,.07,.045]},
@@ -228,6 +254,7 @@ function garment(D,slot,id,worn){
    if(G.pockets)blob(B,inside,[mx*(D.hipX+.082),P-D.legU*.66,.004],[.022,.085,.058],{w:{[s>0?9:12]:1},reg:9,zone:1},16);
    if(G.under)shell(leg,{s0:end-.12,s1:.92,rings:28,seg:28,reg:legReg,zone:1,off:()=>.0055,edge:(u,a,q)=>(.92-q)*L})}
   hide=maskOf('hips');if(G.end>=.44||G.under)hide|=maskOf('thigh');if(G.end>.8||G.under)hide|=maskOf('knee','shin')}
+ if(slot=='shoes'&&id=='boot950')return{mesh:boot950Mesh(D),hide:maskOf('foot'),pat:25};
  if(slot=='shoes'&&id=='htm')return{mesh:htmMesh(D),hide:maskOf('foot'),pat:25};
  if(slot=='shoes'){const G=SHOES[id]||SHOES.low,f=G.fat||1;pat=G.pat;
   const sec=[[-.094,.012,.07],[-.086,.042,.104],[-.062,.054,.118],[-.02,.058,.122],[.025,.061,.114],[.07,.065,.092],[.12,.065,.074],[.165,.058,.064],[.198,.044,.052],[.214,.022,.038],[.219,.002,.026]];
