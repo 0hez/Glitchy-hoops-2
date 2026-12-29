@@ -108,7 +108,7 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
  const c=COURTS.find(([,x,z])=>abs(me.x-x)<7.5&&abs(me.z-z)<8)||null;
- if(c!==at){at=c;if(c)card.replaceChildren(el('div',{textContent:c[0]}),btn('Practice',()=>join('practice')),btn('Play CPU',()=>join('park')),btn('Play Online',()=>window.netQueue(map+':'+c[0],()=>{at=c;join('practice')})))}
+ if(c!==at){at=c;if(c)card.replaceChildren(el('div',{textContent:c[0]}),btn('Play CPU',()=>join('park')),btn('Play Online',()=>{window.ghOnline=map+':'+c[0];at=c;join('practice');net.connect()}))}
  card.hidden=!c};
 // the purple bubble: see-through from outside, closing up solid around whoever it swallows
 const oldPresent=present;
@@ -119,6 +119,17 @@ present=(view,dof)=>{if(game.mode=='mypark'){
   gl.depthMask(true);gl.disable(gl.BLEND);
   for(let i=0;i<14;i++){const a=t*1.6+i*PI/7;drawObj(sphere,[PORTAL[0]+cos(a)*(r+.25),PORTAL[1]+sin(a*2+i)*1.1,PORTAL[2]+sin(a)*(r+.25)],[.1,.1,.1],7,identity3,[.85,.55,1])}}
  oldPresent(view,dof)};
+let cut=null;
+const hop=el('div',{id:'walkoff',hidden:true});document.body.append(hop);
+style.textContent+=`#walkoff{position:fixed;inset:0;z-index:60;pointer-events:none;border-block:11vh solid #000}#walkoff[hidden]{display:none}#walkoff button{pointer-events:auto;position:absolute;left:20%;right:20%;bottom:3vh;padding:16px;border:0;border-radius:30px;background:#e0243a;color:#fff;font:900 18px system-ui}`;
+window.walkOff=()=>{const[x,z]=off,court=COURTS.find(c=>c[1]==x&&c[2]==z);if(!court)return;const d=Math.sign(last[1]-z)||1;
+ backToPark();camYaw=0;me.place(x,z,d>0?0:PI);cut={t:0,d};hop.hidden=false;};
+window.parkCourt=()=>fromPark&&COURTS.find(c=>c[1]==off[0]&&c[2]==off[1]);
+window.shootAround=()=>{const c=parkCourt();at=c;window.ghOnline=map+':'+c[0];join('practice');net.connect()};
+const walkUp=update;
+update=dt=>{if(cut&&game.mode!='mypark'){cut=null;hop.hidden=true}
+ if(cut){cut.t+=dt;input.x=0;input.y=cut.t<4.6?cut.d:0;if(cut.t>=4.6){cut=null;hop.hidden=true}}
+ walkUp(dt);if(cut)card.hidden=true};
 const oldCam=cameraGoal;
 cameraGoal=()=>{if(game.mode!='mypark'){const g=oldCam();if(!fromPark)return g;const c=cos(camYaw),n=sin(camYaw),x=g.eye[0]-me.x,z=g.eye[2]-me.z,lx=g.look[0]-me.x,lz=g.look[2]-me.z,w=min(1,abs(camYaw));
   return{...g,eye:[me.x+x*c+z*n,g.eye[1]+(camPitch-.36)*5,me.z-x*n+z*c],look:[me.x+(lx*c+lz*n)*(1-w),g.look[1],me.z+(lz*c-lx*n)*(1-w)]}}const bx=sin(camYaw),bz=cos(camYaw),flat=7.6*cos(camPitch);

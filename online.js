@@ -26,15 +26,15 @@ function connect(){if(ws&&ws.readyState<2)return;ws=new WebSocket(location.origi
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
   if(d.t=='hello')add(d);else if(d.t=='bye')drop(d.id);
   else if(d.t=='all')for(const[id,s]of d.list){const o=others.get(id);if(o){o.s=s;o.seen=performance.now()}}
-  else if(d.t=='match'&&waiting){match={id:d.opp,done:false};shut();waiting();waiting=null;game.score=0;flash('First to 21')}
-  else if(d.t=='left'&&match){match=null;ask('Opponent has left the match',btn('OK',()=>{shut();$('leave').click()}))}
-  else if(d.t=='won'&&match&&!match.done){match.done=true;ask('You lost',btn('Main menu',quit))}}}
+  else if(d.t=='match'&&window.ghOnline){match={id:d.opp,done:false};shut();waiting=null;game.score=0;flash('First to 21')}
+  else if(d.t=='left'&&match){match=null;flash('Opponent left')}
+  else if(d.t=='won'&&match&&!match.done){match=null;streak=0;flash('You lost');window.walkOff()}}}
 function add(d){drop(d.id);const p=sanitize(d.p),c=createCharacter();c.model=Object.hasOwn(CHARS,d.m)?d.m:'custom';skinModel(c);c.build(p);loadModel(c.model);
  const tag=el('div',{className:'ntag',hidden:true});document.body.append(tag);others.set(d.id,{name:p.name,character:c,tag,x:0,z:0,vx:0,vz:0,yaw:0,phase:0,feet:createFeet(0,0),blender:createBlender(),s:null})}
 function drop(id){others.get(id)?.tag.remove();others.delete(id)}
 window.netQueue=(spot,go)=>{connect();waiting=go;send({t:'queue',spot});ask('Waiting for an opponent on this court...',btn('Cancel',()=>{waiting=null;send({t:'unqueue'});shut()}))};
 function quit(){shut();send({t:'leave'});match=waiting=null;for(const o of others.values())o.tag.hidden=true;$('leave').click();if(game.mode!='menu')$('leave').click()}
-const pause=btn('II Pause',()=>ask(match?'Leaving counts as quitting':'Paused',btn('Resume',shut),btn('Main menu',quit)),'gbtn');pause.style.left='10px';
+const pause=btn('II Pause',()=>ask(match?'Leaving counts as quitting':'Paused',btn('Resume',shut),...(window.ghOnline?[btn('Back to park',()=>{shut();$('leave').click()})]:[]),btn('Main menu',quit)),'gbtn');pause.style.left='10px';
 const hide=btn('Hide buttons',()=>{const on=document.body.classList.toggle('clean');hide.textContent=on?'Show buttons':'Hide buttons'},'gbtn');hide.style.right='10px';
 document.body.append(pause,hide);
 // hold the screen still to fill the meter, let go to shoot
@@ -45,12 +45,17 @@ for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{if(hol
 window.net={send,connect};let sent='';setInterval(()=>{connect();const k=JSON.stringify([me.profile,me.character.model]);if(ws.readyState==1&&k!=sent){sent=k;send({t:'hello',p:me.profile,m:me.character.model})}},2000);
 // send my state
 setInterval(()=>{const live=game.mode!='menu';pause.hidden=hide.hidden=!live;
- if(!live){vs.textContent='';return}connect();if(!me.J)return;const{map,off}=parkInfo(),walk=game.mode=='mypark';
+ if((!live||game.mode=='mypark')&&window.ghOnline){window.ghOnline=false;match=null;streak=0;send({t:'unqueue'});send({t:'leave'});window.ghMatch(null)}
+ if(!live){vs.textContent='';send({t:'s',s:null});return}connect();if(!me.J)return;const{map,off}=parkInfo(),walk=game.mode=='mypark';
  const s={map,x:+(me.x+off[0]).toFixed(2),z:+(me.z+off[1]).toFixed(2),yaw:+me.yaw.toFixed(2),vx:+me.vx.toFixed(1),vz:+me.vz.toFixed(1),score:game.score,afk:performance.now()-lastTouch>60000&&!input.x&&!input.y};
+ if(streak>2&&window.ghOnline)s.fire=off;
  if(!walk){s.j=Array.from(me.J.bones,(v,i)=>Math.round((v+(i%16==12?off[0]:i%16==14?off[1]:0))*100)/100);s.ball=[game.ball.p[0]+off[0],game.ball.p[1],game.ball.p[2]+off[1]].map(v=>+v.toFixed(2))}
  send({t:'s',s});
  const o=match&&others.get(match.id);vs.textContent=match?`YOU ${game.score}  -  ${o?.s?.score??0} ${o?.name??'OPPONENT'}`:'';
- if(match&&!match.done&&game.score>=21){match.done=true;send({t:'won'});ask('You win',btn('Main menu',quit))}},100);
+ if(match&&game.score>=21){match=null;send({t:'won'});send({t:'leave'});streak++;flash(streak>2?streak+' win streak':'You win');hold_=Date.now()+4000}
+ window.ghMatch(match?{me:game.score,them:o?.s?.score??0,name:o?.name??''}:null);
+ if(window.ghOnline&&!match&&Date.now()>hold_)send({t:'queue',spot:window.ghOnline})},100);
+let hold_=0,streak=0;
 // draw everyone in the same park
 let cam=null,last=performance.now();const oldWorld=drawWorld;
 drawWorld=(c,shadow)=>{oldWorld(c,shadow);cam=c;const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
@@ -61,5 +66,10 @@ drawWorld=(c,shadow)=>{oldWorld(c,shadow);cam=c;const now=performance.now(),dt=M
   let bones;if(s.j?.length==240){bones=Float32Array.from(s.j,(v,i)=>v-(i%16==12?off[0]:i%16==14?off[1]:0));
    obj.use({VP:c.VP,eye:c.eye,style:0});drawObj(sphere,[s.ball[0]-off[0],s.ball[1],s.ball[2]-off[1]],[BR,BR,BR],2,identity3)}else bones=parkPose(o,dt);
   o.character.draw(c,bones);const p=cam.project([o.x,0,o.z]);o.tag.hidden=!p;if(p){o.tag.textContent=o.name+(s.afk?' (AFK)':'');o.tag.style.transform=`translate(${p[0]-20}px,${p[1]+4}px)`}}
- tintFor=keepTint};
+ tintFor=keepTint;
+ const spots=[...others.values()].filter(o=>o.s?.fire&&o.s.map==map&&now-o.seen<3000).map(o=>o.s.fire);if(streak>2&&window.ghOnline)spots.push(off);
+ if(game.mode!='menu')for(const f of spots)burn(c,+f[0]-off[0],+f[1]-off[1],now/1000)};
+function burn(c,x,z,t){obj.use({VP:c.VP,eye:c.eye});const flame=(px,pz,i)=>{const h=.35+.2*Math.sin(t*11+i*2.3)+.1*Math.sin(t*17+i);
+  drawObj(sphere,[px,h*.8,pz],[.2,h,.2],7,identity3,[1,.3,0]);drawObj(sphere,[px,h*.6,pz],[.11,h*.6,.11],7,identity3,[1,.85,.15])};
+ for(let k=0;k<=20;k++){const u=-7.5+k*.75,v=-7.6+k*.76;flame(x+u,z-7.6,k);flame(x+u,z+7.6,k+7);flame(x-7.5,z+v,k+13);flame(x+7.5,z+v,k+19)}}
 })();

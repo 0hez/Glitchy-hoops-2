@@ -29,7 +29,7 @@ const btn=(t,f,c)=>el('button',{type:'button',textContent:t,className:c||'',oncl
 const logo=el('div',{id:'logo'},el('div',{textContent:'GLITCHY'},el('b',{textContent:'HOOPS'})));document.body.append(logo);
 const padBtn=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Controls'));padBtn?.classList.add('padbtn');
 // name: asked once, changed in Settings
-function askName(then){const n=prompt('Your player name',me.profile.name)?.trim().slice(0,14);if(!n)return;me.profile.name=profile.name=n;saveProfile();put('ghh-named','1');put('ghh-tag',n);then?.()}
+function askName(then){window.nameGate(n=>{me.profile.name=profile.name=n;saveProfile();put('ghh-named','1');put('ghh-tag',n);then?.()})}
 const tiles=[...$('carousel').children],online=tiles.find(t=>t.querySelector('b').textContent=='Online'),go=online.onclick;
 online.onclick=e=>get('ghh-named')?go.call(online,e):askName(()=>go.call(online,e));
 function screen(title,right,body,foot){const s=el('div',{className:'k2'},el('header',{},el('div',{},el('i',{textContent:'GLITCHY '}),title),el('span',{textContent:right})),body,el('footer',{},...foot));document.body.append(s);return s}
