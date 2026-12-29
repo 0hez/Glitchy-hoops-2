@@ -42,9 +42,7 @@ window.placeBan=(e,c,x,z)=>{const f=c.project([x,0,z]),h=c.project([x,2,z]),sel=
 window.myBan=()=>{let b=0;try{b=+localStorage.getItem('ghh-ban')}catch{}return b||myLevel()};
 const mine=el('div',{className:'ntag',hidden:true});document.body.append(mine);
 const world=drawWorld;drawWorld=(c,s)=>{world(c,s);
- // park: always. On a court: only while standing still, not shooting or driving
- const show=game.mode!='menu'&&(game.mode=='mypark'||(Math.hypot(me.vx,me.vz)<.3&&!game.shot&&!game.drive&&!input.shoot));
- mine.hidden=!show;if(show){setBan(mine,me.profile.name,myBan());placeBan(mine,c,me.x,me.z)}};
+ const show=game.mode!='menu';mine.hidden=!show;if(show){setBan(mine,me.profile.name,myBan());placeBan(mine,c,me.x,me.z)}};
 const adm=$('adm');if(adm){const pick=el('select',{onchange(){try{localStorage.setItem('ghh-ban',this.value)}catch{}}},el('option',{value:0,textContent:'Banner: my real level'}),...COL.map((_,i)=>el('option',{value:i+1,textContent:i==7?'Equip Legend banner':'Equip level '+(i+1)+' banner'})));
  pick.style.cssText='width:100%;padding:13px;background:#120d22;color:#fff';try{pick.value=localStorage.getItem('ghh-ban')||0}catch{}adm.append(pick)}
 // quick pregame walk-up card

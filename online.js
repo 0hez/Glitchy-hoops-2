@@ -22,17 +22,18 @@ const send=d=>{if(ws?.readyState==1)ws.send(JSON.stringify(d))};
 const vs=el('div',{id:'vs'});document.body.append(vs);
 function connect(){if(ws&&ws.readyState<2)return;ws=new WebSocket(location.origin.replace(/^http/,'ws'));
  ws.onopen=()=>send({t:'hello',p:me.profile,m:me.character.model});
- ws.onclose=()=>{for(const id of[...others.keys()])drop(id);if(match||waiting){match=waiting=null;shut();flash('Connection lost')}if(game.mode!='menu')setTimeout(connect,3000)};
+ ws.onclose=()=>{for(const id of[...others.keys()])drop(id);if(match){match=null;shut();flash('Connection lost')}if(game.mode!='menu')setTimeout(connect,3000)};
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
   if(d.t=='hello')add(d);else if(d.t=='bye')drop(d.id);
-  else if(d.t=='all')for(const[id,s]of d.list){const o=others.get(id);if(o){o.s=s;o.seen=performance.now()}}
-  else if(d.t=='match'&&window.ghOnline){match={id:d.opp,done:false};shut();waiting=null;game.score=0;window.vsCut?.(others.get(d.opp)?.name)}
+  else if(d.t=='all'){window.gnState={busy:d.busy||[],pos:d.pos||0};for(const[id,s]of d.list){const o=others.get(id);if(o){o.s=s;o.seen=performance.now()}}}
+  else if(d.t=='match'&&(window.ghOnline||waiting)){if(waiting){const go=waiting.go;waiting=null;go()}match={id:d.opp,done:false};shut();waiting=null;game.score=0;window.vsCut?.(others.get(d.opp)?.name)}
   else if(d.t=='left'&&match){match=null;flash('Opponent left')}
   else if(d.t=='won'&&match&&!match.done){match=null;streak=0;flash('You lost');window.walkOff()}}}
 function add(d){drop(d.id);const p=sanitize(d.p),c=createCharacter();c.model=Object.hasOwn(CHARS,d.m)?d.m:'custom';skinModel(c);c.build(p);loadModel(c.model);
  const tag=el('div',{className:'ntag',hidden:true});document.body.append(tag);others.set(d.id,{name:p.name,character:c,tag,x:0,z:0,vx:0,vz:0,yaw:0,phase:0,feet:createFeet(0,0),blender:createBlender(),s:null})}
 function drop(id){others.get(id)?.tag.remove();others.delete(id)}
-window.netQueue=(spot,go)=>{connect();waiting=go;send({t:'queue',spot});ask('Waiting for an opponent on this court...',btn('Cancel',()=>{waiting=null;send({t:'unqueue'});shut()}))};
+// got next: wait in line for a court, or call with null to hop off
+window.netWait=(spot,go)=>{if(spot){waiting={spot,go};connect();send({t:'queue',spot})}else if(waiting){waiting=null;send({t:'unqueue'})}};
 function quit(){shut();send({t:'leave'});match=waiting=null;for(const o of others.values())o.tag.hidden=true;$('leave').click();if(game.mode!='menu')$('leave').click()}
 const pause=btn('II Pause',()=>ask(match?'Leaving counts as quitting':'Paused',btn('Resume',shut),...(window.ghOnline?[btn('Back to park',()=>{shut();$('leave').click()})]:[]),btn('Main menu',quit)),'gbtn');pause.style.left='10px';
 const hide=btn('Hide buttons',()=>{const on=document.body.classList.toggle('clean');hide.textContent=on?'Show buttons':'Hide buttons'},'gbtn');hide.style.right='10px';
@@ -46,7 +47,7 @@ window.net={send,connect};let sent='';setInterval(()=>{connect();const k=JSON.st
 // send my state
 setInterval(()=>{const live=game.mode!='menu';pause.hidden=hide.hidden=!live;
  if((!live||game.mode=='mypark')&&window.ghOnline){window.ghOnline=false;match=null;streak=0;send({t:'unqueue'});send({t:'leave'});window.ghMatch(null)}
- if(!live){vs.textContent='';send({t:'s',s:null});return}connect();if(!me.J)return;const{map,off}=parkInfo(),walk=game.mode=='mypark';
+ if(!live){vs.textContent='';send({t:'s',s:null});return}connect();if(waiting)send({t:'queue',spot:waiting.spot});if(!me.J)return;const{map,off}=parkInfo(),walk=game.mode=='mypark';
  const s={map,x:+(me.x+off[0]).toFixed(2),z:+(me.z+off[1]).toFixed(2),yaw:+me.yaw.toFixed(2),vx:+me.vx.toFixed(1),vz:+me.vz.toFixed(1),score:game.score,afk:performance.now()-lastTouch>60000&&!input.x&&!input.y};
  if(streak>2&&window.ghOnline)s.fire=off;
  s.ban=window.myBan?.();
@@ -66,8 +67,7 @@ drawWorld=(c,shadow)=>{oldWorld(c,shadow);cam=c;const now=performance.now(),dt=M
   o.x+=(x-o.x)*k;o.z+=(z-o.z)*k;Object.assign(o,{vx:s.vx,vz:s.vz,yaw:s.yaw});
   let bones;if(s.j?.length==240){bones=Float32Array.from(s.j,(v,i)=>v-(i%16==12?off[0]:i%16==14?off[1]:0));
    obj.use({VP:c.VP,eye:c.eye,style:0});drawObj(sphere,[s.ball[0]-off[0],s.ball[1],s.ball[2]-off[1]],[BR,BR,BR],2,identity3)}else bones=parkPose(o,dt);
-  o.character.draw(c,bones);// s.j means they are on a court: show their banner only while they stand still
-  o.tag.hidden=!!s.j&&Math.hypot(s.vx,s.vz)>=.3;if(!o.tag.hidden){window.setBan(o.tag,o.name+(s.afk?' (AFK)':''),s.ban);window.placeBan(o.tag,cam,o.x,o.z)}}
+  o.character.draw(c,bones);window.setBan(o.tag,o.name+(s.afk?' (AFK)':''),s.ban);window.placeBan(o.tag,cam,o.x,o.z)}
  tintFor=keepTint;
  const spots=[...others.values()].filter(o=>o.s?.fire&&o.s.map==map&&now-o.seen<3000).map(o=>o.s.fire);if(streak>2&&window.ghOnline)spots.push(off);
  if(game.mode!='menu')for(const f of spots)burn(c,+f[0]-off[0],+f[1]-off[1],now/1000)};

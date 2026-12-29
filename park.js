@@ -69,17 +69,32 @@ const style=document.createElement('style');style.textContent=`body.walk #pad,bo
 const card=el('div',{id:'spot',hidden:true});document.body.append(card);
 let off=[0,0],fromPark=false,at=null,last=[-7.5,16],portal=null,armed=true,park='';
 const oldStart=startMode;
-startMode=m=>{document.body.classList.remove('inpark');if(m!='mypark'){document.body.classList.remove('walk');sel.classList.remove('parksel');card.hidden=true;return oldStart(m)}
+startMode=m=>{offSpot();spotArmed=true;document.body.classList.remove('inpark');if(m!='mypark'){document.body.classList.remove('walk');sel.classList.remove('parksel');card.hidden=true;return oldStart(m)}
  oldStart('practice');game.mode='mypark';document.body.classList.add('walk');travel(park||profile.court);if(!park)last=map=='city'?[10.5,42]:[-7.5,16];me.place(last[0],last[1],PI);portal=null;armed=true;at=null;fromPark=false;flash(MAPS[map][0]);
  sel.classList.add('parksel')};
 new MutationObserver(()=>{const b=sel.querySelector('[data-a=go]');if(b&&sel.classList.contains('parksel')&&b.textContent!='Enter My Park')b.textContent='Enter My Park'}).observe(sel,{childList:true,subtree:true});
 function join(mode){last=[at[1],at[2]+(at[2]==24||at[2]==44?-10:9.8)];park=map;off=[at[1],at[2]];camYaw=0;camPitch=.36;arcadeTarget=0;card.hidden=true;startMode(mode);selecting=false;sel.hidden=true;fromPark=true;setCourt(park);document.body.classList.add('inpark')}
 function backToPark(){startMode('mypark');selecting=false;sel.hidden=true;$('end').hidden=true}
-function leave(){document.body.classList.remove('inpark');park='';last=[-7.5,16];fromPark=false;portal=null;document.body.classList.remove('walk');card.hidden=true;setCourt(profile.court)}
+function leave(){offSpot();spotArmed=true;document.body.classList.remove('inpark');park='';last=[-7.5,16];fromPark=false;portal=null;document.body.classList.remove('walk');card.hidden=true;setCourt(profile.court)}
 for(const id of['quit','leave']){const old=$(id).onclick;$(id).onclick=e=>{if(fromPark&&game.mode!='mypark')return backToPark();if(game.mode=='mypark')leave();old.call($(id),e)}}
 const btn=(text,fn)=>el('button',{type:'button',textContent:text,onclick:fn});
 const exitBtn=el('button',{id:'exitcourt',type:'button',textContent:'Leave',onclick:()=>backToPark()});document.body.append(exitBtn);
 style.textContent+=`#exitcourt{display:none;position:fixed;z-index:30;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);padding:14px 24px;border-radius:14px;border:2px solid #fff6;background:#000c;color:#fff;font:800 17px system-ui}body.inpark #exitcourt{display:block}body.inpark #quit{display:none!important}`;
+// GOT NEXT circle on the side of every court
+const SPOT=6.75;let onSpot=null,spotArmed=true,hop_=0;
+const offSpot=()=>{onSpot=null;hop_=0;document.body.classList.remove('onspot');window.netWait?.(null)};
+const inside=(x,z)=>COURTS.some(c=>abs(x-c[1])<6&&abs(z-c[2])<7);
+const status=el('div');
+function getNext(c){onSpot=c;at=c;hop_=0;document.body.classList.add('onspot');status.textContent='Waiting for an opponent';
+ card.replaceChildren(el('div',{textContent:'GOT NEXT · '+c[0]}),status,btn('Play CPU',()=>{at=c;join('park')}),btn('Hop off',()=>{if(!hop_)hop_=.3;window.netWait?.(null)}));card.hidden=false;
+ const key=map+':'+c[0];window.netWait?.(key,()=>{at=c;window.ghOnline=key;join('practice')})}
+function spotStep(dt){const x=onSpot[1]+SPOT,z=onSpot[2];
+ if(hop_){const step=min(hop_,dt);hop_-=step;me.vx=.5;me.vz=0;me.x+=.5*step;if(hop_<=1e-4){me.vx=0;offSpot();spotArmed=false;at=null;card.hidden=true}return}
+ const k=min(1,dt*10);me.x+=(x-me.x)*k;me.z+=(z-me.z)*k;me.vx=me.vz=0;me.yaw=-PI/2;
+ const s=window.gnState,full=s?.busy.includes(map+':'+onSpot[0]);status.textContent=full?'Game in progress · you’re '+(s.pos>1?'#'+s.pos+' in line':'up next'):'Waiting for an opponent'}
+const tags=[];function spotTags(cam){const walking=game.mode=='mypark';for(let i=0;i<max(tags.length,COURTS.length);i++){const t=tags[i]||(tags[i]=document.body.appendChild(el('div',{className:'gn',textContent:'GOT NEXT',hidden:true}))),c=COURTS[i];
+ const x=c&&c[1]+SPOT,p=walking&&!selecting&&c&&hypot(me.x-x,me.z-c[2])<18&&cam.project([x,2.3,c[2]]);t.hidden=!p;if(p)t.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`}}
+style.textContent+=`.gn{position:fixed;left:0;top:0;z-index:1;pointer-events:none;padding:3px 8px;border-radius:4px;background:#000b;border-bottom:3px solid #ffd23f;color:#fff;font:900 13px system-ui;white-space:nowrap}.gn[hidden]{display:none}body.walk.onspot #run{display:none}`;
 const emerge=()=>{card.hidden=true;portal={out:true,t:0};armed=false};
 function chooser(){card.replaceChildren(el('div',{textContent:'Where to?'}),...Object.entries(MAPS).filter(([id])=>id!=map).map(([id,m])=>btn(m[0],()=>{travel(id);park=id;me.place(PORTAL[0],PORTAL[2],0);emerge();flash(m[0],'#c77dff')})),btn('Stay here',emerge));card.hidden=false}
 let phase=0,running=false,legsNow=null;
@@ -99,7 +114,10 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  if(portal){portal.t+=dt;
   if(portal.out){me.vx=0;me.vz=portal.t>.35?3.4:0;me.z+=me.vz*dt;me.yaw=0;if(portal.t>1.5)portal=null}
   else{const k=min(1,dt*4);me.x+=(PORTAL[0]-me.x)*k;me.z+=(PORTAL[2]-me.z)*k;me.vx=me.vz=0;me.yaw+=dt*9*min(1,portal.t);if(portal.t>1.3&&!portal.open){portal.open=true;chooser()}}}
- else{const n=max(1,hypot(input.x,input.y));const sx=input.x/n*(running?5.2:2.2),sy=input.y/n*(running?5.2:2.2);me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,BOUND[0],BOUND[1]);me.z=clamp(me.z+me.vz*dt,BOUND[2],BOUND[3]);
+ else if(onSpot)spotStep(dt);
+ else{const px=me.x,pz=me.z,n=max(1,hypot(input.x,input.y));const sx=input.x/n*(running?5.2:2.2),sy=input.y/n*(running?5.2:2.2);me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,BOUND[0],BOUND[1]);me.z=clamp(me.z+me.vz*dt,BOUND[2],BOUND[3]);
+  // courts are sidelines only until you have next (walking off after a game is exempt)
+  if(!cut&&!inside(px,pz)&&inside(me.x,me.z)){if(!inside(px,me.z))me.x=px;else if(!inside(me.x,pz))me.z=pz;else{me.x=px;me.z=pz}}
   if(hypot(me.vx,me.vz)>.3)me.yaw=Math.atan2(me.vx,me.vz)}
  const sp=hypot(me.vx,me.vz),C=sp<.25?IDLE:sp>3.4?RUN:WALK;
  phase=(phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
@@ -107,9 +125,9 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  legsNow=legsNow?legsNow.map((l,i)=>mix3(l,W.legs[i],k)):W.legs;stepFeet(me.feet,me,D,dt,[],null);placeLegs(me,D,legsNow,0);me.J=solveSkeleton(D,toRigPose(me,pose,0,0,me.feet));
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
- const c=COURTS.find(([,x,z])=>abs(me.x-x)<7.5&&abs(me.z-z)<8)||null;
- if(c!==at){at=c;if(c)card.replaceChildren(el('div',{textContent:c[0]}),btn('Play CPU',()=>join('park')),btn('Play Online',()=>{window.ghOnline=map+':'+c[0];at=c;join('practice');window.net.connect()}))}
- card.hidden=!c};
+ if(onSpot)return;
+ const c=cut?null:COURTS.find(c=>hypot(me.x-c[1]-SPOT,me.z-c[2])<.5);
+ if(!c){spotArmed=true;card.hidden=true}else if(spotArmed)getNext(c)};
 // the purple bubble: see-through from outside, closing up solid around whoever it swallows
 const oldPresent=present;
 present=(view,dof)=>{if(game.mode=='mypark'){
@@ -156,8 +174,9 @@ drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=!walking&&
  if(map=='night'){obj.use({VP:moved(VP,-o[0],-o[1]),eye:[eye[0]+o[0],eye[1],eye[2]+o[1]],floorA:[.55,.44,.29],floorB:[.66,.54,.37],floorType:3.5,style:0});drawObj(cube,[0,-.25,10],[120,.2,130],0)}
  for(const[,x,z]of COURTS){use(x-o[0],z-o[1]);obj.use({style:0});drawObj(cube,[0,-.1,0],[15,.2,16],0);
   drawObj(cube,[0,1.6,-6.9],[.18,3.2,.18],5);drawObj(cube,[0,3.2,-6.68],[.14,.14,.45],5);drawObj(cube,[0,3.45,-6.45],[1.8,1.1,.1],3);
-  if(x!==o[0]||z!==o[1]||walking)drawObj(rim,hoop,[1,1,1],1,identity3)}
- use(0,0)};
+  if(x!==o[0]||z!==o[1]||walking)drawObj(rim,hoop,[1,1,1],1,identity3);
+  if(walking){drawObj(cyl,[SPOT,.012,0],[.6,.012,.6],7,identity3,[1,.82,.25]);drawObj(cyl,[SPOT,.02,0],[.47,.012,.47],6,identity3,[.05,.05,.08])}}
+ use(0,0);spotTags(cam)};
 const oldPlayer=updatePlayer;updatePlayer=dt=>{if(!fromPark)return oldPlayer(dt);const x=input.x,y=input.y,c=cos(camYaw),n=sin(camYaw);input.x=x*c+y*n;input.y=y*c-x*n;oldPlayer(dt);input.x=x;input.y=y};
 window.parkInfo=()=>({map,off:fromPark?off:[0,0]});
 window.parkPose=(a,dt)=>{const D=a.character.dims,sp=hypot(a.vx,a.vz),C=sp<.25?IDLE:sp>3.4?RUN:WALK;a.phase=(a.phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
