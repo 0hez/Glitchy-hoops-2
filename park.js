@@ -190,7 +190,8 @@ drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=!walking&&
  use(-o[0],-o[1]);scene();
  if(map=='city'){obj.use({VP:moved(VP,-o[0],-o[1]),eye:[eye[0]+o[0],eye[1],eye[2]+o[1]],floorA:[.06,.15,.025],floorB:[.15,.29,.05],floorType:3,style:0});drawObj(cube,[0,-.25,22],[150,.2,150],0)}
  if(map=='night'){obj.use({VP:moved(VP,-o[0],-o[1]),eye:[eye[0]+o[0],eye[1],eye[2]+o[1]],floorA:[.55,.44,.29],floorB:[.66,.54,.37],floorType:3.5,style:0});drawObj(cube,[0,-.25,10],[120,.2,130],0)}
- for(const[,x,z]of COURTS){use(x-o[0],z-o[1]);obj.use({style:0});drawObj(cube,[0,-.1,0],[15,.2,16],0);
+ for(const[i,[,x,z]]of COURTS.entries()){use(x-o[0],z-o[1]);if(i%2&&(walking||x!==o[0]||z!==o[1])){const M=Float32Array.from(natLU[0]);for(let j=0;j<4;j++){M[j]*=-1;M[8+j]*=-1}
+   obj.use({VP:M,eye:[x-o[0]-eye[0],eye[1],z-o[1]-eye[2]]})}obj.use({style:0});drawObj(cube,[0,-.1,0],[15,.2,16],0);
   drawObj(cube,[0,1.6,-6.9],[.18,3.2,.18],5);drawObj(cube,[0,3.2,-6.68],[.14,.14,.45],5);drawObj(cube,[0,3.45,-6.45],[1.8,1.1,.1],3);
   if(x!==o[0]||z!==o[1]||walking)drawObj(rim,hoop,[1,1,1],1,identity3);
   if(walking)for(const g of GAP){drawObj(cyl,[side(x)*SPOT,.012,g],[.6,.012,.6],7,identity3,[1,.82,.25]);drawObj(cyl,[side(x)*SPOT,.02,g],[.47,.012,.47],6,identity3,[.05,.05,.08])}}
@@ -218,21 +219,42 @@ build=id=>{base(id);front=BOUND[3]+3;BOUND[3]=front+2;
 const css=document.head.appendChild(document.createElement('style'));
 css.textContent=`#dsign{position:fixed;left:0;top:0;z-index:1;color:#fff;font:900 20px 'Big Shoulders Display';text-align:center;pointer-events:none;letter-spacing:2px}
 #fade{position:fixed;inset:0;z-index:60;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}
-#shop{position:fixed;inset:0;z-index:50;background:#15181f;color:#fff;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 30px;font:800 13px system-ui;touch-action:pan-y}
-#shop .g{display:grid;grid-template-columns:1fr 1fr;gap:12px}#shop .c{background:#232936;border:2px solid #3a4254;color:#fff;padding:0;font:inherit;text-align:left}#shop .c.on{border-color:#fff}
-#shop svg{display:block;width:100%;height:120px}#shop .c p{margin:0;padding:6px 8px}#shop .c .pr{background:#2f3849;color:#d8ff4a}#shop .c.on .pr{background:#2ff0c0;color:#000}`;
+#shop{position:fixed;inset:0;z-index:50;display:flex;background:linear-gradient(90deg,#8a5a36,#c89a6c);color:#fff;font:800 11px system-ui;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 env(safe-area-inset-bottom,0px)}
+#shop canvas{position:static!important;inset:auto;max-width:100%}
+#shop .l{width:62%;flex:none;min-width:0;display:flex;flex-direction:column;margin-left:6px;background:#15161a}#shop h3{margin:0;padding:10px;background:#0b1244;font-size:15px}
+#shop .g{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-content:start;grid-auto-rows:max-content;gap:2px;touch-action:pan-y}
+#shop .c{min-width:0;overflow:hidden;background:#222429;border:3px solid #222429;color:#fff;padding:0;font:inherit;min-height:104px;display:flex;flex-direction:column;justify-content:flex-end}#shop .c.on{border-color:#ffe81a}
+#shop .c canvas{width:100%;height:96px;object-fit:contain}#shop .c span{background:#fff;color:#111;padding:4px}#shop .c b{padding:4px;color:#d8ff4a}#shop .c.on b{background:#ffe81a;color:#000}
+#shop .r{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}#shop .r canvas{width:100%;flex:1;min-height:0;object-fit:contain}#shop .v{background:#0b1244;padding:6px 10px;border-radius:6px}`;
 const fade=document.body.appendChild(el('div',{id:'fade'}));sign=document.body.appendChild(el('div',{id:'dsign',innerHTML:'DRIP DISTRICT<br><small>MAIN ST. CLOTHING</small>',hidden:true}));
-const ART={top:'M35 15L50 10Q60 20 70 10L85 15L108 40L92 52L85 45V108H35V45L28 52L12 40Z',bottom:'M35 12H85L95 110H68L60 45L52 110H25Z',shoes:'M10 75Q15 45 40 45L62 62Q105 68 110 85V95H10Z',head:'M25 75Q25 25 60 25T95 75L115 85H25Z'};
-function shop(slot){const p=me.profile,box_=document.getElementById('shop')||document.body.appendChild(el('div',{id:'shop'})),nav=el('div',{style:'display:flex;gap:6px;margin-bottom:12px;align-items:center'}),grid=el('div',{className:'g'});
+// front view painter: draws the real 3D meshes (farthest triangles first)
+function paint(cv,layers){const x=cv.getContext('2d'),T=[];let lo=[9,9],hi=[-9,-9];x.clearRect(0,0,cv.width,cv.height);
+ for(const{m,col,hide}of layers){if(!m)continue;const v=m.v;for(let i=0;i<m.ix.length;i+=3){const t=[0,1,2].map(j=>m.ix[i+j]*32);if(hide&&hide>>Math.round(v[t[0]+9])&1)continue;
+   const pts=t.map(o=>[v[o],v[o+1]]);for(const p of pts)for(const k of[0,1]){lo[k]=min(lo[k],p[k]);hi[k]=max(hi[k],p[k])}
+   T.push([(v[t[0]+2]+v[t[1]+2]+v[t[2]+2])/3,pts,col,.45+.55*abs(v[t[0]+5])])}}
+ const S=.92*min(cv.width/(hi[0]-lo[0]),cv.height/(hi[1]-lo[1])),cx=(lo[0]+hi[0])/2,cy=(lo[1]+hi[1])/2;
+ for(const[,p,c,l]of T.sort((a,b)=>a[0]-b[0])){x.beginPath();p.forEach((q,i)=>x[i?'lineTo':'moveTo'](cv.width/2+(q[0]-cx)*S,cv.height/2-(q[1]-cy)*S));x.closePath();x.fillStyle=x.strokeStyle=`rgb(${[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)*l|0)})`;x.fill();x.stroke()}}
+function wear(p){const D=me.character.dims,out=[];let hide=0;
+ for(const s of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p[s];if(!id||id=='none')continue;const g=garment(D,s,id,p);hide|=g.hide;out.push({m:g.mesh,col:me.profile.colors[id]?.[0]||DATA.clothing[s][id].colors?.[0]||'#888888'})}
+ const skin=me.profile.look.skin;return[{m:bodyMesh(D),col:skin,hide},{m:headMesh(D),col:skin},{m:hairMesh(D,me.profile.look.hair),col:me.profile.look.hairColor},...out]}
+const NAMES={top:'TOPS',bottom:'BOTTOMS',shoes:'KICKS',socks:'SOCKS',head:'HEADWEAR',sleeve:'SLEEVES',extra:'EXTRAS'};
+function shop(slot,pick){const p=me.profile,box_=document.getElementById('shop')||document.body.appendChild(el('div',{id:'shop'})),grid=el('div',{className:'g'}),you=el('canvas',{width:300,height:760});
+ grid.style.setProperty('--n',slot?2:3);pick??=slot&&p.equipped[slot];
  const out=()=>{box_.remove();open=false;me.place(0,front-3,PI)};
- nav.append(btn('Exit',out),...Object.keys(ART).filter(s=>DATA.clothing[s]).map(s=>btn(s,()=>shop(s))),el('b',{textContent:p.vc+' VC',style:'margin-left:auto'}));
- for(const[id,it]of Object.entries(DATA.clothing[slot])){if(id=='none')continue;const own=!it.price||p.owned.includes(id),on=p.equipped[slot]==id,c=it.colors||['#888','#fff','#333'];
-  const card_=el('button',{type:'button',className:'c'+(on?' on':''),innerHTML:`<svg viewBox="0 0 120 120"><path d="${ART[slot]}" fill="${c[0]}" stroke="${c[1]}" stroke-width="4" stroke-linejoin="round"/></svg><p></p><p class="pr">${on?'Equipped':own?'Owned · Equip':'🪙 '+it.price.toLocaleString()+' · Buy'}</p>`,onclick:()=>{
-   if(!own){if(p.vc<it.price){flash('Not enough VC');return}p.vc-=it.price;p.owned.push(id)}p.equipped[slot]=id;saveProfile();me.character.build(p);shop(slot)}});
-  card_.querySelector('p').textContent=it.name;grid.append(card_)}
- box_.replaceChildren(nav,grid)}
+ if(!slot)for(const s of Object.keys(NAMES))if(DATA.clothing[s])grid.append(el('button',{type:'button',className:'c',innerHTML:`<span>${NAMES[s]}</span><b>Enter</b>`,onclick:()=>shop(s)}));
+ for(const[id,it]of Object.entries(slot?DATA.clothing[slot]:{})){const own=!it.price||p.owned.includes(id),th=el('canvas',{width:160,height:160});
+  const c=el('button',{type:'button',className:'c'+(pick==id?' on':''),onclick:()=>{if(pick!=id)return shop(slot,id);if(!own){if(p.vc<it.price){flash('Not enough VC');return}p.vc-=it.price;p.owned.push(id)}p.equipped[slot]=id;saveProfile();me.character.build(p);shop(slot,id)}},
+   th,el('span',{textContent:it.name}),el('b',{textContent:p.equipped[slot]==id?'Equipped':!own?'🪙 '+it.price:pick==id?'Tap to equip':'Owned'}));
+  if(id!='none')requestAnimationFrame(()=>paint(th,[{m:garment(me.character.dims,slot,id,p.equipped).mesh,col:p.colors[id]?.[0]||it.colors?.[0]||'#888888'}]));grid.append(c)}
+ const repaint=()=>{saveProfile();me.character.build(p);paint(you,wear({...p.equipped,...(slot?{[slot]:pick}:{})}))},
+  color=(label,value,set)=>el('label',{style:'display:flex;flex-direction:column;align-items:center;gap:2px'},el('input',{type:'color',value,style:'width:40px;height:32px',oninput:e=>{set(e.target.value);repaint()}}),label),
+  it_=slot&&DATA.clothing[slot][pick],bar=el('div',{style:'display:flex;justify-content:space-around;padding:6px'},color('Skin',p.look.skin,v=>p.look.skin=v));
+ if(p.colors[pick]&&(!it_.price||p.owned.includes(pick)))bar.append(...p.colors[pick].map((c,i)=>color(['Main','Trim','Accent'][i],c,v=>p.colors[pick][i]=v)));
+ box_.replaceChildren(el('div',{className:'l'},el('h3',{textContent:slot?NAMES[slot]:'DRIP DISTRICT'}),grid,bar,btn('Back',slot?()=>shop():out)),el('div',{className:'r'},el('div',{className:'v',textContent:'🪙 '+p.vc+' VC'}),you));
+ const worn={...p.equipped,...(slot?{[slot]:pick}:{})},draw=()=>paint(you,wear(worn)),chip=(v,label,set)=>el('input',{type:'color',value:v,'aria-label':label,style:'width:34px;height:34px;padding:0;border:0',oninput:e=>{set(e.target.value);saveProfile();draw()},onchange:()=>me.character.build(p)});
+ draw()}
 spotTags=cam=>{tags(cam);const walk=game.mode=='mypark'&&!selecting,q=walk&&hypot(me.x,me.z-front)<30&&cam.project([0,4.4,front-.6]);sign.hidden=!q||open;if(q)sign.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`;
  if(!walk||open)return;const inside=abs(me.x)<2.4&&me.z>front+.3;if(!inside){armed=true;return}
- if(armed){armed=false;open=true;fade.style.opacity=1;setTimeout(()=>{shop('top');setTimeout(()=>fade.style.opacity=0,500)},900)}};
+ if(armed){armed=false;open=true;fade.style.opacity=1;setTimeout(()=>{shop();setTimeout(()=>fade.style.opacity=0,500)},900)}};
 });
 })();

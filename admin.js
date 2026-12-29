@@ -82,6 +82,7 @@ const DONE={banner:()=>(msgIn.value='',0)||last.banner?'✓ Banner is live: "'+l
 const restore=()=>{const s=read('ghh-live');if(ok&&last.rev===0&&s)cmd('restore',{saved:s})};
 window.onServer=d=>{
  if(d.t=='state'){last=d;
+  applyWorld(d.world);
   if(d.rev){applyCfg(d.cfg);put('ghh-cfg',JSON.stringify(d.cfg));
    if(ok)put('ghh-live',JSON.stringify(d));
    if(d.gift&&get('ghh-gift')!=String(d.gift.id)){put('ghh-gift',d.gift.id);const n=num(d.gift.amount,0);profile.vc+=n;saveProfile();header();flash('+'+n+' VC gift','#ffd23f')}}
@@ -95,5 +96,28 @@ window.onServer=d=>{
    restore()}}
  paint()};
 setInterval(()=>{if(key&&(ok||pending))cmd('check')},1500);
+// ---------- world settings everyone sees, plus the owner's MOD button on every screen ----------
+let world={weather:'clear',court:''},seen='';
+const base=Object.fromEntries(Object.entries(DATA.courts).map(([k,c])=>[k,JSON.stringify(c)]));
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+function paintWorld(id){for(const[k,c]of Object.entries(DATA.courts)){const o=JSON.parse(base[k]);Object.assign(c,o);
+  if(world.court){c.floorA=rgb(world.court);c.floorB=rgb(world.court).map(v=>v*.8)}
+  if(world.weather=='night')Object.assign(c,{night:1,sunColor:[.25,.3,.55]});if(world.weather=='sunset')c.sunColor=[1,.45,.2];if(world.weather=='rain'||world.weather=='snow')c.sunColor=[.5,.55,.65]}
+ setCourt(id)}
+let here='city';const realSet=setCourt;window.setCourt=id=>{here=id;realSet(id)};
+function applyWorld(w){const s=JSON.stringify(w||null);if(!w||s==seen)return;seen=s;world=w;const keep=here;paintWorld(keep)}
+const sky=document.body.appendChild(el('canvas',{id:'wx'}));sky.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;background:none';
+const drops=Array.from({length:160},()=>[Math.random(),Math.random(),.5+Math.random()]);
+(function fall(t){requestAnimationFrame(fall);const w=world.weather,on=w=='rain'||w=='snow';sky.hidden=!on;if(!on)return;const W=sky.width=innerWidth,H=sky.height=innerHeight,x=sky.getContext('2d');x.strokeStyle='#bcd6ff99';x.fillStyle='#fffc';
+ for(const[a,b,s]of drops){const y=(b+t/1000*s*(w=='rain'?1.4:.12))%1*H,px=a*W+(w=='snow'?Math.sin(t/700+b*9)*12:0);x.beginPath();if(w=='rain'){x.moveTo(px,y);x.lineTo(px-3,y+16*s);x.stroke()}else{x.arc(px,y,2*s,0,7);x.fill()}}})(0);
+const tint=el('input',{type:'color',value:'#b83a2e'}),text=el('input',{placeholder:'Banner message',maxLength:120});
+const send=patch=>cmd('world',{...world,...patch});
+const panel=el('div',{hidden:true},...['clear','sunset','night','rain','snow'].map(w=>btn(w,()=>send({weather:w}))),el('label',{},'Court color ',tint),btn('Set court color',()=>send({court:tint.value})),btn('Default court',()=>send({court:''})),
+ text,btn('Send banner',()=>cmd('banner',{text:text.value.trim()})),btn('Lock game',()=>cmd('lock',{text:text.value.trim()})),btn('Unlock',()=>cmd('unlock')));
+panel.style.cssText='display:flex;flex-direction:column;gap:6px;background:#111e;color:#fff;padding:10px;border-radius:10px;max-height:60vh;overflow:auto;width:200px';
+const mod=btn('MOD',()=>{if(!key){const k=prompt('Admin key');if(!k)return;key=k;pending=true;cmd('check');return}panel.hidden=!panel.hidden;panel.style.display=panel.hidden?'none':'flex'});
+panel.style.display='none';
+const dock=document.body.appendChild(el('div',{},mod,panel));dock.style.cssText='position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:997;display:flex;flex-direction:column;align-items:flex-end;gap:6px';
+setInterval(()=>dock.hidden=!(get('ghh-admin')||location.hash=='#owner'),500);
 paint();
 })();

@@ -337,7 +337,7 @@ function createCharacter(){
   build(p){P=p;D=dimensions(p.body);for(const q of parts)q.gpu.free();parts=[];hide=0;
    const push=(m,info)=>{const gpu=upload(m);if(gpu)parts.push({gpu,...info})};
    push(bodyMesh(D),{kind:0,body:true});push(headMesh(D),{kind:0});push(hairMesh(D,p.look.hair),{kind:2,hair:true});
-   for(const slot of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p.equipped[slot];if(!id||id=='none')continue;const g=garment(D,slot,id,p.equipped);hide|=g.hide;push(g.mesh,{kind:1,id,pat:g.pat,decal:slot=='top'&&TOPS[id]?.num?1:0})}
+   for(const slot of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p.equipped[slot];if(!id||id=='none')continue;const g=garment(D,slot,id,p.equipped);hide|=g.hide;if(slot=='shoes'&&g.mesh){const v=g.mesh.v,L=bodyParts(D).limbs;for(let i=0;i<v.length;i+=32)if(v[i+1]<.14*D.k){const a=L[v[i]*L[1].an[0]>0?1:-1].an;v[i]=a[0]+(v[i]-a[0])*.86;v[i+1]*=.9;v[i+2]=a[2]+(v[i+2]-a[2])*.82}}push(g.mesh,{kind:1,id,pat:g.pat,decal:slot=='top'&&TOPS[id]?.num?1:0})}
    this.paintNames()},
   paintNames(){const x=nameCanvas.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';const f=s=>`900 ${s}px "Big Shoulders Display",Impact,sans-serif`;
    x.font=f(46);x.fillText(P.name,128,42,236);x.font=f(150);x.fillText(P.number,128,156);x.font=f(120);x.fillText(P.number,384,120);

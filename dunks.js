@@ -16,10 +16,11 @@ Object.assign(DUNKS,{
  full:D10('Full-Extension Hammer',{p:[[.43,.2,1.7,.3],[.5,.22,2.36,-.05],[.56,.2,2.28,-.3]],lean:-.55,crunch:.55,r:[.14,.5],l:[.1,.34]})});
 DATA.anims.dunk={mix:{name:'Mix'},...Object.fromEntries(Object.entries(DUNKS).map(([k,v])=>[k,{name:v.name}]))};
 for(const m of Object.values(DATA.models))if(m.anim)m.anim.dunk='mix';
+function myDunks(){try{return JSON.parse(localStorage.getItem('ghh.dunks')||'[]').filter(i=>DUNKS[i])}catch{return[]}}
 let dunkYaw=0,dunkPick=0,dunkLast=1;
 function dunkFrame(kind,D,u,from,blocked){
  if(!DUNKS[kind]){if(u<dunkLast-.3)dunkPick++;dunkLast=u}
- const all=Object.values(DUNKS),st=DUNKS[kind]||all[dunkPick%all.length],k=D.k;
+ const mine=myDunks(),all=mine.length?mine.map(i=>DUNKS[i]):Object.values(DUNKS),st=DUNKS[kind]||all[dunkPick%all.length],k=D.k;
  const J=clamp(3.27-(D.top-.055)-D.upper-D.fore,.75,1.35)+.14,s=clamp((u-.34)/(SLAM-.34),0,1);
  const jump=u<SLAM?J*sin(s*PI/2)+.3*sin(s*PI):u<.74?J-.05*sin(PI*(u-SLAM)/.12):u<.9?J*(1-((u-.74)/.16)**2):0;
  const hip=keyed([[0,.08],[.17,.2],[.3,.44],[.37,.02],[.44,0],[.88,0],[.93,.46],[1,.1]],u)*k,lift=jump-hip;

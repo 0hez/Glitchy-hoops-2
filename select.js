@@ -49,3 +49,10 @@ const adm=$('adm');if(adm){const pick=el('select',{onchange(){try{localStorage.s
 // quick pregame walk-up card
 window.vsCut=them=>{const d=el('div',{id:'cut'},el('b',{textContent:me.profile.name}),el('span',{textContent:'VS'}),el('b',{textContent:them||'Challenger'}));document.body.append(d);setTimeout(()=>d.remove(),2500)};
 })();
+
+document.head.appendChild(document.createElement('style')).textContent=`@media(orientation:portrait){#mk h1{font-size:22px;margin:0 0 4px}#mk h1 i{display:none}.mkh img{height:20vh}.mkh b{font-size:18px;padding:3px}.mkg img{height:7vh}.mkg button{font-size:11px}.mkf{position:sticky;bottom:0;margin-top:4px;background:#000d;padding:6px 0}}`;
+// randomize look and owned clothes; body, height and attributes stay
+addEventListener('DOMContentLoaded',()=>{const any=a=>a[Math.random()*a.length|0],b=el('button',{type:'button',textContent:'🎲 Random',style:'margin-left:auto;min-height:40px;padding:0 14px;font-weight:800',onclick:()=>{const p=me.profile;
+ p.look.hair=Math.random()*DATA.hair.length|0;p.look.hairColor=any(['#17110e','#3b2416','#8a5a2b','#c9a24a','#7a1f1f']);
+ for(const s in DATA.clothing){const own=Object.entries(DATA.clothing[s]).filter(([i,t])=>!t.price||p.owned.includes(i)).map(e=>e[0]);if(own.length)p.equipped[s]=any(own)}
+ saveProfile();me.character.build(p)}});document.querySelector('#panel .bar')?.append(b)});

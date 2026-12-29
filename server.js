@@ -12,9 +12,10 @@ const state={t:'state',rev:0,lock:false,msg:'',banner:'',cfg:{},gift:null};
 const text=v=>String(v||'').slice(0,120);
 const apply=(cmd,d)=>{
  if(cmd=='lock'){state.lock=true;state.msg=text(d.text)}else if(cmd=='unlock')state.lock=false;else if(cmd=='banner')state.banner=text(d.text);
+ else if(cmd=='world')state.world={weather:['clear','sunset','night','rain','snow'].includes(d.weather)?d.weather:'clear',court:/^#[0-9a-f]{6}$/i.test(d.court)?d.court:''};
  else if(cmd=='cfg'&&d.cfg&&typeof d.cfg=='object')state.cfg=d.cfg;
  else if(cmd=='gift'&&d.amount>0)state.gift={id:Date.now(),amount:Math.min(100000,Math.round(d.amount))};
- else if(cmd=='restore'&&!state.rev&&d.saved){const s=d.saved;Object.assign(state,{lock:!!s.lock,msg:text(s.msg),banner:text(s.banner),cfg:s.cfg||{},gift:s.gift||null})}
+ else if(cmd=='restore'&&!state.rev&&d.saved){const s=d.saved;Object.assign(state,{lock:!!s.lock,msg:text(s.msg),banner:text(s.banner),cfg:s.cfg||{},world:s.world,gift:s.gift||null})}
  else return false;state.rev++;return true};
 const roster=()=>[...players.values()].filter(p=>p.hello).map(p=>({name:String(p.hello.p?.name||'Player').slice(0,14),at:p.opp?'in a match':p.s?'on '+String(p.s.map).slice(0,12):'in menus'}));
 const MAX=200,players=new Map();let next=1;

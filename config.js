@@ -37,7 +37,7 @@ const DATA={
   greenFx:{ring:{name:'Neon Shockwave'}}},
  // hide = body regions masked while the item is worn (see REGION in character.js)
  clothing:{
-  top:{tank:{name:'Game Jersey',price:0,colors:['#f2f2f7','#1c2a6b','#ff7a2f'],fabric:1},
+  top:{none:{name:'No Shirt',price:0,colors:['#8a5433','#8a5433','#8a5433'],fabric:0},tank:{name:'Game Jersey',price:0,colors:['#f2f2f7','#1c2a6b','#ff7a2f'],fabric:1},
    retro:{name:'Retro Jersey',price:0,colors:['#c4122f','#f4f4f4','#15151a'],fabric:1},
    tee:{name:'Practice Tee',price:0,colors:['#20242e','#ff7a2f','#f2f2f7'],fabric:0},
    striped:{name:'Striped Tee',price:0,colors:['#1c2a6b','#f2f2f7','#ff7a2f'],fabric:0},
