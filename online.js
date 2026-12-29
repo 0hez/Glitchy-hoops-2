@@ -23,13 +23,13 @@ const vs=el('div',{id:'vs'});document.body.append(vs);
 function connect(){if(ws&&ws.readyState<2)return;ws=new WebSocket(location.origin.replace(/^http/,'ws'));
  ws.onopen=()=>send({t:'hello',p:me.profile,m:me.character.model});
  ws.onclose=()=>{for(const id of[...others.keys()])drop(id);if(match||waiting){match=waiting=null;shut();flash('Connection lost')}if(game.mode!='menu')setTimeout(connect,3000)};
- ws.onmessage=e=>{const d=JSON.parse(e.data);
+ ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
   if(d.t=='hello')add(d);else if(d.t=='bye')drop(d.id);
   else if(d.t=='all')for(const[id,s]of d.list){const o=others.get(id);if(o){o.s=s;o.seen=performance.now()}}
   else if(d.t=='match'&&waiting){match={id:d.opp,done:false};shut();waiting();waiting=null;game.score=0;flash('First to 21')}
   else if(d.t=='left'&&match){match=null;ask('Opponent has left the match',btn('OK',()=>{shut();$('leave').click()}))}
   else if(d.t=='won'&&match&&!match.done){match.done=true;ask('You lost',btn('Main menu',quit))}}}
-function add(d){const p=sanitize(d.p),c=createCharacter();c.model=Object.hasOwn(CHARS,d.m)?d.m:'custom';skinModel(c);c.build(p);loadModel(c.model);
+function add(d){drop(d.id);const p=sanitize(d.p),c=createCharacter();c.model=Object.hasOwn(CHARS,d.m)?d.m:'custom';skinModel(c);c.build(p);loadModel(c.model);
  const tag=el('div',{className:'ntag',hidden:true});document.body.append(tag);others.set(d.id,{name:p.name,character:c,tag,x:0,z:0,vx:0,vz:0,yaw:0,phase:0,feet:createFeet(0,0),blender:createBlender(),s:null})}
 function drop(id){others.get(id)?.tag.remove();others.delete(id)}
 window.netQueue=(spot,go)=>{connect();waiting=go;send({t:'queue',spot});ask('Waiting for an opponent on this court...',btn('Cancel',()=>{waiting=null;send({t:'unqueue'});shut()}))};
@@ -39,16 +39,17 @@ const hide=btn('Hide buttons',()=>{const on=document.body.classList.toggle('clea
 document.body.append(pause,hide);
 // hold the screen still to fill the meter, let go to shoot
 let hold=null,timer=0,lastTouch=performance.now();
-canvas.addEventListener('pointerdown',e=>{lastTouch=performance.now();if(game.mode=='menu'||game.mode=='mypark'||hold)return;hold={id:e.pointerId,x:e.clientX,y:e.clientY,on:false};timer=setTimeout(()=>{hold.on=true;input.shoot=true},180)});
+canvas.addEventListener('pointerdown',e=>{lastTouch=performance.now();if(game.mode=='menu'||game.mode=='mypark'||hold||e.clientX<innerWidth/2||localStorage.getItem('ghh-hold')=='off')return;hold={id:e.pointerId,x:e.clientX,y:e.clientY,on:false};timer=setTimeout(()=>{hold.on=true;input.shoot=true},180)});
 canvas.addEventListener('pointermove',e=>{if(hold&&e.pointerId==hold.id&&!hold.on&&hypot(e.clientX-hold.x,e.clientY-hold.y)>12){clearTimeout(timer);hold=null}});
 for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{if(hold&&e.pointerId==hold.id){clearTimeout(timer);if(hold.on)input.shoot=false;hold=null}});
+window.net={send,connect};let sent='';setInterval(()=>{connect();const k=JSON.stringify([me.profile,me.character.model]);if(ws.readyState==1&&k!=sent){sent=k;send({t:'hello',p:me.profile,m:me.character.model})}},2000);
 // send my state
 setInterval(()=>{const live=game.mode!='menu';pause.hidden=hide.hidden=!live;
  if(!live){vs.textContent='';return}connect();if(!me.J)return;const{map,off}=parkInfo(),walk=game.mode=='mypark';
  const s={map,x:+(me.x+off[0]).toFixed(2),z:+(me.z+off[1]).toFixed(2),yaw:+me.yaw.toFixed(2),vx:+me.vx.toFixed(1),vz:+me.vz.toFixed(1),score:game.score,afk:performance.now()-lastTouch>60000&&!input.x&&!input.y};
  if(!walk){s.j=Array.from(me.J.bones,(v,i)=>Math.round((v+(i%16==12?off[0]:i%16==14?off[1]:0))*100)/100);s.ball=[game.ball.p[0]+off[0],game.ball.p[1],game.ball.p[2]+off[1]].map(v=>+v.toFixed(2))}
  send({t:'s',s});
- const o=match&&others.get(match.id);vs.textContent=match?`YOU ${game.score}  -  ${o?.s?.score??0} ${o?.name??'OPPONENT'}`:'Online: '+(others.size+1);
+ const o=match&&others.get(match.id);vs.textContent=match?`YOU ${game.score}  -  ${o?.s?.score??0} ${o?.name??'OPPONENT'}`:'';
  if(match&&!match.done&&game.score>=21){match.done=true;send({t:'won'});ask('You win',btn('Main menu',quit))}},100);
 // draw everyone in the same park
 let cam=null,last=performance.now();const oldWorld=drawWorld;

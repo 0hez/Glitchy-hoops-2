@@ -1,7 +1,7 @@
 'use strict';
 // Downloaded characters on the game's own skeleton, CPU offence, and player select.
 // No animation code is changed: every move is the same one the coded player uses.
-const CHARS={custom:'MyPLAYER',ch01:'Ace',ch16:'Doc',ch17:'Foreman',parasite:'Parasite',ch02:'Sunny',ch23:'Blazer',ch32:'Jumpsuit',copzombie:'Cop Zombie',survivor:'Survivor',yaku:'Yaku'};
+const CHARS={custom:'MyPLAYER',ch01:'Ace',ch16:'Doc',ch17:'Foreman',parasite:'Parasite',ch02:'Sunny',ch23:'Blazer',ch32:'Jumpsuit'};
 let tintFor={};
 // which part of the body each vertex is (0 skin, 1 top, 2 pants, 3 shoes, 4 hair), from its bone and texture colour
 function tagParts(v,img,J,skinRef){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,256,256);const px=x.getImageData(0,0,256,256).data;
