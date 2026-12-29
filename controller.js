@@ -14,7 +14,7 @@ function tick(now){requestAnimationFrame(tick);
  const g=[...(navigator.getGamepads?.()||[])].find(p=>p&&p.connected);if(!g)return;
  const down=i=>!!g.buttons[i]?.pressed,hit=i=>down(i)&&!was[i];
  const open=id=>{const e=document.getElementById(id);return e&&!e.hidden&&e.getClientRects().length>0};
- const menu=game.mode==='menu'||open('sel')||open('spot')||open('end');
+ const menu=game.mode==='menu'||open('sel')||open('spot')||open('end')||!!document.querySelector('.k2,.box');
  if(hit(9))cursor=!cursor; // Options: use on-screen buttons during a game
  if(menu||cursor){
   const dx=(down(15)||g.axes[0]>.6)-(down(14)||g.axes[0]<-.6),dy=(down(13)||g.axes[1]>.6)-(down(12)||g.axes[1]<-.6);

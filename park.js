@@ -102,6 +102,10 @@ const tags=[];function spotTags(cam){const walking=game.mode=='mypark';for(let i
  const x=c&&spotX(c),z=c&&c[2]+GAP[i&1],p=walking&&!selecting&&c&&hypot(me.x-x,me.z-z)<14&&cam.project([x,1,z]);t.hidden=!p;if(p)t.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`}}
 style.textContent+=`.gn{position:fixed;left:0;top:0;z-index:1;pointer-events:none;padding:1px 3px;border-radius:2px;background:#000a;border-bottom:1px solid #ffd23f;color:#fff;font:800 7px system-ui;white-space:nowrap}.gn[hidden]{display:none}body.walk.onspot #run{display:none}`;
 window.parkJoin=m=>join(m);
+// remember the exact spot while a menu is open, then put everything back
+window.parkHold=()=>{offSpot();card.hidden=true;hop.hidden=true;stroll=null;cut=null;portal=null;looker=null;
+ const s={map,x:me.x,z:me.z,yaw:me.yaw,camYaw,camPitch};document.body.classList.remove('walk');
+ return()=>{travel(s.map);game.mode='mypark';me.place(s.x,s.z,s.yaw);camYaw=s.camYaw;camPitch=s.camPitch;armed=false;spotArmed=false;input.x=input.y=0;game.turn=0;document.body.classList.add('walk')}};
 const emerge=()=>{card.hidden=true;portal={out:true,t:0};armed=false};
 function chooser(){card.replaceChildren(el('div',{textContent:'Where to?'}),...Object.entries(MAPS).filter(([id])=>id!=map).map(([id,m])=>btn(m[0],()=>{travel(id);park=id;me.place(PORTAL[0],PORTAL[2],0);emerge();flash(m[0],'#c77dff')})),btn('Stay here',emerge));card.hidden=false}
 let phase=0,running=false,legsNow=null;
@@ -114,7 +118,7 @@ style.textContent+=`#run{display:none;position:fixed;z-index:25;right:18px;botto
 #run.on{background:#ff7a2f;border-color:#fff}body.walk #run{display:block}`;
 const oldUpdate=update;
 update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate(dt)}
- const D=me.character.dims,ease=min(1,dt*10);game.clock+=dt;me.cap=null;me.capOut=null;
+ const D=me.character.dims,ease=min(1,dt*10);if(document.querySelector('.k2,.box,#gate'))input.x=input.y=0;game.clock+=dt;me.cap=null;me.capOut=null;
  const gap=hypot(me.x-PORTAL[0],me.z-PORTAL[2]);
  if(!portal&&armed&&gap<PR){portal={t:0};at=null;card.hidden=true;sfx.ui()}
  if(!portal&&gap>PR+.8)armed=true;

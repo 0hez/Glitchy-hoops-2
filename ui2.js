@@ -44,7 +44,7 @@ const ROWS=[
  ['On-Screen Buttons','Hidden leaves the scoreboard and Pause on screen.',['Shown','Hidden'],()=>get('ghh-clean')?1:0,i=>setClean(!!i)],
  ['Controller Mapping','Change the buttons on a connected gamepad.',null,()=>'Edit',(_,close)=>{close();padBtn?.click()}],
  ['Soundtrack','Pick songs or add your own.',null,()=>'Open',(_,close)=>{close();$('mbtn')?.click()}],
- ['Move My Save','Copy your player to another web address.',null,()=>'Open',()=>location.href='transfer.html']];
+ ['Move My Save','Copy your player, then paste it under Save / Load on the other address.',null,()=>'Copy',()=>navigator.clipboard?.writeText(JSON.stringify(me.profile)).then(()=>flash('Save copied'),()=>flash('Could not copy'))]];
 function settings(at=0){const list=el('div',{className:'slist'}),side=el('div',{className:'sside'});
  const close=()=>s.remove(),draw=()=>{const scroll=list.scrollTop;
   list.replaceChildren(...ROWS.map((r,i)=>{const v=r[3]();return btn('',()=>{at=i;draw()},i==at?'on':'')}));
@@ -54,7 +54,9 @@ function settings(at=0){const list=el('div',{className:'slist'}),side=el('div',{
  const s=screen('Controller Settings','This change will affect '+me.profile.name,el('div',{className:'sgrid'},list,side),
   [key('△','Reset to default',()=>{ROWS.forEach(r=>r[2]&&r[4](0));draw()}),key('○','Back',close)]);draw()}
 const gear=el('button',{className:'tile',type:'button',onclick:()=>settings()},el('b',{textContent:'Settings'}),el('span',{textContent:'Name, controls, music'}));gear.style.setProperty('--hue','#e0243a');$('carousel').append(gear);
-setInterval(()=>{document.body.classList.toggle('inmenu',game.mode=='menu')},1500);
+window.openSettings=()=>{if(!document.querySelector('.k2'))settings()};
+// updated every frame so the main menu never lingers over the park
+(function watch(){document.body.classList.toggle('inmenu',game.mode=='menu');requestAnimationFrame(watch)})();
 })();
 // Developer buttons show only on devices that opened the link ending in #owner (#notowner undoes it).
 (()=>{const css=document.createElement('style');css.textContent='body:not(.owner) #devb,body:not(.owner) #lock button{display:none!important}';document.head.append(css);

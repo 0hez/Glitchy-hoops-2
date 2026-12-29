@@ -36,9 +36,14 @@ function drop(id){others.get(id)?.tag.remove();others.delete(id)}
 // got next: wait in line for a court, or call with null to hop off
 window.netWait=(spot,go)=>{if(spot){waiting={spot,go};connect();send({t:'queue',spot})}else if(waiting){waiting=null;send({t:'unqueue'})}};
 function quit(){shut();send({t:'leave'});match=waiting=null;for(const o of others.values())o.tag.hidden=true;$('leave').click();if(game.mode!='menu')$('leave').click()}
-const pause=btn('II Pause',()=>ask(match?'Leaving counts as quitting':'Paused',btn('Resume',shut),...(window.ghOnline?[btn('Back to park',()=>{shut();if(match)$('leave').click();else window.leaveShootaround()})]:[]),btn('Main menu',quit)),'gbtn');pause.style.left='10px';
+const pause=btn('II Pause',()=>ask(match?'Leaving counts as quitting':'Paused',btn('Resume',shut),btn('Settings',()=>{shut();window.openSettings()}),...(game.mode=='mypark'?[btn('Animations',()=>{shut();parkAnims()})]:[]),...(window.ghOnline?[btn('Back to park',()=>{shut();if(match)$('leave').click();else window.leaveShootaround()})]:[]),btn('Main menu',quit)),'gbtn');pause.style.left='10px';
 const hide=btn('Hide buttons',()=>{const on=document.body.classList.toggle('clean');hide.textContent=on?'Show buttons':'Hide buttons'},'gbtn');hide.style.right='10px';
 document.body.append(pause,hide);
+// animation loadout from the park: same screen as MyPLAYER, and Done returns you to where you stood
+function parkAnims(){const restore=window.parkHold(),back=$('back'),old=back.onclick;
+ game.mode='menu';document.body.classList.add('inmenu');show('locker');ui.tab='Animations';ui.view='anim';game.turn=game.turnV=0;
+ $('ptitle').textContent='Animations';$('tabs').replaceChildren();setPreview('shot');renderTab();
+ back.textContent='Done';back.onclick=()=>{if(me.character.loaded)window.keepPlayer();saveProfile();back.onclick=old;back.textContent='Back';show('play');restore();document.body.classList.remove('inmenu','away')}}
 // hold the screen still to fill the meter, let go to shoot
 let hold=null,timer=0,lastTouch=performance.now();
 canvas.addEventListener('pointerdown',e=>{lastTouch=performance.now();if(game.mode=='menu'||game.mode=='mypark'||hold||e.clientX<innerWidth/2||localStorage.getItem('ghh-hold')=='off')return;hold={id:e.pointerId,x:e.clientX,y:e.clientY,on:false};timer=setTimeout(()=>{hold.on=true;input.shoot=true},180)});
