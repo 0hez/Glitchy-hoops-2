@@ -51,8 +51,10 @@ function animations(body){const T=DATA.anims,an=()=>profile.animations;
  const blend=slider('Release blend',an().releaseBlend,0,1,.05,v=>`${Math.round(v*100)}% #2`,v=>{an().releaseBlend=v;changed();if(game.preview.kind!='shot')setPreview('shot')});
  body.append(el('div',{className:'cols'},
   card('Scoring Moves','Your jump shot and dunks.',row('Jumpshot base','jumpBase','jumpBase','shot'),row('Upper release 1','release1','release','shot'),row('Upper release 2','release2','release','shot'),blend,row('Dunk package','dunk','dunk','dunk')),
-  card('Playmaking Moves','Ball handling and size-ups.',row('Dribble style','dribbleStyle','dribbleStyle','dribble'),row('Signature size-up','sizeUp','sizeUp','sizeup')),
-  card('In-Game Celebrations','What happens on a green.',row('Green celebration','celebration','celebration','celebrate'),row('Green effect','greenFx','greenFx','shot'),row('Shot meter','meter','meter','shot'))))}
+  card('Playmaking Moves','Ball handling and size-ups.',row('Dribble style','dribbleStyle','dribbleStyle','dribble'),row('Signature size-up','sizeUp','sizeUp','sizeup'),
+   slot('Park move',crawlMove.on()?'Crawl':'Run',()=>chooser('Park move',()=>[['off','Run'],['on',crawlMove.label()]],()=>crawlMove.on()?'on':'off',id=>{crawlMove.set(id=='on');header();setPreview(crawlMove.on()?'crawl':'idle')}))),
+  card('In-Game Celebrations','What happens on a green.',slot('Green celebration',backflipMove.on()?'Backflip':T.celebration[an().celebration]?.name??an().celebration,()=>{setPreview('celebrate');chooser('Green celebration',()=>[...Object.entries(T.celebration).map(([id,o])=>[id,o.name]),['backflip',backflipMove.label()]],()=>backflipMove.on()?'backflip':an().celebration,id=>{
+     if(id=='backflip')backflipMove.set(true);else{backflipMove.set(false);an().celebration=id;changed();setPreview('celebrate')}header()})}),row('Green effect','greenFx','greenFx','shot'),row('Shot meter','meter','meter','shot'))))}
 const NAMES={top:'Tops',bottom:'Bottoms',socks:'Socks',shoes:'Sneakers',sleeve:'Sleeve',head:'Headwear',extra:'Accessories'};
 function clothes(body,slots){body.append(el('div',{className:'cols'},...slots.map(s=>{const items=DATA.clothing[s],cur=profile.equipped[s],it=items[cur];
  const owned=(id,x)=>(me.character.model=='custom'&&!window.CFG?.chargeClothes)||!x.price||profile.owned.includes(id),label=(id,x)=>owned(id,x)?x.name:`${x.name} (${x.price} VC)`;
