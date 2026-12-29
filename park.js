@@ -132,7 +132,8 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  else if(onSpot)spotStep(dt);
  else{const px=me.x,pz=me.z,n=max(1,hypot(input.x,input.y));const sx=input.x/n*(running?(window.crawling()?4.2:7.8):2.2),sy=input.y/n*(running?(window.crawling()?4.2:7.8):2.2);me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,BOUND[0],BOUND[1]);me.z=clamp(me.z+me.vz*dt,BOUND[2],BOUND[3]);
   // courts are sidelines only until you have next (walking off after a game is exempt)
-  if(!cut&&!inside(px,pz)&&inside(me.x,me.z)){const c=COURTS.find(c=>abs(me.x-c[1])<7.7&&abs(me.z-c[2])<8.2);if(c&&!full(c)&&!window.entering){window.entering=true;setTimeout(()=>{window.entering=false;if(game.mode=='mypark'){offSpot();card.hidden=true;enter(c)}},0)}if(!inside(px,me.z))me.x=px;else if(!inside(me.x,pz))me.z=pz;else{me.x=px;me.z=pz}}
+  const mid=!cut&&COURTS.find(c=>hypot(me.x-c[1],me.z-c[2])<1.8);if(mid&&!full(mid)&&!window.entering){window.entering=true;setTimeout(()=>{window.entering=false;if(game.mode=='mypark'){offSpot();card.hidden=true;enter(mid)}},0)}
+  if(!cut&&!inside(px,pz)&&inside(me.x,me.z)&&COURTS.some(c=>abs(me.x-c[1])<7.7&&abs(me.z-c[2])<8.2&&full(c))){if(!inside(px,me.z))me.x=px;else if(!inside(me.x,pz))me.z=pz;else{me.x=px;me.z=pz}}
   if(hypot(me.vx,me.vz)>.3)me.yaw=Math.atan2(me.vx,me.vz)}
  const sp=hypot(me.vx,me.vz),C=sp<.25?IDLE:window.crawling()?CRAWL:sp>3.4?RUN:WALK;
  phase=(phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
@@ -243,7 +244,9 @@ const NAMES={top:'TOPS',bottom:'BOTTOMS',shoes:'KICKS',socks:'SOCKS',head:'HEADW
 function shop(slot,pick){const p=me.profile,box_=document.getElementById('shop')||document.body.appendChild(el('div',{id:'shop'})),grid=el('div',{className:'g'}),you=el('canvas',{width:300,height:760});
  grid.style.setProperty('--n',slot?2:3);pick??=slot&&p.equipped[slot];
  const out=()=>{box_.remove();open=false;me.place(0,front-3,PI)};
- if(!slot)for(const s of Object.keys(NAMES))if(DATA.clothing[s])grid.append(el('button',{type:'button',className:'c',innerHTML:`<i style="font-size:48px;font-style:normal;padding:12px">${{top:'👕',bottom:'👖',shoes:'🥾',socks:'🧦',head:'🧢',sleeve:'💪',extra:'⌚'}[s]}</i><span>${NAMES[s]}</span><b>Enter</b>`,onclick:()=>shop(s)}));
+ if(!slot)for(const s of Object.keys(NAMES))if(DATA.clothing[s]){const th=el('canvas',{width:160,height:160}),id=Object.keys(DATA.clothing[s]).find(k=>k!='none');
+  grid.append(el('button',{type:'button',className:'c',onclick:()=>shop(s)},th,el('span',{textContent:NAMES[s]}),el('b',{textContent:'Enter'})));
+  if(id)requestAnimationFrame(()=>paint(th,[{m:garment(me.character.dims,s,id,p.equipped).mesh,col:p.colors[id]?.[0]||DATA.clothing[s][id].colors?.[0]||'#888888'}]))}
  for(const[id,it]of Object.entries(slot?DATA.clothing[slot]:{})){const own=!it.price||p.owned.includes(id),th=el('canvas',{width:160,height:160});
   const c=el('button',{type:'button',className:'c'+(pick==id?' on':''),onclick:()=>{if(pick!=id)return shop(slot,id);if(!own){if(p.vc<it.price){flash('Not enough VC');return}p.vc-=it.price;p.owned.push(id)}p.equipped[slot]=id;saveProfile();me.character.build(p);shop(slot,id)}},
    th,el('span',{textContent:it.name}),el('b',{textContent:p.equipped[slot]==id?'Equipped':!own?'🪙 '+it.price:pick==id?'Tap to equip':'Owned'}));
