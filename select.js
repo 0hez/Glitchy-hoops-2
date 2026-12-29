@@ -30,6 +30,7 @@ function open(use,back){close();let cur=me.character.model;if(!CHARS[cur])cur='c
   key('□','#e08bff','Random',()=>{const a=ids.filter(i=>lvOf(i)<=myLevel());cur=a[Math.random()*a.length|0];show()}),
   key('△','#5fe0a0','Details',()=>flash(CHARS[cur]+' · Level '+lvOf(cur)+' · you are level '+myLevel()))));
  document.body.append(scr);show()}
+window.openPlayerSelect=open;
 const sel=$('sel'),press=q=>sel.querySelector(q)?.click();
 new MutationObserver(()=>{if(sel.hidden)return close();setTimeout(()=>{if(!sel.hidden&&!scr)open(id=>{press('[data-s=p1]');press(`[data-c="${id}"]`);press('[data-a=go]')},()=>press('[data-a=back]'))})}).observe(sel,{attributes:true,attributeFilter:['hidden']});
 const box=$('roster');if(box)new MutationObserver(()=>{if(box.hidden)return;const cards=[...box.querySelectorAll('.people button')];if(!cards.length||scr)return;

@@ -23,7 +23,6 @@ window.nameGate=done=>{if($('gate'))return;
  const i=el('input',{maxLength:14,placeholder:'Player name',value:get('ghh-tag')||''});
  const g=el('div',{id:'gate'},el('h1',{textContent:'Create your player name'}),i,el('button',{type:'button',textContent:'Continue',onclick:()=>{const n=i.value.trim();if(!n)return i.focus();g.remove();done(n)}}));
  document.body.append(g)};
-if(!get('ghh-named'))nameGate(n=>{me.profile.name=profile.name=n;saveProfile();try{localStorage.setItem('ghh-named','1');localStorage.setItem('ghh-tag',n)}catch{}});
 const logo=$('logo');if(logo)logo.textContent='GH';
 for(const t of $('carousel').children)if(t.querySelector('b').textContent=='Practice Court'){t.hidden=true;t.style.display='none'}
 let now=null;window.ghMatch=m=>{now=m;document.body.classList.toggle('match',!!m);document.body.classList.toggle('online',!!window.ghOnline)};

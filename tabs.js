@@ -16,7 +16,8 @@ const st=document.createElement('style');st.textContent=`.tag,body.inmenu #carou
 #gm p{margin:12px 0 0;line-height:1.4;font-size:15px;color:#eee}
 #gm .go{margin-top:22px;background:#E02828;border-radius:999px;padding:10px 24px 10px 10px;font-weight:800;font-size:15px;box-shadow:0 0 20px rgba(224,40,40,.45);display:flex;align-items:center;gap:10px}
 #gm .go i{font-style:normal;width:26px;height:26px;line-height:26px;border-radius:50%;background:#111}`;document.head.append(st);
-const INFO={'Online':['Walk the park|Find a court|Win streaks','Walk around with other players and take the next game on any court.'],
+const INFO={'MyCAREER':['Pick a player|Pick a court|First to 30','Play 1v1 against the CPU. This is where you earn REP and level up.'],
+ 'Online':['Walk the park|Find a court|Win streaks','Walk around with other players and take the next game on any court.'],
  'MyPLAYER':['Create|Unlock|Customize','Build your player and unlock new ones as you level up.'],
  'Locker Room':['Clothes|Shoes|Style','Change your gear before you step on the court.']};
 const tiles=[...$('carousel').children].filter(t=>!t.hidden&&t.style.display!='none');

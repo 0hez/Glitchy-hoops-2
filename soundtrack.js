@@ -52,4 +52,10 @@ window.MUSIC={
 function first(){if(!wired){wired=true;try{unlockAudio();if(audio){const g=audio.createGain();g.gain.value=.45;audio.createMediaElementSource(a).connect(g).connect(audio.destination)}}catch{}}
  if(audio&&audio.state!='running')audio.resume();if(!off&&a.paused)a.play().catch(()=>{})}
 for(const t of['pointerup','touchend','click','keydown'])addEventListener(t,first,true);
+// switching tabs or apps pauses the music and game sounds; coming back picks up where it left off
+let held=false;
+const away=()=>{if(!a.paused){held=true;a.pause()}if(audio&&audio.state=='running')audio.suspend().catch(()=>{})};
+const back=()=>{if(audio&&audio.state!='running')audio.resume().catch(()=>{});if(held){held=false;if(!off)a.play().catch(()=>{})}};
+document.addEventListener('visibilitychange',()=>document.hidden?away():back());
+addEventListener('pagehide',away);addEventListener('pageshow',e=>{if(e.persisted)back()});
 })();
