@@ -11,13 +11,18 @@ function poseFbx(D,limbs,yaw,x,z,t){
   const d=FLIP.dirs[b];if(d&&b!=11&&b!=14){
    const g=b==5?A.dir:b==8?Bm.dir:sub(J[b+1],J[b]);m=mmul(m,align(g,d))}
   return mmul(Y,m)});
+ // arms stay as animated; torso faces forward and both legs share one forward/back angle, so they cannot cross
+ const Yi=transpose(Y),ang=v=>Math.atan2(v[2],v[1]),dirOf=(b,g)=>rot(Yi,rot(Rm[b],g)),pitch=a=>mmul(Y,axisAngle([1,0,0],a));
+ for(const b of[0,1,2])Rm[b]=pitch(ang(dirOf(b,[0,1,0])));
+ const legA=[9,10].map(b=>{const g=sub(J[b+1],J[b]),h=sub(J[b+4],J[b+3]);return ang(add(dirOf(b,g),dirOf(b+3,h)))-ang(g)});
+ for(const q of[9,12]){Rm[q]=pitch(legA[0]);Rm[q+1]=pitch(legA[1]);Rm[q+2]=pitch(legA[1])}
  const pos=[],bind=[pb,wb,hb];
  pos[0]=add([x,0,z],rot(Y,[0,P+r[0]*L,r[1]*L]));pos[1]=add(pos[0],rot(Rm[0],sub(wb,pb)));pos[2]=add(pos[1],rot(Rm[1],sub(hb,wb)));
  for(const[s,q]of[[1,3],[-1,6]]){const l=limbs[s];bind[q]=l.sh;bind[q+1]=l.el;bind[q+2]=l.wr;
   pos[q]=add(pos[1],rot(Rm[1],sub(l.sh,wb)));pos[q+1]=add(pos[q],rot(Rm[q],sub(l.el,l.sh)));pos[q+2]=add(pos[q+1],rot(Rm[q+1],sub(l.wr,l.el)))}
  for(const[s,q]of[[1,9],[-1,12]]){const l=limbs[s];bind[q]=l.hip;bind[q+1]=l.kn;bind[q+2]=l.an;
   pos[q]=add(pos[0],rot(Rm[0],sub(l.hip,pb)));pos[q+1]=add(pos[q],rot(Rm[q],sub(l.kn,l.hip)));pos[q+2]=add(pos[q+1],rot(Rm[q+1],sub(l.an,l.kn)))}
- const up=Math.max(0,A.an[1]-Math.min(pos[11][1],pos[14][1])); // never sink through the floor
+ let up=A.an[1]-Math.min(pos[11][1],pos[14][1]);if(up<0)up*=Math.max(0,Math.min(1,1-r[0]/.2)); // feet on the floor, no sinking
  const out=new Float32Array(240);
  pos.forEach((p,b)=>{p[1]+=up;const R_=Rm[b];out.set([...R_[0],0,...R_[1],0,...R_[2],0,...sub(p,rot(R_,bind[b])),1],b*16)});
  return{out,pos,Rm,travel:r[1]*L}}
