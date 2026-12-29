@@ -163,14 +163,14 @@ function htmMesh(D){
  htmRaw||=HTM_SHOES.map(([p,t])=>{const P=Float32Array.from(new Int16Array(bytes(p)),v=>v/20000),ix=new Uint16Array(bytes(t)),N=new Float32Array(P.length),at=i=>[P[i*3],P[i*3+1],P[i*3+2]];
   for(let i=0;i<ix.length;i+=3){const a=at(ix[i]),f=cross(sub(at(ix[i+1]),a),sub(at(ix[i+2]),a));for(let j=0;j<3;j++)for(let k=0;k<3;k++)N[ix[i+j]*3+k]+=f[k]}
   return{P,N,ix}});
- const v=[],ix=[],S=.31/23.07,{limbs}=bodyParts(D);
+ const v=[],ix=[],S=.31*D.k/23.07,{limbs}=bodyParts(D);
  [1,-1].forEach((side,n)=>{const an=limbs[side].an,bone=(side>0?9:12)+2,base=v.length/32;
   // the model's +x shoe goes on the +x foot
   const foot=an[0]>0?htmRaw[0]:htmRaw[1];
   for(let i=0;i<foot.P.length;i+=3){const x=foot.P[i],y=foot.P[i+1],z=foot.P[i+2],m=norm([foot.N[i],foot.N[i+1],foot.N[i+2]]);
    // sole line and lace panel in the model's own units, coloured smoothly by the shader
-   const mz=z/S,my=(y+.005)/S,sole=keyed([[-11.5,3.4],[0,3.05],[5,2.8],[11.5,2.2]],mz),laces=min(min(mz+2.6,5.6-mz),min(1.7-abs(x/S),my-(7.9-(mz+2.6)*.5)));
-   v.push(an[0]+x,y,z+.062,...m,bone,bone,1,11,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 1,my-sole,laces)}
+   const mz=z*D.k/S,my=(y+.005)*D.k/S,sole=keyed([[-11.5,3.4],[0,3.05],[5,2.8],[11.5,2.2]],mz),laces=min(min(mz+2.6,5.6-mz),min(1.7-abs(x*D.k/S),my-(7.9-(mz+2.6)*.5)));
+   v.push(an[0]+x*D.k,y*D.k,(z+.062)*D.k,...m,bone,bone,1,11,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 1,my-sole,laces)}
   for(const i of foot.ix)ix.push(base+i)});
  return{v,ix}}
 // ---------- clothing. Every piece is cut from the body's own rings and weights, then offset outward, so it moves with the player.
@@ -227,7 +227,7 @@ function garment(D,slot,id,worn){
   for(const s of[1,-1]){const L=limbs[s],an=L.an,w={[(s>0?9:12)+2]:1};
    sheet(B,inside,40,30,(i,v)=>{const x=v*(sec.length-1),n=min(sec.length-2,x|0),t=x-n,[z,wd,top]=[0,1,2].map(j=>mix(sec[n][j],sec[n+1][j],t)),a=i*2*PI,ca=cos(a),sa=sin(a);
      const bot=-.002+.016*smooth((z-.13)/.09),mid=bot+(top-bot)*.42,sole=sa<-.2?1.07:1,px=Math.sign(ca)*pow(abs(ca),sa<0?.5:.8)*wd*f*sole,py=sa<0?mid-pow(-sa,.45)*(mid-bot):mid+pow(sa,.85)*(top*f-mid);
-     return{p:[an[0]+px,py,an[2]+z*f],c:[an[0],mid,an[2]+z],s:px,t:z}},w,11);
+     return{p:[an[0]+px*D.k,py*D.k,an[2]+z*f*D.k],c:[an[0],mid*D.k,an[2]+z*D.k],s:px,t:z}},w,11);
    shell(L.leg,{s0:G.top*.94,s1:1,rings:12,seg:28,reg:legReg,zone:1,off:(u)=>.017*f+.006*sin(PI*min(1,u*5))*(u<.2),sv:a=>1,edge:(u)=>u*.08})}
   hide=maskOf('foot')}
  if(slot=='socks'){pat=17;const s0=id=='tall'?.68:id=='ankle'?.91:.8;for(const s of[1,-1])shell(limbs[s].leg,{s0,s1:1,rings:16,reg:legReg,off:u=>.0045,edge:(u,a,q)=>(q-s0)*(D.legU+D.legL)})}

@@ -109,11 +109,12 @@ window.parkHold=()=>{offSpot();card.hidden=true;hop.hidden=true;stroll=null;cut=
 const emerge=()=>{card.hidden=true;portal={out:true,t:0};armed=false};
 function chooser(){card.replaceChildren(el('div',{textContent:'Where to?'}),...Object.entries(MAPS).filter(([id])=>id!=map).map(([id,m])=>btn(m[0],()=>{travel(id);park=id;me.place(PORTAL[0],PORTAL[2],0);emerge();flash(m[0],'#c77dff')})),btn('Stay here',emerge));card.hidden=false}
 let phase=0,running=false,legsNow=null;
+window.clipFrame=clipFrame;
 function clipFrame(C,D,u){const L=D.legU+D.legL,arm=D.upper+D.fore,n=C.f.length-1,x=u*n,i=x|0,r=C.f[i].map((v,j)=>mix(v,C.f[min(n,i+1)][j],x-i)),lift=r[0]*L;
  const h=[1,-1].map((s,m)=>{const o=3+m*9;return{w:[s*D.shoulderX+r[o]*arm,D.top-.055+lift+r[o+1]*arm,r[o+2]*arm],pole:r.slice(o+3,o+6),f:norm(r.slice(o+6,o+9)),n:[-s,0,0]}});
  return{pose:{b:[-lift,0,0,r[1],0,0,0,r[2]],h},legs:[0,1].map(m=>r.slice(21+m*3,24+m*3).map(v=>v*L/D.k))}}
 const runBtn=el('button',{id:'run',type:'button',textContent:'Run'});document.body.append(runBtn);
-runBtn.onclick=()=>{running=!running;runBtn.classList.toggle('on',running)};
+runBtn.onpointerdown=e=>{e.preventDefault();e.stopPropagation();running=!running;runBtn.classList.toggle('on',running)};
 style.textContent+=`#run{display:none;position:fixed;z-index:25;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 170px);width:76px;height:76px;border-radius:50%;border:3px solid #ffc08a;background:#a5481f;color:#fff;font:800 18px system-ui;touch-action:none}
 #run.on{background:#ff7a2f;border-color:#fff}body.walk #run{display:block}`;
 const oldUpdate=update;
@@ -129,13 +130,13 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
   if(S.t<S.turn)me.yaw=mix(S.from,S.from+PI,smooth(S.t/S.turn));
   else{const step=min(S.left,S.speed*dt);S.left-=step;me.yaw=yaw;me.x+=step*S.d;me.vx=S.speed*S.d;if(S.left<=1e-4){stroll=null;me.vx=0;if(S.scene)hop.hidden=true}}}
  else if(onSpot)spotStep(dt);
- else{const px=me.x,pz=me.z,n=max(1,hypot(input.x,input.y));const sx=input.x/n*(running?5.2:2.2),sy=input.y/n*(running?5.2:2.2);me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,BOUND[0],BOUND[1]);me.z=clamp(me.z+me.vz*dt,BOUND[2],BOUND[3]);
+ else{const px=me.x,pz=me.z,n=max(1,hypot(input.x,input.y));const sx=input.x/n*(running?(window.crawling()?4.2:7.8):2.2),sy=input.y/n*(running?(window.crawling()?4.2:7.8):2.2);me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,BOUND[0],BOUND[1]);me.z=clamp(me.z+me.vz*dt,BOUND[2],BOUND[3]);
   // courts are sidelines only until you have next (walking off after a game is exempt)
   if(!cut&&!inside(px,pz)&&inside(me.x,me.z)){if(!inside(px,me.z))me.x=px;else if(!inside(me.x,pz))me.z=pz;else{me.x=px;me.z=pz}}
   if(hypot(me.vx,me.vz)>.3)me.yaw=Math.atan2(me.vx,me.vz)}
- const sp=hypot(me.vx,me.vz),C=sp<.25?IDLE:sp>3.4?RUN:WALK;
+ const sp=hypot(me.vx,me.vz),C=sp<.25?IDLE:window.crawling()?CRAWL:sp>3.4?RUN:WALK;
  phase=(phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
- const W=clipFrame(C,D,phase),pose=me.blender.apply(C===IDLE?'idle':C===RUN?'run':'walk',W.pose,dt),k=min(1,dt*18);
+ const W=clipFrame(C,D,phase),pose=me.blender.apply(C===IDLE?'idle':C===RUN?'run':C===CRAWL?'crawl':'walk',W.pose,dt),k=min(1,dt*18);
  legsNow=legsNow?legsNow.map((l,i)=>mix3(l,W.legs[i],k)):W.legs;stepFeet(me.feet,me,D,dt,[],null);placeLegs(me,D,legsNow,0);me.J=solveSkeleton(D,toRigPose(me,pose,0,0,me.feet));
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
