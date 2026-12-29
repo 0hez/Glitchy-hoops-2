@@ -108,7 +108,7 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
  const c=COURTS.find(([,x,z])=>abs(me.x-x)<7.5&&abs(me.z-z)<8)||null;
- if(c!==at){at=c;if(c)card.replaceChildren(el('div',{textContent:c[0]}),btn('Practice',()=>join('practice')),btn('Play Game',()=>join('park')))}
+ if(c!==at){at=c;if(c)card.replaceChildren(el('div',{textContent:c[0]}),btn('Practice',()=>join('practice')),btn('Play CPU',()=>join('park')),btn('Play Online',()=>window.netQueue(map+':'+c[0],()=>{at=c;join('practice')})))}
  card.hidden=!c};
 // the purple bubble: see-through from outside, closing up solid around whoever it swallows
 const oldPresent=present;
@@ -133,7 +133,7 @@ canvas.onpointermove=e=>{if(!looker||e.pointerId!==looker.id)return move(e);
 canvas.onpointerup=canvas.onpointercancel=e=>{if(looker&&e.pointerId===looker.id){looker=null;return}up(e)};
 const oldWorld=drawWorld;
 const moved=(M,x,z,sy=1)=>{const m=new Float32Array(M);for(let i=0;i<4;i++){m[12+i]=M[i]*x+M[8+i]*z+M[12+i];m[4+i]=M[4+i]*sy}return m};
-drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=theme.beach&&!walking&&!fromPark;if(!walking&&!fromPark&&!home)return oldWorld(cam,shadow);if(home&&map!='night')build('night');
+drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=!walking&&!fromPark;if(!walking&&!fromPark&&!home)return oldWorld(cam,shadow);if(home){const m=MAPS[profile.court]?profile.court:'city';if(map!=m)build(m)}
  const{F,R,U,VP,tn,as,shift,eye}=cam,t=theme,o=walking||home?[0,0]:off;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,cw,ch);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
  for(const u of[gl.TEXTURE2,gl.TEXTURE3]){gl.activeTexture(u);gl.bindTexture(gl.TEXTURE_2D,null)}gl.bindVertexArray(null);
  sky.use({beach:t.beach?1:0,F:add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),R:mul(R,tn*as),U:mul(U,tn)});gl.drawArrays(gl.TRIANGLES,0,3);cityEye=eye;
@@ -148,6 +148,9 @@ drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=theme.beac
   if(x!==o[0]||z!==o[1]||walking)drawObj(rim,hoop,[1,1,1],1,identity3)}
  use(0,0)};
 const oldPlayer=updatePlayer;updatePlayer=dt=>{if(!fromPark)return oldPlayer(dt);const x=input.x,y=input.y,c=cos(camYaw),n=sin(camYaw);input.x=x*c+y*n;input.y=y*c-x*n;oldPlayer(dt);input.x=x;input.y=y};
+window.parkInfo=()=>({map,off:fromPark?off:[0,0]});
+window.parkPose=(a,dt)=>{const D=a.character.dims,sp=hypot(a.vx,a.vz),C=sp<.25?IDLE:sp>3.4?RUN:WALK;a.phase=(a.phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
+ const W=clipFrame(C,D,a.phase),pose=a.blender.apply(C===IDLE?'idle':C===RUN?'run':'walk',W.pose,dt);stepFeet(a.feet,a,D,dt,[],null);placeLegs(a,D,W.legs,0);return solveSkeleton(D,toRigPose(a,pose,0,0,a.feet)).bones};
 // main menu tile
 const tile=el('button',{className:'tile',type:'button',onclick:()=>{unlockAudio();play('mypark')}},el('b',{textContent:'My Park'}),el('span',{textContent:'Walk the park, play, and portal to other maps'}));
 tile.style.setProperty('--hue','#ff7a2f');$('carousel').prepend(tile);
