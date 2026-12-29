@@ -140,6 +140,12 @@ function hairMesh(D,style){
       return{p,c:[0,H+y,-.008],s:a,t:v,w:hang>.08?{2:max(.25,1-(hang-.08)*4),1:min(.75,(hang-.08)*4)}:w}},w,reg)}break;
   case 20:thin(.0022);sheet(B,inside,40,24,(i,u)=>{const th=mix(.55,PI+.35,u),side=(i-.5)*2,Y=clamp(sin(th)*.145,-.05,.137),[rx,rz,cz]=headAt(Y),f=cos(th),base=[0,H+Y+.004,cz+(f>0?1:-1)*rz*min(1,abs(f)*1.5)];
      const d=norm([0,sin(th),cos(th)]),h=(.052+.012*sin(u*47))*sin(PI*clamp(u*.92+.04,0,1))*(1-side*side);return{p:add([side*.022,base[1],base[2]],d,max(0,h)),c:add(base,d,-.04),s:i,t:u}},w,reg);break;
+  case 21:thin(.006);fall(64,.17,.0105,'loc');fall(20,.07,.009,'loc');break;
+  case 22:thin(.006);fall(38,.2,.0135,'loc');break;
+  case 23:thin(.005);for(let k=0;k<60;k++){const a=k*2.39996,y=max(.07+rnd(k)*.065,hairline(a)+.006),p=scalp(H,a,y,.003),h=.07+rnd(k+4)*.07;tube(B,inside,[p,[p[0]*1.2,p[1]+h,p[2]*1.15],[p[0]*1.6,p[1]+h*.8,p[2]*1.4]],u=>.0095*(1+.12*sin(u*30)),w,{n:12,seg:6,reg})}break;
+  case 24:thin(.005);bun(.125,-.085,.035);for(let k=0;k<30;k++){const x=(rnd(k)-.5)*.1,z=(rnd(k+9)-.5)*.07,L=.18+rnd(k+3)*.12;tube(B,inside,[[x*.3,H+.13,-.1],[x,H+.15,-.16+z],[x*1.4,H+.03,-.2+z],[x*1.6,H+.03-L,-.17+z]],()=>.0085,u=>({2:1-u*.5,1:u*.5}),{n:18,reg})}break;
+  case 25:thin(.006);fall(34,.24,.0095,'loc');bun(.16,-.03,.043);break;
+  case 26:thin(.006);fall(40,.14,.0095,'loc');fall(40,.11,.0095,'loc');break;
   default:thin(.005)}
  return B.finish(inside)}
 function bodyMesh(D){
@@ -166,11 +172,12 @@ function htmMesh(D){
  const v=[],ix=[],S=.31*D.k/23.07,{limbs}=bodyParts(D);
  [1,-1].forEach((side,n)=>{const an=limbs[side].an,bone=(side>0?9:12)+2,base=v.length/32;
   // the model's +x shoe goes on the +x foot
-  const foot=an[0]>0?htmRaw[0]:htmRaw[1];
-  for(let i=0;i<foot.P.length;i+=3){const x=foot.P[i],y=foot.P[i+1],z=foot.P[i+2],m=norm([foot.N[i],foot.N[i+1],foot.N[i+2]]);
-   // sole line and lace panel in the model's own units, coloured smoothly by the shader
+  const foot=an[0]>0?htmRaw[0]:htmRaw[1],lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+  for(let i=0;i<foot.P.length;i++){const j=i%3;lo[j]=min(lo[j],foot.P[i]);hi[j]=max(hi[j],foot.P[i])}
+  const sz=.31*D.k/(hi[2]-lo[2]),sx=.132*D.k/(hi[0]-lo[0]);
+  for(let i=0;i<foot.P.length;i+=3){const x=foot.P[i],y=foot.P[i+1],z=foot.P[i+2],m=norm([foot.N[i]/sx,foot.N[i+1]/sz,foot.N[i+2]/sz]);
    const mz=z*D.k/S,my=(y+.005)*D.k/S,sole=keyed([[-11.5,3.4],[0,3.05],[5,2.8],[11.5,2.2]],mz),laces=min(min(mz+2.6,5.6-mz),min(1.7-abs(x*D.k/S),my-(7.9-(mz+2.6)*.5)));
-   v.push(an[0]+x*D.k,y*D.k,(z+.062)*D.k,...m,bone,bone,1,11,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 1,my-sole,laces)}
+   v.push(an[0]+(x-(lo[0]+hi[0])/2)*sx,(y-lo[1])*sz,an[2]-.093*D.k+(z-lo[2])*sz,...m,bone,bone,1,11,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 1,my-sole,laces)}
   for(const i of foot.ix)ix.push(base+i)});
  return{v,ix}}
 // ---------- clothing. Every piece is cut from the body's own rings and weights, then offset outward, so it moves with the player.
@@ -228,6 +235,11 @@ function garment(D,slot,id,worn){
    sheet(B,inside,40,30,(i,v)=>{const x=v*(sec.length-1),n=min(sec.length-2,x|0),t=x-n,[z,wd,top]=[0,1,2].map(j=>mix(sec[n][j],sec[n+1][j],t)),a=i*2*PI,ca=cos(a),sa=sin(a);
      const bot=-.002+.016*smooth((z-.13)/.09),mid=bot+(top-bot)*.42,sole=sa<-.2?1.07:1,px=Math.sign(ca)*pow(abs(ca),sa<0?.5:.8)*wd*f*sole,py=sa<0?mid-pow(-sa,.45)*(mid-bot):mid+pow(sa,.85)*(top*f-mid);
      return{p:[an[0]+px*D.k,py*D.k,an[2]+z*f*D.k],c:[an[0],mid*D.k,an[2]+z*D.k],s:px,t:z}},w,11);
+   const at=(x,y,z)=>[an[0]+x*D.k,y*D.k,an[2]+z*f*D.k];
+   const rim=[];for(let j=0;j<=24;j++){const a=j/24*2*PI,z=.062+cos(a)*.158;rim.push(at(sin(a)*(.062+.007*cos(a))*f*(j%12?1:.3),.006+.016*smooth((z-.13)/.09),z))}
+   tube(B,inside,rim,()=>.0065,w,{reg:11,z:2,n:48});
+   for(let j=0;j<5;j++){const z=.035+j*.022,y=(.112-j*.0095)*f;for(const d of[1,-1])tube(B,inside,[at(-.03*d,y-.008,z),at(0,y+.006,z+.009),at(.03*d,y-.008,z+.018)],()=>.0032,w,{reg:11,z:2,n:8})}
+   tube(B,inside,[at(0,.08,-.09),at(0,.125,-.092),at(0,.12,-.072)],()=>.006,w,{reg:11,z:2,n:8});
    shell(L.leg,{s0:G.top*.94,s1:1,rings:12,seg:28,reg:legReg,zone:1,off:(u)=>.017*f+.006*sin(PI*min(1,u*5))*(u<.2),sv:a=>1,edge:(u)=>u*.08})}
   hide=maskOf('foot')}
  if(slot=='socks'){pat=17;const s0=id=='tall'?.68:id=='ankle'?.91:.8;for(const s of[1,-1])shell(limbs[s].leg,{s0,s1:1,rings:16,reg:legReg,off:u=>.0045,edge:(u,a,q)=>(q-s0)*(D.legU+D.legL)})}
@@ -261,9 +273,9 @@ const w_={2:1};
 // One program for skin, hair and every fabric; colorways are uniforms. x = (edge distance, around, along).
 const skinProg=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 nn;layout(location=2)in vec3 sk;layout(location=3)in vec2 meta;
 layout(location=4)in vec3 mm;layout(location=5)in vec3 mf;layout(location=6)in vec3 f0;layout(location=7)in vec3 f1;layout(location=8)in vec3 f2;layout(location=9)in vec3 f3;layout(location=10)in vec3 ex;
-uniform mat4 VP,bones[15];uniform vec2 body;uniform vec4 face;out vec3 p,n,b,bn,x;flat out int reg,zone;
+uniform mat4 VP,bones[15];uniform vec3 sway;uniform float hairY;uniform vec2 body;uniform vec4 face;out vec3 p,n,b,bn,x;flat out int reg,zone;
 void main(){vec3 q=a+mm*body.x+mf*body.y+f0*face.x+f1*face.y+f2*face.z+f3*face.w;
-mat4 m=bones[int(sk.x)]*sk.z+bones[int(sk.y)]*(1.-sk.z);p=(m*vec4(q,1)).xyz;n=mat3(m)*nn;b=a;bn=nn;x=ex;reg=int(meta.x+.5);zone=int(meta.y+.5);gl_Position=VP*vec4(p,1);}`,
+mat4 m=bones[int(sk.x)]*sk.z+bones[int(sk.y)]*(1.-sk.z);p=(m*vec4(q,1)).xyz;if(hairY>0.)p+=sway*pow(clamp((hairY+.05-a.y)/.25,.04,1.5),1.4);n=mat3(m)*nn;b=a;bn=nn;x=ex;reg=int(meta.x+.5);zone=int(meta.y+.5);gl_Position=VP*vec4(p,1);}`,
 lit+`in vec3 p,n,b,bn,x;flat in int reg,zone;out vec4 o;uniform int hide,pat;uniform vec3 colA,colB,colC;uniform float fabric,kind,decal,decalTop,headY;uniform vec2 hat;uniform sampler2D names;
 float line(float d,float w){return 1.-smoothstep(w,w+fwidth(d)+.0004,abs(d));}
 void main(){if(((hide>>reg)&1)==1)discard;
@@ -320,7 +332,7 @@ function upload(m){if(!m)return null;const vao=gl.createVertexArray(),vb=gl.crea
 function createCharacter(){
  const nameCanvas=document.createElement('canvas');nameCanvas.width=512;nameCanvas.height=256;
  gl.activeTexture(gl.TEXTURE4);const nameTex=tex(gl.TEXTURE_2D,gl.LINEAR);gl.activeTexture(gl.TEXTURE0);
- let parts=[],P=null,D=null,hide=0;
+ let parts=[],P=null,D=null,hide=0,sp=null,sv=[0,0,0],st_=0;
  return{get dims(){return D},get hide(){return hide},get triangles(){return parts.reduce((s,q)=>s+q.gpu.count/3,0)},get drawCalls(){return parts.length},
   build(p){P=p;D=dimensions(p.body);for(const q of parts)q.gpu.free();parts=[];hide=0;
    const push=(m,info)=>{const gpu=upload(m);if(gpu)parts.push({gpu,...info})};
@@ -332,11 +344,15 @@ function createCharacter(){
    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,nameTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,nameCanvas);gl.activeTexture(gl.TEXTURE0)},
   draw(cam,bones,tint){skinProg.use({VP:cam.VP,eye:cam.eye,body:[D.muscle,D.fat],face:DATA.face.map(k=>P.face[k]),decalTop:D.pelvis+.47*D.k,headY:D.head});
    const hat={snapback:[.05,.08],backcap:[.035,-.08],beanie:[.02,.35],durag:[.014,.4]}[P.equipped.head]||[-2,0];
+   const Hy=D.head,t=[0,1,2].map(i=>bones[36+i]*Hy+bones[44+i]),now=performance.now(),dt=min(.033,(now-st_)/1000);st_=now;
+   if(!sp||hypot(t[0]-sp[0],t[2]-sp[2])>1){sp=[...t];sv=[0,0,0]}
+   for(let i=0;i<3;i++){sv[i]+=((t[i]-sp[i])*140-sv[i]*9)*dt;sp[i]+=sv[i]*dt}
+   const sway=[0,1,2].map(i=>clamp(sp[i]-t[i],-.11,.11));
    gl.uniformMatrix4fv(skinProg.loc('bones[0]'),false,bones);gl.uniform1i(skinProg.loc('names'),4);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,nameTex);gl.activeTexture(gl.TEXTURE0);
    for(const q of parts){let c;
     if(q.kind==0){const s=hex(P.look.skin);c=[s,hex(P.look.hairColor),s]}else if(q.kind==2){const h=hex(P.look.hairColor);c=[h,h,h]}
     else c=(tint?.[q.id]||P.colors[q.id]).map(hex);
-    skinProg.use({colA:c[0],colB:c[1],colC:c[2],fabric:q.kind==1?P.fabrics[q.id]:0,kind:q.kind,decal:q.decal?1:0,hat});
+    skinProg.use({sway,hairY:q.hair?Hy:0,colA:c[0],colB:c[1],colC:c[2],fabric:q.kind==1?P.fabrics[q.id]:0,kind:q.kind,decal:q.decal?1:0,hat});
     gl.uniform1i(skinProg.loc('pat'),q.pat||0);
     gl.uniform1i(skinProg.loc('hide'),q.body?hide:0);gl.bindVertexArray(q.gpu.vao);gl.drawElements(gl.TRIANGLES,q.gpu.count,gl.UNSIGNED_INT,0)}
    gl.bindVertexArray(null)}}}

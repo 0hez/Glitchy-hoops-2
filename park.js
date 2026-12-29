@@ -202,4 +202,37 @@ window.parkPose=(a,dt)=>{const D=a.character.dims,sp=hypot(a.vx,a.vz),C=sp<.25?I
 // main menu tile
 const tile=el('button',{className:'tile',type:'button',onclick:()=>{unlockAudio();play('mypark')}},el('b',{textContent:'My Park'}),el('span',{textContent:'Walk the park, play, and portal to other maps'}));
 tile.style.setProperty('--hue','#ff7a2f');$('carousel').prepend(tile);
+// Park clothing store: walk through the door, fade, shop grid.
+addEventListener('DOMContentLoaded',()=>{
+let front=0,sign,open=false,armed=true;const base=build,tags=spotTags;
+build=id=>{base(id);front=BOUND[3]+3;BOUND[3]=front+2;
+ const wood=[.45,.27,.13],red=[.42,.06,.08],dark=[.08,.07,.07];
+ box([0,-.04,front+2.5],[15,.1,7],[.62,.5,.36]);box([0,2.5,front+5.8],[15,5,.3],wood);box([0,4.7,front+2.8],[15,.3,6.4],dark);box([0,4.3,front-.3],[15.4,1.5,.4],red);
+ for(const x of[-7.4,-2.6,2.6,7.4])box([x,1.8,front],[.45,3.6,.45],red);
+ for(const x of[-7.4,7.4])box([x,2.5,front+3],[.3,5,5.8],wood);
+ const cols=[[.8,.1,.15],[.1,.45,.25],[.95,.75,.1],[.15,.25,.7],[.9,.9,.9],[.5,.15,.6]];
+ for(let i=0;i<18;i++){const x=-6.6+i*.78;for(const y of[1.5,3])box([x,y,front+5.55],[.55,.75,.08],cols[(i+y*2)%6|0])}
+ for(const x of[-5,5]){box([x,.45,front+2],[2.4,.9,1],dark);for(let i=0;i<4;i++)box([x-.8+i*.55,1.05,front+2],[.42,.25,.6],cols[i])
+  box([x,1.45,front+.7],[.6,.8,.3],cols[x>0?0:3]);box([x,.6,front+.7],[.45,.9,.25],dark);ball([x,2.1,front+.7],.2,[.7,.6,.5])}
+ for(let x=-6;x<=6;x+=2)ball([x,4.45,front+1.5],.12,[1,.95,.8]);L=L.filter(o=>!(o.nat=='palm'&&abs(o.p[0])<9&&o.p[2]>front-2&&o.p[2]<front+8))};
+const css=document.head.appendChild(document.createElement('style'));
+css.textContent=`#dsign{position:fixed;left:0;top:0;z-index:1;color:#fff;font:900 20px 'Big Shoulders Display';text-align:center;pointer-events:none;letter-spacing:2px}
+#fade{position:fixed;inset:0;z-index:60;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}
+#shop{position:fixed;inset:0;z-index:50;background:#15181f;color:#fff;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 30px;font:800 13px system-ui;touch-action:pan-y}
+#shop .g{display:grid;grid-template-columns:1fr 1fr;gap:12px}#shop .c{background:#232936;border:2px solid #3a4254;color:#fff;padding:0;font:inherit;text-align:left}#shop .c.on{border-color:#fff}
+#shop svg{display:block;width:100%;height:120px}#shop .c p{margin:0;padding:6px 8px}#shop .c .pr{background:#2f3849;color:#d8ff4a}#shop .c.on .pr{background:#2ff0c0;color:#000}`;
+const fade=document.body.appendChild(el('div',{id:'fade'}));sign=document.body.appendChild(el('div',{id:'dsign',innerHTML:'DRIP DISTRICT<br><small>MAIN ST. CLOTHING</small>',hidden:true}));
+const ART={top:'M35 15L50 10Q60 20 70 10L85 15L108 40L92 52L85 45V108H35V45L28 52L12 40Z',bottom:'M35 12H85L95 110H68L60 45L52 110H25Z',shoes:'M10 75Q15 45 40 45L62 62Q105 68 110 85V95H10Z',head:'M25 75Q25 25 60 25T95 75L115 85H25Z'};
+function shop(slot){const p=me.profile,box_=document.getElementById('shop')||document.body.appendChild(el('div',{id:'shop'})),nav=el('div',{style:'display:flex;gap:6px;margin-bottom:12px;align-items:center'}),grid=el('div',{className:'g'});
+ const out=()=>{box_.remove();open=false;me.place(0,front-3,PI)};
+ nav.append(btn('Exit',out),...Object.keys(ART).filter(s=>DATA.clothing[s]).map(s=>btn(s,()=>shop(s))),el('b',{textContent:p.vc+' VC',style:'margin-left:auto'}));
+ for(const[id,it]of Object.entries(DATA.clothing[slot])){if(id=='none')continue;const own=!it.price||p.owned.includes(id),on=p.equipped[slot]==id,c=it.colors||['#888','#fff','#333'];
+  const card_=el('button',{type:'button',className:'c'+(on?' on':''),innerHTML:`<svg viewBox="0 0 120 120"><path d="${ART[slot]}" fill="${c[0]}" stroke="${c[1]}" stroke-width="4" stroke-linejoin="round"/></svg><p></p><p class="pr">${on?'Equipped':own?'Owned · Equip':'🪙 '+it.price.toLocaleString()+' · Buy'}</p>`,onclick:()=>{
+   if(!own){if(p.vc<it.price){flash('Not enough VC');return}p.vc-=it.price;p.owned.push(id)}p.equipped[slot]=id;saveProfile();me.character.build(p);shop(slot)}});
+  card_.querySelector('p').textContent=it.name;grid.append(card_)}
+ box_.replaceChildren(nav,grid)}
+spotTags=cam=>{tags(cam);const walk=game.mode=='mypark'&&!selecting,q=walk&&hypot(me.x,me.z-front)<30&&cam.project([0,4.4,front-.6]);sign.hidden=!q||open;if(q)sign.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`;
+ if(!walk||open)return;const inside=abs(me.x)<2.4&&me.z>front+.3;if(!inside){armed=true;return}
+ if(armed){armed=false;open=true;fade.style.opacity=1;setTimeout(()=>{shop('top');setTimeout(()=>fade.style.opacity=0,500)},900)}};
+});
 })();

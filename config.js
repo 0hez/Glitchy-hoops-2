@@ -81,7 +81,7 @@ const DATA={
    wristbands:{name:'Wristbands',price:0,colors:['#f4f4f4','#ff7a2f','#15151a'],fabric:0},
    kneepads:{name:'Knee Pads',price:0,colors:['#15151a','#f4f4f4','#ff7a2f'],fabric:3}}},
  fabrics:['Cotton','Mesh','Patent Leather','Knit'],
- hair:['Bald','360 Waves','Afro','High Top','Locs','Buzz Cut','Caesar','Curly Fade','Twists','Short Dreads','Long Dreads','Cornrows','Box Braids','Long Braids','Braided Bun','Man Bun','Ponytail','Slick Back','Straight Medium','Long Straight','Mohawk'],
+ hair:['Bald','360 Waves','Afro','High Top','Locs','Buzz Cut','Caesar','Curly Fade','Twists','Short Dreads','Long Dreads','Cornrows','Box Braids','Long Braids','Braided Bun','Man Bun','Ponytail','Slick Back','Straight Medium','Long Straight','Mohawk','Freeform Dreads','Wicks','High-Top Dreads','Dread Ponytail','Half-Up Dreads','Layered Dread Bob'],
  skins:['#f1c7a3','#d9a070','#b3754a','#8a5433','#6b3f27','#4a2a1b']
 };
 
