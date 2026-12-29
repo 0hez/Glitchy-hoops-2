@@ -35,10 +35,16 @@ new MutationObserver(()=>{if(sel.hidden)return close();setTimeout(()=>{if(!sel.h
 const box=$('roster');if(box)new MutationObserver(()=>{if(box.hidden)return;const cards=[...box.querySelectorAll('.people button')];if(!cards.length||scr)return;
  open(id=>cards[Object.keys(CHARS).indexOf(id)].click(),()=>box.hidden=true)}).observe(box,{attributes:true,childList:true});
 // level banners under every player's feet
+// pins a banner under a player's feet and shrinks it with distance, so it stays the same size next to them
+window.placeBan=(e,c,x,z)=>{const f=c.project([x,0,z]),h=c.project([x,2,z]),sel=$('sel');e.hidden=!f||!h||!!(sel&&!sel.hidden);if(e.hidden)return;
+ const k=Math.min(1,Math.max(.2,(f[1]-h[1])/140));e.style.translate='none';e.style.transformOrigin='0 0';e.style.zIndex=1+Math.round(k*18);
+ e.style.transform=`translate(${f[0]-85*k}px,${f[1]+2}px) scale(${k})`};
 window.myBan=()=>{let b=0;try{b=+localStorage.getItem('ghh-ban')}catch{}return b||myLevel()};
 const mine=el('div',{className:'ntag',hidden:true});document.body.append(mine);
-const world=drawWorld;drawWorld=(c,s)=>{world(c,s);const p=game.mode!='menu'&&c.project([me.x,0,me.z]);mine.hidden=!p;
- if(p){setBan(mine,me.profile.name,myBan());mine.style.transform=`translate(${p[0]-20}px,${p[1]+4}px)`}};
+const world=drawWorld;drawWorld=(c,s)=>{world(c,s);
+ // park: always. On a court: only while standing still, not shooting or driving
+ const show=game.mode!='menu'&&(game.mode=='mypark'||(Math.hypot(me.vx,me.vz)<.3&&!game.shot&&!game.drive&&!input.shoot));
+ mine.hidden=!show;if(show){setBan(mine,me.profile.name,myBan());placeBan(mine,c,me.x,me.z)}};
 const adm=$('adm');if(adm){const pick=el('select',{onchange(){try{localStorage.setItem('ghh-ban',this.value)}catch{}}},el('option',{value:0,textContent:'Banner: my real level'}),...COL.map((_,i)=>el('option',{value:i+1,textContent:i==7?'Equip Legend banner':'Equip level '+(i+1)+' banner'})));
  pick.style.cssText='width:100%;padding:13px;background:#120d22;color:#fff';try{pick.value=localStorage.getItem('ghh-ban')||0}catch{}adm.append(pick)}
 // quick pregame walk-up card

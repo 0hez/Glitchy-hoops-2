@@ -66,7 +66,8 @@ drawWorld=(c,shadow)=>{oldWorld(c,shadow);cam=c;const now=performance.now(),dt=M
   o.x+=(x-o.x)*k;o.z+=(z-o.z)*k;Object.assign(o,{vx:s.vx,vz:s.vz,yaw:s.yaw});
   let bones;if(s.j?.length==240){bones=Float32Array.from(s.j,(v,i)=>v-(i%16==12?off[0]:i%16==14?off[1]:0));
    obj.use({VP:c.VP,eye:c.eye,style:0});drawObj(sphere,[s.ball[0]-off[0],s.ball[1],s.ball[2]-off[1]],[BR,BR,BR],2,identity3)}else bones=parkPose(o,dt);
-  o.character.draw(c,bones);const p=cam.project([o.x,0,o.z]);o.tag.hidden=!p;if(p){window.setBan(o.tag,o.name+(s.afk?' (AFK)':''),s.ban);o.tag.style.transform=`translate(${p[0]-20}px,${p[1]+4}px)`}}
+  o.character.draw(c,bones);// s.j means they are on a court: show their banner only while they stand still
+  o.tag.hidden=!!s.j&&Math.hypot(s.vx,s.vz)>=.3;if(!o.tag.hidden){window.setBan(o.tag,o.name+(s.afk?' (AFK)':''),s.ban);window.placeBan(o.tag,cam,o.x,o.z)}}
  tintFor=keepTint;
  const spots=[...others.values()].filter(o=>o.s?.fire&&o.s.map==map&&now-o.seen<3000).map(o=>o.s.fire);if(streak>2&&window.ghOnline)spots.push(off);
  if(game.mode!='menu')for(const f of spots)burn(c,+f[0]-off[0],+f[1]-off[1],now/1000)};
