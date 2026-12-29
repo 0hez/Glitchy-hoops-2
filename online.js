@@ -44,7 +44,7 @@ let hold=null,timer=0,lastTouch=performance.now();
 canvas.addEventListener('pointerdown',e=>{lastTouch=performance.now();if(game.mode=='menu'||game.mode=='mypark'||hold||e.clientX<innerWidth/2||localStorage.getItem('ghh-hold')=='off')return;hold={id:e.pointerId,x:e.clientX,y:e.clientY,on:false};timer=setTimeout(()=>{hold.on=true;input.shoot=true},180)});
 canvas.addEventListener('pointermove',e=>{if(hold&&e.pointerId==hold.id&&!hold.on&&hypot(e.clientX-hold.x,e.clientY-hold.y)>12){clearTimeout(timer);hold=null}});
 for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{if(hold&&e.pointerId==hold.id){clearTimeout(timer);if(hold.on)input.shoot=false;hold=null}});
-window.net={send,connect};let sent='';setInterval(()=>{connect();const k=JSON.stringify([me.profile,me.character.model]);if(ws.readyState==1&&k!=sent){sent=k;send({t:'hello',p:me.profile,m:me.character.model})}},2000);
+window.net={send,connect,ready:()=>ws?.readyState==1};let sent='';setInterval(()=>{connect();const k=JSON.stringify([me.profile,me.character.model]);if(ws.readyState==1&&k!=sent){sent=k;send({t:'hello',p:me.profile,m:me.character.model})}},2000);
 // send my state
 setInterval(()=>{const live=game.mode!='menu';pause.hidden=hide.hidden=!live;
  if((!live||game.mode=='mypark')&&window.ghOnline){window.ghOnline=false;match=null;streak=0;send({t:'unqueue'});send({t:'leave'});window.ghMatch(null)}

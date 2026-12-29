@@ -4,7 +4,6 @@
 const css=document.createElement('style');css.textContent=`#gm{transition:transform .45s cubic-bezier(.6,0,.3,1),opacity .35s}
 body.away #gm{transform:translateX(-110%);opacity:0;visibility:hidden;transition:transform .45s cubic-bezier(.6,0,.3,1),opacity .35s,visibility 0s .45s}
 body.away #gm *{pointer-events:none!important}
-#bars{position:fixed;inset:0;z-index:70;pointer-events:none;border-block:0 solid #000;transition:border-width .3s}#bars.on{border-block-width:9vh}
 body.away #top{display:none}
 #panel:not([hidden]){z-index:35;animation:rise .4s ease-out;height:58%;border-radius:0;background:linear-gradient(180deg,#14161ef2,#0a0b10f7);border-top:3px solid #e0243a;color:#fff;font-family:Montserrat,Inter,system-ui,sans-serif}
 @keyframes rise{from{translate:0 100%}to{translate:0 0}}
@@ -30,7 +29,7 @@ body.away #top{display:none}
 #pick .list{overflow-y:auto;touch-action:pan-y;flex:1}
 #pick .done{margin-top:8px;border:0;background:#e0243a;color:#fff;font-weight:800;padding:12px;border-radius:30px}`;
 document.head.append(css);
-const panel=$('panel'),bars=el('div',{id:'bars'});document.body.append(bars);
+const panel=$('panel');
 const closePick=()=>$('pick')?.remove();
 // the menu stays gone for as long as any screen opened from it is up
 let leaving=false;
@@ -39,8 +38,8 @@ const watch=new MutationObserver(sync);
 watch.observe(panel,{attributes:true,attributeFilter:['hidden']});if($('roster'))watch.observe($('roster'),{attributes:true,attributeFilter:['hidden']});
 watch.observe(document.body,{childList:true});
 for(const t of $('carousel').children){const n=t.querySelector('b')?.textContent;if(n!='MyPLAYER'&&n!='Locker Room')continue;const go=t.onclick;
- t.onclick=e=>{if(leaving)return;leaving=true;sync();bars.classList.add('on');
-  setTimeout(()=>{leaving=false;try{go.call(t,e)}finally{sync();setTimeout(()=>bars.classList.remove('on'),150)}},450)}}
+ t.onclick=e=>{if(leaving)return;leaving=true;sync();
+  setTimeout(()=>{leaving=false;try{go.call(t,e)}finally{sync()}},450)}}
 // one row: what the slot is and what is in it; tapping opens the list
 const slot=(title,value,open)=>el('button',{type:'button',className:'slot',onclick:open},el('small',{textContent:title}),el('b',{textContent:value}));
 const card=(title,sub,...kids)=>el('div',{className:'col'},el('h3',{textContent:title}),el('p',{textContent:sub}),...kids);
@@ -56,7 +55,7 @@ function animations(body){const T=DATA.anims,an=()=>profile.animations;
   card('In-Game Celebrations','What happens on a green.',row('Green celebration','celebration','celebration','celebrate'),row('Green effect','greenFx','greenFx','shot'),row('Shot meter','meter','meter','shot'))))}
 const NAMES={top:'Tops',bottom:'Bottoms',socks:'Socks',shoes:'Sneakers',sleeve:'Sleeve',head:'Headwear',extra:'Accessories'};
 function clothes(body,slots){body.append(el('div',{className:'cols'},...slots.map(s=>{const items=DATA.clothing[s],cur=profile.equipped[s],it=items[cur];
- const owned=(id,x)=>me.character.model=='custom'||!x.price||profile.owned.includes(id),label=(id,x)=>owned(id,x)?x.name:`${x.name} (${x.price} VC)`;
+ const owned=(id,x)=>(me.character.model=='custom'&&!window.CFG?.chargeClothes)||!x.price||profile.owned.includes(id),label=(id,x)=>owned(id,x)?x.name:`${x.name} (${x.price} VC)`;
  const rows=[slot('Equipped',it.name,()=>chooser(NAMES[s],()=>Object.entries(items).map(([id,x])=>[id,label(id,x)]),()=>profile.equipped[s],id=>{const x=items[id];
    if(!owned(id,x)){if(profile.vc<x.price){flash('Not enough VC');return}profile.vc-=x.price;profile.owned.push(id)}profile.equipped[s]=id;changed(true)}))];
  if(profile.colors[cur])rows.push(el('div',{className:'row'},el('label',{textContent:'Colorway'}),...profile.colors[cur].map((c,i)=>el('input',{type:'color',value:c,'aria-label':['Main','Trim','Accent'][i]+' color',oninput:e=>{profile.colors[cur][i]=e.target.value;changed()}}))),

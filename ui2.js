@@ -54,20 +54,7 @@ function settings(at=0){const list=el('div',{className:'slist'}),side=el('div',{
  const s=screen('Controller Settings','This change will affect '+me.profile.name,el('div',{className:'sgrid'},list,side),
   [key('△','Reset to default',()=>{ROWS.forEach(r=>r[2]&&r[4](0));draw()}),key('○','Back',close)]);draw()}
 const gear=el('button',{className:'tile',type:'button',onclick:()=>settings()},el('b',{textContent:'Settings'}),el('span',{textContent:'Name, controls, music'}));gear.style.setProperty('--hue','#e0243a');$('carousel').append(gear);
-// banner, lock, developer console
-let adminKey='',last={};const banner=el('div',{id:'banner',hidden:true}),lockText=el('div'),lock=el('div',{id:'lock',hidden:true},lockText,btn('Developer',()=>{adminKey=prompt('Admin key')||'';cmd('check')},'row2')),pin=el('div',{id:'pin',hidden:true});
-document.body.append(banner,lock,pin);
-const cmd=(c,text)=>window.net.send({t:'admin',key:adminKey,cmd:c,text});
-const status=el('div',{textContent:'Enter your admin key'}),keyIn=el('input',{type:'password',placeholder:'Admin key'}),msgIn=el('input',{placeholder:'Message for players'});
-const act=(t,c)=>btn(t,()=>{adminKey=keyIn.value||adminKey;cmd(c,msgIn.value)});
-const adm=el('div',{id:'adm'},el('div',{textContent:'● LIVE SERVER CONSOLE'}),status,keyIn,msgIn,act('Connect','check'),act('Lock game','lock'),act('Unlock','unlock'),act('Send banner','banner'),btn('Clear banner',()=>cmd('banner','')),
- btn('Pin or unpin online count',()=>{put('ghh-pin',get('ghh-pin')?'':'1');paint()}));
-const pane=$('devp');new MutationObserver(()=>{if(pane.dataset.w!='login'&&pane.children.length&&!pane.contains(adm))pane.prepend(adm)}).observe(pane,{childList:true,attributes:true});
-let online_=0,ok=false;
-function paint(){banner.hidden=!last.banner;banner.textContent=last.banner||'';lock.hidden=!last.lock||ok;lockText.textContent=last.msg||'';pin.hidden=!(ok&&get('ghh-pin'));pin.textContent='Online: '+online_;
- if(ok)status.textContent=`Online: ${online_} · Game ${last.lock?'LOCKED':'open'}`}
-window.onServer=d=>{if(d.t=='state')last=d;else{ok=d.ok;if(ok)online_=d.online;else status.textContent='Wrong key, or ADMIN_KEY is not set in Render'}paint()};
-setInterval(()=>{document.body.classList.toggle('inmenu',game.mode=='menu');if(ok)cmd('check')},1500);
+setInterval(()=>{document.body.classList.toggle('inmenu',game.mode=='menu')},1500);
 })();
 // Developer buttons show only on devices that opened the link ending in #owner (#notowner undoes it).
 (()=>{const css=document.createElement('style');css.textContent='body:not(.owner) #devb,body:not(.owner) #lock button{display:none!important}';document.head.append(css);

@@ -7,7 +7,16 @@ const server=http.createServer((req,res)=>{let f;try{f=path.join(__dirname,path.
   const head={'Content-Type':types[path.extname(f)]||'application/octet-stream','Accept-Ranges':'bytes'},m=/bytes=(\d+)-(\d*)/.exec(req.headers.range||'');
   let start=0,end=st.size-1,code=200;if(m&&+m[1]<st.size){start=+m[1];if(m[2])end=Math.min(end,+m[2]);code=206;head['Content-Range']=`bytes ${start}-${end}/${st.size}`}
   head['Content-Length']=end-start+1;res.writeHead(code,head);fs.createReadStream(f,{start,end}).pipe(res)})});
-const state={t:'state',lock:false,msg:'',banner:''};
+// rev stays 0 until the admin changes something, so the admin's device can restore settings after a restart
+const state={t:'state',rev:0,lock:false,msg:'',banner:'',cfg:{},gift:null};
+const text=v=>String(v||'').slice(0,120);
+const apply=(cmd,d)=>{
+ if(cmd=='lock'){state.lock=true;state.msg=text(d.text)}else if(cmd=='unlock')state.lock=false;else if(cmd=='banner')state.banner=text(d.text);
+ else if(cmd=='cfg'&&d.cfg&&typeof d.cfg=='object')state.cfg=d.cfg;
+ else if(cmd=='gift'&&d.amount>0)state.gift={id:Date.now(),amount:Math.min(100000,Math.round(d.amount))};
+ else if(cmd=='restore'&&!state.rev&&d.saved){const s=d.saved;Object.assign(state,{lock:!!s.lock,msg:text(s.msg),banner:text(s.banner),cfg:s.cfg||{},gift:s.gift||null})}
+ else return false;state.rev++;return true};
+const roster=()=>[...players.values()].filter(p=>p.hello).map(p=>({name:String(p.hello.p?.name||'Player').slice(0,14),at:p.opp?'in a match':p.s?'on '+String(p.s.map).slice(0,12):'in menus'}));
 const MAX=200,players=new Map();let next=1;
 const send=(p,d)=>{if(p&&p.ws.readyState==1&&p.ws.bufferedAmount<1e6)p.ws.send(JSON.stringify(d))};
 // got next: one game per court, first in line plays next, the player who stayed on keeps the court
@@ -25,10 +34,11 @@ new WebSocketServer({server,maxPayload:16000}).on('connection',ws=>{if(players.s
  ws.on('message',raw=>{let d;try{d=JSON.parse(raw)}catch{return}if(!d)return;
   if(d.t=='hello'){const first=!p.hello;p.hello={t:'hello',id:p.id,p:d.p,m:d.m};for(const o of players.values())if(o!==p&&o.hello){send(o,p.hello);if(first)send(p,o.hello)}}
   else if(d.t=='admin'){const ok=!!process.env.ADMIN_KEY&&d.key===process.env.ADMIN_KEY;if(!ok){if(++p.bad>5)ws.close();return send(p,{t:'admin',ok})}
-   if(d.cmd=='lock'){state.lock=true;state.msg=String(d.text||'Updating, check back soon').slice(0,120)}if(d.cmd=='unlock')state.lock=false;if(d.cmd=='banner')state.banner=String(d.text||'').slice(0,120);
-   send(p,{t:'admin',ok,online:players.size});if(d.cmd!='check')for(const o of players.values())send(o,state)}
+   p.admin=true;const changed=apply(d.cmd,d);
+   if(changed)for(const o of players.values())send(o,state);
+   send(p,{t:'admin',ok,cmd:d.cmd,changed,online:players.size,players:roster()})}
   else if(d.t=='s')p.s=d.s;
-  else if(d.t=='queue'){const spot=String(d.spot);if(p.spot!==spot){p.spot=spot;p.qt=++seq}pair(spot)}
+  else if(d.t=='queue'){if(state.lock&&!p.admin)return;const spot=String(d.spot);if(p.spot!==spot){p.spot=spot;p.qt=++seq}pair(spot)}
   else if(d.t=='r')send(players.get(p.opp),{t:'r',d:d.d});
   else if(d.t=='unqueue'){p.spot=null;unhold(p)}
   else if(d.t=='leave')endMatch(p);

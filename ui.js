@@ -50,11 +50,12 @@ function renderTab(){
   add_(group('Skin',swatches(DATA.skins,p.look.skin,c=>{p.look.skin=c;redo()})),group('Hair',chips(DATA.hair.map((n,i)=>[i,n]),p.look.hair,i=>{p.look.hair=i;redo(true)}),el('div',{className:'row'},el('label',{textContent:'Hair color'}),el('input',{type:'color',value:p.look.hairColor,'aria-label':'Hair color',oninput:e=>{p.look.hairColor=e.target.value;changed()}})),swatches(['#0b0807','#17110e','#3a2416','#6b3f1f','#a86a2c','#d9b45f','#e8e2d4','#8f1d1d','#1f4fbf','#7a2fb0'],p.look.hairColor,c=>{p.look.hairColor=c;redo()})))}
  if(ui.tab=='Face')for(const k of DATA.face)add_(slider(k[0].toUpperCase()+k.slice(1),p.face[k],-1,1,.05,v=>v.toFixed(2),v=>{p.face[k]=v;changed()}));
  if(ui.tab=='Attributes'){
-  add_(el('div',{style:'font:900 20px system-ui;text-align:center;padding:6px',textContent:`${p.vc} VC  ·  25 VC per point`}));
-  for(const[k,a]of Object.entries(DATA.attributes)){const cap=attrCap(p,k),v=p.attributes[k],room=Math.max(0,Math.min(cap-v,Math.floor(p.vc/25)));
-   const up=(label,n)=>el('button',{type:'button',textContent:label,disabled:n<1,style:'flex:1;min-height:46px;font:800 16px system-ui;touch-action:manipulation',onclick:()=>{p.attributes[k]+=n;p.vc-=25*n;redo()}});
+  const cost=window.CFG?.point||25;
+  add_(el('div',{style:'font:900 20px system-ui;text-align:center;padding:6px',textContent:`${p.vc} VC  ·  ${cost} VC per point`}));
+  for(const[k,a]of Object.entries(DATA.attributes)){const cap=attrCap(p,k),v=p.attributes[k],room=Math.max(0,Math.min(cap-v,Math.floor(p.vc/cost)));
+   const up=(label,n)=>el('button',{type:'button',textContent:label,disabled:n<1,style:'flex:1;min-height:46px;font:800 16px system-ui;touch-action:manipulation',onclick:()=>{p.attributes[k]+=n;p.vc-=cost*n;redo()}});
    add_(el('div',{style:'padding:8px 0;border-bottom:1px solid #fff3'},
-    el('b',{style:'display:block;margin-bottom:6px',textContent:`${a.name}: ${v} / ${cap}${v>=cap?'  (maxed for this body)':p.vc<25?'  (not enough VC)':''}`}),
+    el('b',{style:'display:block;margin-bottom:6px',textContent:`${a.name}: ${v} / ${cap}${v>=cap?'  (maxed for this body)':p.vc<cost?'  (not enough VC)':''}`}),
     el('div',{style:'display:flex;gap:8px'},up('+1',Math.min(1,room)),up('+5',room>=5?5:0),up('Max',room))))}
   add_(group('Badges',...Object.entries(DATA.badges).map(([id,b])=>{const t=badge(p,id),m=badgeTier(attrCap(p,b.attr)),name=i=>i<0?'Locked':DATA.badgeTiers[i][0];
    return el('div',{className:'row'},el('label',{textContent:b.name}),el('span',{className:'tier',textContent:name(t)}),el('span',{className:'cap',textContent:`max ${name(m)}. ${b.info}`}))})))}
@@ -68,7 +69,7 @@ function renderTab(){
    pick('Green celebration','celebration',T.celebration,'celebrate'),pick('Green effect','greenFx',T.greenFx,'shot'),pick('Shot meter','meter',T.meter,'shot'))}
  const slotsFor={Tops:['top'],Bottoms:['bottom','socks'],Kicks:['shoes'],Extras:['sleeve','head','extra']}[ui.tab];
  if(slotsFor)for(const slot of slotsFor){
-  const owned=(id,it)=>me.character.model=='custom'||!it.price||p.owned.includes(id),cur=p.equipped[slot];
+  const owned=(id,it)=>(me.character.model=='custom'&&!window.CFG?.chargeClothes)||!it.price||p.owned.includes(id),cur=p.equipped[slot];
   add_(group({top:'Tops',bottom:'Bottoms',socks:'Socks',shoes:'Sneakers',sleeve:'Sleeve',head:'Headwear',extra:'Accessories'}[slot],
    chips(Object.entries(DATA.clothing[slot]).map(([id,it])=>[id,owned(id,it)?it.name:`${it.name} (${it.price} VC)`]),cur,id=>{const it=DATA.clothing[slot][id];
     if(!owned(id,it)){if(p.vc<it.price){flash('Not enough VC');return}p.vc-=it.price;p.owned.push(id)}p.equipped[slot]=id;redo(true)})));

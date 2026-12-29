@@ -20,7 +20,7 @@ function startMode(mode){
  flash({practice:'Practice Court',career:'Rookie Night: first to 21',park:arcadeTarget?`Arcade: first to ${arcadeTarget}`:'Park 1v1: first to 11'}[mode])}
 function enterMenu(){game.mode='menu';game.meter=null;fx.clear();me.place(0,1.2,0);game.handler.reset(1);setPreview('idle');game.ball=createBall();$('msg').textContent=''}
 function setPreview(kind){game.preview={kind,t:0};game.handler.reset(1);game.shot=game.drive=game.celebrate=null;game.sizeQueue=[];me.blender=createBlender();fx.clear()}
-function endGame(won,title){game.over=true;const bonus=won?(game.mode=='career'?250:arcadeTarget?Math.round(150*min(1,arcadeTarget/11)):150):0;me.profile.vc+=bonus;if(won&&game.mode=='career')me.profile.stats.careerWins++;saveProfile();
+function endGame(won,title){game.over=true;const E=window.CFG?.earn,bonus=won?(game.mode=='career'?E?.career??250:arcadeTarget?Math.round((E?.win??150)*min(1,arcadeTarget/11)):E?.win??150):0;me.profile.vc+=bonus;if(won&&game.mode=='career')me.profile.stats.careerWins++;saveProfile();
  $('endTitle').textContent=title;$('endText').textContent=won?`You earned ${bonus} VC`:'Run it back?';$('end').hidden=false}
 const hasDefender=()=>game.mode=='career'||game.mode=='park';
 // ---------- Shot and dunk
@@ -89,7 +89,7 @@ function onBallEvents(events){
  for(const e of events){
   if(e.type=='rim')sfx.rim(e.v);if(e.type=='board')sfx.board(e.v);if(e.type=='floor'&&game.phase=='flight')sfx.bounce(e.v);
   if(e.type=='score'){sfx.swish(e.clean);const three=hypot(me.x,me.z-hoop[2])>6.6,pts=three?3:2;game.streak++;game.score+=pts;
-   me.profile.vc+=(game.shot?.result=='green'?15:5);me.profile.stats.makes++;saveProfile();
+   me.profile.vc+=(game.shot?.result=='green'?window.CFG?.earn?.green??15:window.CFG?.earn?.basket??5);me.profile.stats.makes++;saveProfile();
    if(game.shot?.result!='green')flash(game.streak>2?`${game.streak} in a row`:e.clean?'Swish':'Bucket','#ffb347')}}}
 function endPossession(){
  const b=game.ball;if(!b.scored){game.streak=0;if(game.mode=='park'){game.oppScore++}}

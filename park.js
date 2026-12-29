@@ -149,7 +149,7 @@ present=(view,dof)=>{if(game.mode=='mypark'){
  oldPresent(view,dof)};
 let cut=null;
 const hop=el('div',{id:'walkoff',hidden:true});document.body.append(hop);
-style.textContent+=`#walkoff{position:fixed;inset:0;z-index:60;pointer-events:none;border-block:11vh solid #000}#walkoff[hidden]{display:none}#walkoff button{pointer-events:auto;position:absolute;left:20%;right:20%;bottom:3vh;padding:16px;border:0;border-radius:30px;background:#e0243a;color:#fff;font:900 18px system-ui}`;
+style.textContent+=`#walkoff{position:fixed;inset:0;z-index:60;pointer-events:none}#walkoff[hidden]{display:none}#walkoff button{pointer-events:auto;position:absolute;left:20%;right:20%;bottom:3vh;padding:16px;border:0;border-radius:30px;background:#e0243a;color:#fff;font:900 18px system-ui}`;
 // leaving a shootaround: cutscene from the court, out past the same GOT NEXT spot you stepped on
 window.leaveShootaround=()=>{const u=used,c=window.parkCourt();if(!u||!c||u.c[1]!=c[1]||u.c[2]!=c[2])return backToPark();
  const d=side(c[1]);backToPark();camYaw=0;me.place(c[1]+d*5,c[2]+u.z,d*PI/2);spotArmed=false;stroll={t:0,turn:0,left:4.8,speed:1.9,d,from:me.yaw,scene:true};hop.hidden=false};

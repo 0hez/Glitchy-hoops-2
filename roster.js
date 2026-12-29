@@ -37,7 +37,7 @@ function levelGrid(id,shown,pickLevel,equippedLook){if(id=='custom')return el('d
   el('img',{src:id+'_card.png',alt:'','data-look':i}),el('b',{textContent:lvName(id,i)}),bar(open?1:repOf(id)/need),
   el('small',{textContent:open?(i==equippedLook?'Equipped':'Owned'):earned(id,i)?`${i==shown?'Buy':''} ${PRICE[i]} VC`:`🔒 ${need} REP · ${PRICE[i]} VC`}))}))}
 function looks(id){const[a,b,c]=DATA.models[id].colors;return[{},{shirt:a},{shirt:a,pants:b},{shirt:b,pants:b,shoes:c},{shirt:c,pants:'#15151a',shoes:a,hair:a},{skin:'#5c3a28',hair:'#0c0a09',shirt:'#111116',pants:a,shoes:'#f4f4f4'},{}].map((l,i)=>({...(window.GHH.mods?.looks[id]?.[i]||l),...store[id].tints[i]}))}
-window.GHH={store,persist,LV,looks,unlocked,lvName,level,bar,levelGrid};
+window.GHH={PRICE,NEED,ORDER,store,persist,LV,looks,unlocked,lvName,level,bar,levelGrid};
 function apply(actor,id,fallback){const s=store[id]||{},p=sanitize({...sigBase(id,fallback),...copy(s)});
  for(const k of KEEP)actor.profile[k]=p[k];
  // your own player wears your own face, hair and clothes, even as the CPU
