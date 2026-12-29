@@ -26,8 +26,9 @@ function connect(){if(ws&&ws.readyState<2)return;ws=new WebSocket(location.origi
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
   if(d.t=='hello')add(d);else if(d.t=='bye')drop(d.id);
   else if(d.t=='all'){window.gnState={busy:d.busy||[],pos:d.pos||0};for(const[id,s]of d.list){const o=others.get(id);if(o){o.s=s;o.seen=performance.now()}}}
-  else if(d.t=='match'&&(window.ghOnline||waiting)){if(waiting){const go=waiting.go;waiting=null;go()}match={id:d.opp,done:false};shut();waiting=null;game.score=0;window.vsCut?.(others.get(d.opp)?.name)}
-  else if(d.t=='left'&&match){match=null;flash('Opponent left')}
+  else if(d.t=='match'&&(window.ghOnline||waiting)){if(waiting){const go=waiting.go;waiting=null;go()}match={id:d.opp,done:false};shut();waiting=null;game.score=0;window.vsCut?.(others.get(d.opp)?.name);window.start1v1(d.host,others.get(d.opp))}
+  else if(d.t=='r')window.on1v1(d.d);
+  else if(d.t=='left'&&match){match=null;flash('Opponent left');window.left1v1()}
   else if(d.t=='won'&&match&&!match.done){match=null;streak=0;flash('You lost');window.walkOff()}}}
 function add(d){drop(d.id);const p=sanitize(d.p),c=createCharacter();c.model=Object.hasOwn(CHARS,d.m)?d.m:'custom';skinModel(c);c.build(p);loadModel(c.model);
  const tag=el('div',{className:'ntag',hidden:true});document.body.append(tag);others.set(d.id,{name:p.name,character:c,tag,x:0,z:0,vx:0,vz:0,yaw:0,phase:0,feet:createFeet(0,0),blender:createBlender(),s:null})}
@@ -54,15 +55,16 @@ setInterval(()=>{const live=game.mode!='menu';pause.hidden=hide.hidden=!live;
  if(!walk){s.j=Array.from(me.J.bones,(v,i)=>Math.round((v+(i%16==12?off[0]:i%16==14?off[1]:0))*100)/100);s.ball=[game.ball.p[0]+off[0],game.ball.p[1],game.ball.p[2]+off[1]].map(v=>+v.toFixed(2))}
  send({t:'s',s});
  const o=match&&others.get(match.id);vs.textContent=match?`YOU ${game.score}  -  ${o?.s?.score??0} ${o?.name??'OPPONENT'}`:'';
- if(match&&game.score>=21){match=null;send({t:'won'});send({t:'leave'});streak++;flash(streak>2?streak+' win streak':'You win');hold_=Date.now()+4000}
+ if(match&&!window.v1v1()&&game.score>=21){match=null;send({t:'won'});send({t:'leave'});streak++;flash(streak>2?streak+' win streak':'You win');hold_=Date.now()+4000}
  window.ghMatch(match?{me:game.score,them:o?.s?.score??0,name:o?.name??''}:null);
  if(window.ghOnline&&!match&&Date.now()>hold_)send({t:'queue',spot:window.ghOnline})},100);
 let hold_=0,streak=0;
+window.winNet=()=>{send({t:'won'});send({t:'leave'});match=null;streak++;hold_=Date.now()+4000};
 // draw everyone in the same park
 let cam=null,last=performance.now();const oldWorld=drawWorld;
 drawWorld=(c,shadow)=>{oldWorld(c,shadow);cam=c;const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
  const{map,off}=parkInfo(),keepTint=tintFor;tintFor={};
- for(const o of others.values()){const s=o.s;if(game.mode=='menu'||!s||s.map!=map||now-o.seen>3000){o.tag.hidden=true;continue}
+ for(const o of others.values()){const s=o.s;if(game.mode=='menu'||(window.v1v1()&&o===others.get(match?.id))||!s||s.map!=map||now-o.seen>3000){o.tag.hidden=true;continue}
   const k=Math.min(1,dt*10),x=s.x-off[0],z=s.z-off[1];if(hypot(x-o.x,z-o.z)>4){o.x=x;o.z=z;o.feet=createFeet(x,z)}
   o.x+=(x-o.x)*k;o.z+=(z-o.z)*k;Object.assign(o,{vx:s.vx,vz:s.vz,yaw:s.yaw});
   let bones;if(s.j?.length==240){bones=Float32Array.from(s.j,(v,i)=>v-(i%16==12?off[0]:i%16==14?off[1]:0));

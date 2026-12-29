@@ -17,7 +17,7 @@ const line=s=>[...players.values()].filter(p=>p.spot===s&&!p.opp).sort((a,b)=>a.
 const taken=s=>[...players.values()].some(p=>p.opp&&p.court===s);
 function pair(s){if(taken(s))return;const w=line(s),h=held.get(s);let a=w[0],b=w[1];
  if(h&&h.until>Date.now()){a=w.find(p=>p.id===h.id);b=w.find(p=>p!==a)}
- if(!a||!b)return;held.delete(s);a.opp=b.id;b.opp=a.id;a.court=b.court=s;a.spot=b.spot=null;send(a,{t:'match',opp:b.id});send(b,{t:'match',opp:a.id})}
+ if(!a||!b)return;held.delete(s);a.opp=b.id;b.opp=a.id;a.court=b.court=s;a.spot=b.spot=null;send(a,{t:'match',opp:b.id,host:true});send(b,{t:'match',opp:a.id})}
 const endMatch=p=>{const o=players.get(p.opp);p.opp=null;p.spot=null;if(o&&o.opp==p.id){o.opp=null;hold(o,o.court);send(o,{t:'left'})}};
 const unhold=p=>{for(const[s,h]of held)if(h.id===p.id)held.delete(s)};
 new WebSocketServer({server,maxPayload:16000}).on('connection',ws=>{if(players.size>=MAX)return ws.close();
@@ -29,11 +29,12 @@ new WebSocketServer({server,maxPayload:16000}).on('connection',ws=>{if(players.s
    send(p,{t:'admin',ok,online:players.size});if(d.cmd!='check')for(const o of players.values())send(o,state)}
   else if(d.t=='s')p.s=d.s;
   else if(d.t=='queue'){const spot=String(d.spot);if(p.spot!==spot){p.spot=spot;p.qt=++seq}pair(spot)}
+  else if(d.t=='r')send(players.get(p.opp),{t:'r',d:d.d});
   else if(d.t=='unqueue'){p.spot=null;unhold(p)}
   else if(d.t=='leave')endMatch(p);
   else if(d.t=='won'){const o=players.get(p.opp);if(o&&o.opp==p.id){send(o,{t:'won'});hold(p,p.court);o.opp=p.opp=null}}});
  ws.on('error',()=>{});
  ws.on('close',()=>{endMatch(p);unhold(p);players.delete(p.id);for(const o of players.values())send(o,{t:'bye',id:p.id})})});
-setInterval(()=>{const all=[...players.values()],list=all.filter(p=>p.s).map(p=>[p.id,p.s]),busy=[...new Set(all.filter(p=>p.opp).map(p=>p.court))];
+setInterval(()=>{const all=[...players.values()],list=all.filter(p=>p.s).map(p=>[p.id,p.s]),busy=[...new Set(all.filter(p=>p.opp).map(p=>p.court).concat([...held].filter(([,h])=>h.until>Date.now()).map(([s])=>s)))];
  for(const p of all)send(p,{t:'all',list:list.filter(([id])=>id!=p.id),busy,pos:p.spot?line(p.spot).indexOf(p)+1:0})},100);
 server.listen(process.env.PORT||8000);

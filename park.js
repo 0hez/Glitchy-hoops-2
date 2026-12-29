@@ -81,20 +81,25 @@ const btn=(text,fn)=>el('button',{type:'button',textContent:text,onclick:fn});
 const exitBtn=el('button',{id:'exitcourt',type:'button',textContent:'Leave',onclick:()=>backToPark()});document.body.append(exitBtn);
 style.textContent+=`#exitcourt{display:none;position:fixed;z-index:30;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);padding:14px 24px;border-radius:14px;border:2px solid #fff6;background:#000c;color:#fff;font:800 17px system-ui}body.inpark #exitcourt{display:block}body.inpark #quit{display:none!important}`;
 // GOT NEXT circle on the side of every court
-const SPOT=6.75;let onSpot=null,spotArmed=true,hop_=0;
+const SPOT=8.1,side=x=>x>0?-1:1,spotX=c=>c[1]+side(c[1])*SPOT,GAP=[-1.8,1.8];let spotZ=0;let onSpot=null,spotArmed=true,hop_=0;
 const offSpot=()=>{onSpot=null;hop_=0;document.body.classList.remove('onspot');window.netWait?.(null)};
-const inside=(x,z)=>COURTS.some(c=>abs(x-c[1])<6&&abs(z-c[2])<7);
+const inside=(x,z)=>COURTS.some(c=>abs(x-c[1])<7.7&&abs(z-c[2])<8.2);
 const status=el('div');
-function getNext(c){onSpot=c;at=c;hop_=0;document.body.classList.add('onspot');status.textContent='Waiting for an opponent';
+const full=c=>!!window.gnState?.busy.includes(map+':'+c[0]);
+const enter=c=>{at=c;window.ghOnline=map+':'+c[0];join('practice');window.net.connect()};
+function getNext(c){
+ onSpot=c;at=c;hop_=0;document.body.classList.add('onspot');status.textContent='Waiting for an opponent';
  card.replaceChildren(el('div',{textContent:'GOT NEXT · '+c[0]}),status,btn('Play CPU',()=>{at=c;join('park')}),btn('Hop off',()=>{if(!hop_)hop_=.3;window.netWait?.(null)}));card.hidden=false;
- const key=map+':'+c[0];window.netWait?.(key,()=>{at=c;window.ghOnline=key;join('practice')})}
-function spotStep(dt){const x=onSpot[1]+SPOT,z=onSpot[2];
- if(hop_){const step=min(hop_,dt);hop_-=step;me.vx=.5;me.vz=0;me.x+=.5*step;if(hop_<=1e-4){me.vx=0;offSpot();spotArmed=false;at=null;card.hidden=true}return}
- const k=min(1,dt*10);me.x+=(x-me.x)*k;me.z+=(z-me.z)*k;me.vx=me.vz=0;me.yaw=-PI/2;
- const s=window.gnState,full=s?.busy.includes(map+':'+onSpot[0]);status.textContent=full?'Game in progress · you’re '+(s.pos>1?'#'+s.pos+' in line':'up next'):'Waiting for an opponent'}
-const tags=[];function spotTags(cam){const walking=game.mode=='mypark';for(let i=0;i<max(tags.length,COURTS.length);i++){const t=tags[i]||(tags[i]=document.body.appendChild(el('div',{className:'gn',textContent:'GOT NEXT',hidden:true}))),c=COURTS[i];
- const x=c&&c[1]+SPOT,p=walking&&!selecting&&c&&hypot(me.x-x,me.z-c[2])<18&&cam.project([x,2.3,c[2]]);t.hidden=!p;if(p)t.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`}}
-style.textContent+=`.gn{position:fixed;left:0;top:0;z-index:1;pointer-events:none;padding:3px 8px;border-radius:4px;background:#000b;border-bottom:3px solid #ffd23f;color:#fff;font:900 13px system-ui;white-space:nowrap}.gn[hidden]{display:none}body.walk.onspot #run{display:none}`;
+ const key=map+':'+c[0];window.netWait?.(key,()=>enter(c))}
+function spotStep(dt){const d=side(onSpot[1]),x=spotX(onSpot),z=onSpot[2]+spotZ;
+ if(hop_){const step=min(hop_,dt);hop_-=step;me.vx=.5*d;me.vz=0;me.x+=.5*step*d;if(hop_<=1e-4){me.vx=0;offSpot();spotArmed=false;at=null;card.hidden=true}return}
+ const k=min(1,dt*10);me.x+=(x-me.x)*k;me.z+=(z-me.z)*k;me.vx=me.vz=0;me.yaw=-d*PI/2;
+ const s=window.gnState;status.textContent='Game in progress · you’re '+(s?.pos>1?'#'+s.pos+' in line':'up next');
+ if(!full(onSpot))status.textContent='Waiting for your opponent on the other circle'}
+const tags=[];function spotTags(cam){const walking=game.mode=='mypark';for(let i=0;i<max(tags.length,COURTS.length*2);i++){const t=tags[i]||(tags[i]=document.body.appendChild(el('div',{className:'gn',textContent:'GOT NEXT',hidden:true}))),c=COURTS[i>>1];
+ const x=c&&spotX(c),z=c&&c[2]+GAP[i&1],p=walking&&!selecting&&c&&hypot(me.x-x,me.z-z)<14&&cam.project([x,1,z]);t.hidden=!p;if(p)t.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`}}
+style.textContent+=`.gn{position:fixed;left:0;top:0;z-index:1;pointer-events:none;padding:1px 3px;border-radius:2px;background:#000a;border-bottom:1px solid #ffd23f;color:#fff;font:800 7px system-ui;white-space:nowrap}.gn[hidden]{display:none}body.walk.onspot #run{display:none}`;
+window.parkJoin=m=>join(m);
 const emerge=()=>{card.hidden=true;portal={out:true,t:0};armed=false};
 function chooser(){card.replaceChildren(el('div',{textContent:'Where to?'}),...Object.entries(MAPS).filter(([id])=>id!=map).map(([id,m])=>btn(m[0],()=>{travel(id);park=id;me.place(PORTAL[0],PORTAL[2],0);emerge();flash(m[0],'#c77dff')})),btn('Stay here',emerge));card.hidden=false}
 let phase=0,running=false,legsNow=null;
@@ -126,8 +131,8 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
  if(onSpot)return;
- const c=cut?null:COURTS.find(c=>hypot(me.x-c[1]-SPOT,me.z-c[2])<.5);
- if(!c){spotArmed=true;card.hidden=true}else if(spotArmed)getNext(c)};
+ const c=cut?null:COURTS.find(c=>GAP.some(g=>hypot(me.x-spotX(c),me.z-c[2]-g)<.5));
+ if(!c){spotArmed=true;card.hidden=true}else if(spotArmed){spotZ=me.z>c[2]?GAP[1]:GAP[0];getNext(c)}};
 // the purple bubble: see-through from outside, closing up solid around whoever it swallows
 const oldPresent=present;
 present=(view,dof)=>{if(game.mode=='mypark'){
@@ -175,7 +180,7 @@ drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=!walking&&
  for(const[,x,z]of COURTS){use(x-o[0],z-o[1]);obj.use({style:0});drawObj(cube,[0,-.1,0],[15,.2,16],0);
   drawObj(cube,[0,1.6,-6.9],[.18,3.2,.18],5);drawObj(cube,[0,3.2,-6.68],[.14,.14,.45],5);drawObj(cube,[0,3.45,-6.45],[1.8,1.1,.1],3);
   if(x!==o[0]||z!==o[1]||walking)drawObj(rim,hoop,[1,1,1],1,identity3);
-  if(walking){drawObj(cyl,[SPOT,.012,0],[.6,.012,.6],7,identity3,[1,.82,.25]);drawObj(cyl,[SPOT,.02,0],[.47,.012,.47],6,identity3,[.05,.05,.08])}}
+  if(walking)for(const g of GAP){drawObj(cyl,[side(x)*SPOT,.012,g],[.6,.012,.6],7,identity3,[1,.82,.25]);drawObj(cyl,[side(x)*SPOT,.02,g],[.47,.012,.47],6,identity3,[.05,.05,.08])}}
  use(0,0);spotTags(cam)};
 const oldPlayer=updatePlayer;updatePlayer=dt=>{if(!fromPark)return oldPlayer(dt);const x=input.x,y=input.y,c=cos(camYaw),n=sin(camYaw);input.x=x*c+y*n;input.y=y*c-x*n;oldPlayer(dt);input.x=x;input.y=y};
 window.parkInfo=()=>({map,off:fromPark?off:[0,0]});
