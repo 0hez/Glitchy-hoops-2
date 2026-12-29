@@ -1,5 +1,5 @@
 'use strict';
-// Logo, settings, one-time name, player select screen, developer console, banners and lock.
+// Logo, settings, one-time name, developer console, banners and lock.
 (()=>{
 const st=document.createElement('style');st.textContent=`#who,#mbtn,.padbtn{display:none!important}body:not(.inmenu) #devb{display:none!important}
 #logo{position:fixed;z-index:15;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);perspective:300px;pointer-events:none;display:none;font:italic 900 15px/1 system-ui;color:#fff;text-align:center}
@@ -54,17 +54,6 @@ function settings(at=0){const list=el('div',{className:'slist'}),side=el('div',{
  const s=screen('Controller Settings','This change will affect '+me.profile.name,el('div',{className:'sgrid'},list,side),
   [key('△','Reset to default',()=>{ROWS.forEach(r=>r[2]&&r[4](0));draw()}),key('○','Back',close)]);draw()}
 const gear=el('button',{className:'tile',type:'button',onclick:()=>settings()},el('b',{textContent:'Settings'}),el('span',{textContent:'Name, controls, music'}));gear.style.setProperty('--hue','#e0243a');$('carousel').append(gear);
-// select player screen
-function picker(src){const home=src[0].closest('.people').parentElement;let sel=0;
- const big=el('img',{alt:''}),name=el('div'),info=el('small'),cards=el('div',{className:'cards'});
- const close=()=>{s.remove();home.hidden=true},confirm=()=>{s.remove();src[sel].click()};
- const show=i=>{sel=i;const img=src[i].querySelector('img');big.src=img.src;name.textContent=src[i].querySelector('strong').textContent;const p=me.profile;info.textContent=[p.position,p.height&&Math.floor(p.height/12)+"'"+p.height%12+'"',p.weight&&p.weight+' lbs'].filter(Boolean).join(' | ');[...cards.children].forEach((c,j)=>c.classList.toggle('on',i==j))};
- src.forEach((b,i)=>cards.append(el('button',{type:'button',onclick:()=>show(i)},el('img',{src:b.querySelector('img').src,alt:''}),el('span',{textContent:b.querySelector('strong').textContent}))));
- const s=screen('SELECT PLAYER','♛ MyCAREER',el('main',{},el('div',{className:'hero'},big,el('div',{className:'plate'},name,info)),cards),
-  [key('✕','Select',confirm),key('○','Back',close),key('□','Random Player',()=>show(Math.random()*src.length|0)),key('≡','View Details',()=>alert([name.textContent,...[...src[sel].children].slice(2).map(c=>c.textContent)].join('\n')))]);show(0);
- // some portraits are drawn a moment later, so keep copying them
- const sync=setInterval(()=>{if(!s.isConnected)return clearInterval(sync);src.forEach((b,i)=>{const u=b.querySelector('img').src,c=cards.children[i].querySelector('img');if(c.src!=u)c.src=u;if(i==sel&&big.src!=u)big.src=u})},300)}
-const oldOpen=openPanel;openPanel=(n,...a)=>{oldOpen(n,...a);if(n=='builder'){const src=[...document.querySelectorAll('.people>button')];if(src.length)picker(src)}};
 // banner, lock, developer console
 let adminKey='',last={};const banner=el('div',{id:'banner',hidden:true}),lockText=el('div'),lock=el('div',{id:'lock',hidden:true},lockText,btn('Developer',()=>{adminKey=prompt('Admin key')||'';cmd('check')},'row2')),pin=el('div',{id:'pin',hidden:true});
 document.body.append(banner,lock,pin);

@@ -75,25 +75,24 @@ startMode=m=>{offSpot();spotArmed=true;document.body.classList.remove('inpark');
 new MutationObserver(()=>{const b=sel.querySelector('[data-a=go]');if(b&&sel.classList.contains('parksel')&&b.textContent!='Enter My Park')b.textContent='Enter My Park'}).observe(sel,{childList:true,subtree:true});
 function join(mode){last=[at[1],at[2]+(at[2]==24||at[2]==44?-10:9.8)];park=map;off=[at[1],at[2]];camYaw=0;camPitch=.36;arcadeTarget=0;card.hidden=true;startMode(mode);selecting=false;sel.hidden=true;fromPark=true;setCourt(park);document.body.classList.add('inpark')}
 function backToPark(){startMode('mypark');selecting=false;sel.hidden=true;$('end').hidden=true}
-function leave(){offSpot();spotArmed=true;document.body.classList.remove('inpark');park='';last=[-7.5,16];fromPark=false;portal=null;document.body.classList.remove('walk');card.hidden=true;setCourt(profile.court)}
+function leave(){offSpot();if(stroll){stroll=null;hop.hidden=true}used=null;spotArmed=true;document.body.classList.remove('inpark');park='';last=[-7.5,16];fromPark=false;portal=null;document.body.classList.remove('walk');card.hidden=true;setCourt(profile.court)}
 for(const id of['quit','leave']){const old=$(id).onclick;$(id).onclick=e=>{if(fromPark&&game.mode!='mypark')return backToPark();if(game.mode=='mypark')leave();old.call($(id),e)}}
 const btn=(text,fn)=>el('button',{type:'button',textContent:text,onclick:fn});
-const exitBtn=el('button',{id:'exitcourt',type:'button',textContent:'Leave',onclick:()=>backToPark()});document.body.append(exitBtn);
+const exitBtn=el('button',{id:'exitcourt',type:'button',textContent:'Leave',onclick:()=>window.leaveShootaround()});document.body.append(exitBtn);
 style.textContent+=`#exitcourt{display:none;position:fixed;z-index:30;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);padding:14px 24px;border-radius:14px;border:2px solid #fff6;background:#000c;color:#fff;font:800 17px system-ui}body.inpark #exitcourt{display:block}body.inpark #quit{display:none!important}`;
 // GOT NEXT circle on the side of every court
-const SPOT=8.1,side=x=>x>0?-1:1,spotX=c=>c[1]+side(c[1])*SPOT,GAP=[-1.8,1.8];let spotZ=0;let onSpot=null,spotArmed=true,hop_=0;
+let stroll=null,used=null;const SPOT=8.1,side=x=>x>0?-1:1,spotX=c=>c[1]+side(c[1])*SPOT,GAP=[-1.8,1.8];let spotZ=0;let onSpot=null,spotArmed=true,hop_=0;
 const offSpot=()=>{onSpot=null;hop_=0;document.body.classList.remove('onspot');window.netWait?.(null)};
 const inside=(x,z)=>COURTS.some(c=>abs(x-c[1])<7.7&&abs(z-c[2])<8.2);
 const status=el('div');
 const full=c=>!!window.gnState?.busy.includes(map+':'+c[0]);
-const enter=c=>{at=c;window.ghOnline=map+':'+c[0];join('practice');window.net.connect()};
+const enter=c=>{used={c,z:spotZ};at=c;window.ghOnline=map+':'+c[0];join('practice');window.net.connect()};
 let wait_=0;
 function getNext(c){wait_=0;
  onSpot=c;at=c;hop_=0;document.body.classList.add('onspot');status.textContent='Waiting for an opponent';
- card.replaceChildren(el('div',{textContent:'GOT NEXT · '+c[0]}),status,btn('Play CPU',()=>{at=c;join('park')}),btn('Hop off',()=>{if(!hop_)hop_=.3;window.netWait?.(null)}));card.hidden=false;
+ card.replaceChildren(el('div',{textContent:'GOT NEXT · '+c[0]}),status,btn('Play CPU',()=>{at=c;join('park')}),btn('Hop off',()=>{const d=side(c[1]);offSpot();spotArmed=false;at=null;card.hidden=true;stroll={t:0,turn:.4,left:.55,speed:.9,d,from:me.yaw}}));card.hidden=false;
  const key=map+':'+c[0];window.netWait?.(key,()=>enter(c))}
 function spotStep(dt){const d=side(onSpot[1]),x=spotX(onSpot),z=onSpot[2]+spotZ;
- if(hop_){const step=min(hop_,dt);hop_-=step;me.vx=.5*d;me.vz=0;me.x+=.5*step*d;if(hop_<=1e-4){me.vx=0;offSpot();spotArmed=false;at=null;card.hidden=true}return}
  const k=min(1,dt*10);me.x+=(x-me.x)*k;me.z+=(z-me.z)*k;me.vx=me.vz=0;me.yaw=-d*PI/2;
  if(full(onSpot)){wait_=0;const s=window.gnState;status.textContent='Game in progress · you’re '+(s?.pos>1?'#'+s.pos+' in line':'up next');return}
  // open court: 1.5 seconds on the circle, then the shootaround (a winner already there is matched at once)
@@ -122,6 +121,9 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  if(portal){portal.t+=dt;
   if(portal.out){me.vx=0;me.vz=portal.t>.35?3.4:0;me.z+=me.vz*dt;me.yaw=0;if(portal.t>1.5)portal=null}
   else{const k=min(1,dt*4);me.x+=(PORTAL[0]-me.x)*k;me.z+=(PORTAL[2]-me.z)*k;me.vx=me.vz=0;me.yaw+=dt*9*min(1,portal.t);if(portal.t>1.3&&!portal.open){portal.open=true;chooser()}}}
+ else if(stroll){const S=stroll,yaw=S.d*PI/2;S.t+=dt;me.vx=me.vz=0;
+  if(S.t<S.turn)me.yaw=mix(S.from,S.from+PI,smooth(S.t/S.turn));
+  else{const step=min(S.left,S.speed*dt);S.left-=step;me.yaw=yaw;me.x+=step*S.d;me.vx=S.speed*S.d;if(S.left<=1e-4){stroll=null;me.vx=0;if(S.scene)hop.hidden=true}}}
  else if(onSpot)spotStep(dt);
  else{const px=me.x,pz=me.z,n=max(1,hypot(input.x,input.y));const sx=input.x/n*(running?5.2:2.2),sy=input.y/n*(running?5.2:2.2);me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,BOUND[0],BOUND[1]);me.z=clamp(me.z+me.vz*dt,BOUND[2],BOUND[3]);
   // courts are sidelines only until you have next (walking off after a game is exempt)
@@ -133,7 +135,7 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  legsNow=legsNow?legsNow.map((l,i)=>mix3(l,W.legs[i],k)):W.legs;stepFeet(me.feet,me,D,dt,[],null);placeLegs(me,D,legsNow,0);me.J=solveSkeleton(D,toRigPose(me,pose,0,0,me.feet));
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
- if(onSpot)return;
+ if(onSpot||stroll)return;
  const c=cut?null:COURTS.find(c=>GAP.some(g=>hypot(me.x-spotX(c),me.z-c[2]-g)<.5));
  if(!c){spotArmed=true;card.hidden=true}else if(spotArmed){spotZ=me.z>c[2]?GAP[1]:GAP[0];getNext(c)}};
 // the purple bubble: see-through from outside, closing up solid around whoever it swallows
@@ -148,6 +150,9 @@ present=(view,dof)=>{if(game.mode=='mypark'){
 let cut=null;
 const hop=el('div',{id:'walkoff',hidden:true});document.body.append(hop);
 style.textContent+=`#walkoff{position:fixed;inset:0;z-index:60;pointer-events:none;border-block:11vh solid #000}#walkoff[hidden]{display:none}#walkoff button{pointer-events:auto;position:absolute;left:20%;right:20%;bottom:3vh;padding:16px;border:0;border-radius:30px;background:#e0243a;color:#fff;font:900 18px system-ui}`;
+// leaving a shootaround: cutscene from the court, out past the same GOT NEXT spot you stepped on
+window.leaveShootaround=()=>{const u=used,c=window.parkCourt();if(!u||!c||u.c[1]!=c[1]||u.c[2]!=c[2])return backToPark();
+ const d=side(c[1]);backToPark();camYaw=0;me.place(c[1]+d*5,c[2]+u.z,d*PI/2);spotArmed=false;stroll={t:0,turn:0,left:4.8,speed:1.9,d,from:me.yaw,scene:true};hop.hidden=false};
 window.walkOff=()=>{const[x,z]=off,court=COURTS.find(c=>c[1]==x&&c[2]==z);if(!court)return;const d=Math.sign(last[1]-z)||1;
  backToPark();camYaw=0;me.place(x,z,d>0?0:PI);cut={t:0,d};hop.hidden=false;};
 window.parkCourt=()=>fromPark&&COURTS.find(c=>c[1]==off[0]&&c[2]==off[1]);

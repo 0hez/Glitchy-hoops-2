@@ -36,7 +36,7 @@ function drop(id){others.get(id)?.tag.remove();others.delete(id)}
 // got next: wait in line for a court, or call with null to hop off
 window.netWait=(spot,go)=>{if(spot){waiting={spot,go};connect();send({t:'queue',spot})}else if(waiting){waiting=null;send({t:'unqueue'})}};
 function quit(){shut();send({t:'leave'});match=waiting=null;for(const o of others.values())o.tag.hidden=true;$('leave').click();if(game.mode!='menu')$('leave').click()}
-const pause=btn('II Pause',()=>ask(match?'Leaving counts as quitting':'Paused',btn('Resume',shut),...(window.ghOnline?[btn('Back to park',()=>{shut();$('leave').click()})]:[]),btn('Main menu',quit)),'gbtn');pause.style.left='10px';
+const pause=btn('II Pause',()=>ask(match?'Leaving counts as quitting':'Paused',btn('Resume',shut),...(window.ghOnline?[btn('Back to park',()=>{shut();if(match)$('leave').click();else window.leaveShootaround()})]:[]),btn('Main menu',quit)),'gbtn');pause.style.left='10px';
 const hide=btn('Hide buttons',()=>{const on=document.body.classList.toggle('clean');hide.textContent=on?'Show buttons':'Hide buttons'},'gbtn');hide.style.right='10px';
 document.body.append(pause,hide);
 // hold the screen still to fill the meter, let go to shoot
