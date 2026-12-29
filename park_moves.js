@@ -4,11 +4,6 @@ const FLIP={"dur": 2.17, "f": [[0.0, 0.0, 0.1, 0.192, -0.891, 0.43, 0.378, -0.26
 // Crawl (buy + equip in My Player, park only) and green-release backflip
 (()=>{let M={own:false,on:false};try{M=JSON.parse(localStorage.getItem('ghh-crawl'))||M}catch(e){}
 const keep=()=>{try{localStorage.setItem('ghh-crawl',JSON.stringify(M))}catch(e){}};
-let B={own:false,on:false};try{B=JSON.parse(localStorage.getItem('ghh-flip'))||B}catch(e){}
-const keepFlip=()=>{try{localStorage.setItem('ghh-flip',JSON.stringify(B))}catch(e){}};
-const buy=(S,price)=>{if(S.own)return true;if(me.profile.vc<price){flash('Not enough VC');return false}me.profile.vc-=price;S.own=true;saveProfile();return true};
-window.backflipMove={on:()=>B.on,label:()=>B.own?'Backflip':'Backflip (500 VC)',set:v=>{if(v&&!buy(B,500))return;B.on=v;keepFlip()}};
-window.crawlMove={on:()=>M.on,label:()=>M.own?'Crawl':'Crawl (300 VC)',set:v=>{if(v&&!buy(M,300))return;M.on=v;keep()}};
 window.crawling=()=>M.on&&game.mode=='mypark';
 window.parkMoveGroup=(group,chips)=>{const label=()=>[['off','Run'],['on',M.own?'Crawl':'Crawl (300 VC)']];
  const box=el('div'),draw=()=>{const was=box.firstChild?.open,g=group('Park move',chips(label(),M.on?'on':'off',id=>{
@@ -16,9 +11,9 @@ window.parkMoveGroup=(group,chips)=>{const label=()=>[['off','Run'],['on',M.own?
   M.on=id=='on';keep();if(M.on&&game.mode=='menu')setPreview('crawl');else if(game.mode=='menu')setPreview('idle');draw()}));g.open=was;box.replaceChildren(g)};draw();return box};
 let flip=null;
 addEventListener('load',()=>{
- const green=onGreen;onGreen=()=>{green();if(B.on&&game.shot&&!game.drive){flip={t:0};game.celebrate=null}};
- const step=updatePlayer;updatePlayer=dt=>{if(!flip)return step(dt);const x=input.x,y=input.y;input.x=input.y=0;step(dt);input.x=x;input.y=y;
-  flip.t+=dt*1.6;if(flip.t>=FLIP.dur||game.mode=='mypark'){flip=null;return}
+ const green=onGreen;onGreen=()=>{green();if(game.shot&&!game.drive){flip={t:-.3};game.celebrate=null}};
+ const step=updatePlayer;updatePlayer=dt=>{if(!flip)return step(dt);if(flip.t<0){flip.t=Math.min(0,flip.t+dt);return step(dt)}const x=input.x,y=input.y;input.x=input.y=0;step(dt);input.x=x;input.y=y;
+  flip.t+=dt;if(flip.t>=FLIP.dur||game.mode=='mypark'){flip=null;return}
   const D=me.character.dims,u=flip.t/FLIP.dur,i=Math.min(FLIP.th.length-1,u*(FLIP.th.length-1)|0),[a,h]=FLIP.th[i],W=window.clipFrame(FLIP,D,Math.min(u,.999));
   placeLegs(me,D,W.legs,0);me.J=solveSkeleton(D,toRigPose(me,W.pose,0,0,me.feet));
   const F=actorFwd(me.yaw),c=Math.cos(a),s=Math.sin(a),B=me.J.bones,C=[me.x,D.pelvis,me.z],lift=Math.max(0,h)*(D.legU+D.legL);
