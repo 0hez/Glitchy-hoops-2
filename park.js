@@ -87,15 +87,18 @@ const inside=(x,z)=>COURTS.some(c=>abs(x-c[1])<7.7&&abs(z-c[2])<8.2);
 const status=el('div');
 const full=c=>!!window.gnState?.busy.includes(map+':'+c[0]);
 const enter=c=>{at=c;window.ghOnline=map+':'+c[0];join('practice');window.net.connect()};
-function getNext(c){
+let wait_=0;
+function getNext(c){wait_=0;
  onSpot=c;at=c;hop_=0;document.body.classList.add('onspot');status.textContent='Waiting for an opponent';
  card.replaceChildren(el('div',{textContent:'GOT NEXT · '+c[0]}),status,btn('Play CPU',()=>{at=c;join('park')}),btn('Hop off',()=>{if(!hop_)hop_=.3;window.netWait?.(null)}));card.hidden=false;
  const key=map+':'+c[0];window.netWait?.(key,()=>enter(c))}
 function spotStep(dt){const d=side(onSpot[1]),x=spotX(onSpot),z=onSpot[2]+spotZ;
  if(hop_){const step=min(hop_,dt);hop_-=step;me.vx=.5*d;me.vz=0;me.x+=.5*step*d;if(hop_<=1e-4){me.vx=0;offSpot();spotArmed=false;at=null;card.hidden=true}return}
  const k=min(1,dt*10);me.x+=(x-me.x)*k;me.z+=(z-me.z)*k;me.vx=me.vz=0;me.yaw=-d*PI/2;
- const s=window.gnState;status.textContent='Game in progress · you’re '+(s?.pos>1?'#'+s.pos+' in line':'up next');
- if(!full(onSpot))status.textContent='Waiting for your opponent on the other circle'}
+ if(full(onSpot)){wait_=0;const s=window.gnState;status.textContent='Game in progress · you’re '+(s?.pos>1?'#'+s.pos+' in line':'up next');return}
+ // open court: 1.5 seconds on the circle, then the shootaround (a winner already there is matched at once)
+ status.textContent='Heading to the court…';wait_+=dt;
+ if(wait_>=1.5){const c=onSpot;offSpot();spotArmed=false;card.hidden=true;setTimeout(()=>{if(game.mode=='mypark')enter(c)},0)}}
 const tags=[];function spotTags(cam){const walking=game.mode=='mypark';for(let i=0;i<max(tags.length,COURTS.length*2);i++){const t=tags[i]||(tags[i]=document.body.appendChild(el('div',{className:'gn',textContent:'GOT NEXT',hidden:true}))),c=COURTS[i>>1];
  const x=c&&spotX(c),z=c&&c[2]+GAP[i&1],p=walking&&!selecting&&c&&hypot(me.x-x,me.z-z)<14&&cam.project([x,1,z]);t.hidden=!p;if(p)t.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`}}
 style.textContent+=`.gn{position:fixed;left:0;top:0;z-index:1;pointer-events:none;padding:1px 3px;border-radius:2px;background:#000a;border-bottom:1px solid #ffd23f;color:#fff;font:800 7px system-ui;white-space:nowrap}.gn[hidden]{display:none}body.walk.onspot #run{display:none}`;
