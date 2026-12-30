@@ -43,7 +43,7 @@ function startDrive(kind){
  const dunk=kind=='dunk',far=false,end=at(dunk?RR+.2:.45),td=dunk?(dist>2.4?dist-.5:max(min(dist,1.2),dist-.9)):dist,takeoff=at(td);
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.slide=null;game.shot=null;game.phase=kind;me.spin=0;me.back=0;
  const own=!(typeof cpu!='undefined'&&cpu),picks=own?myDunks():[];
- game.drive={da:DA+.09*max(0,dist-2.4),g:.14,style:picks.length?picks[random()*picks.length|0]:own&&DUNKS[me.profile.animations.dunk]?me.profile.animations.dunk:((l)=>l[random()*l.length|0])(Object.keys(DUNKS)),far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):far?.14:max(.14,(dist-3)/5.5),air:dunk?.5+.075*td:far?.2:max(0,min(dist,3)-.8)/5.5,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
+ game.drive={da:DA+.09*max(0,dist-2.4),g:.14,style:picks.length?picks[random()*picks.length|0]:own&&DUNKS[me.profile.animations.dunk]?me.profile.animations.dunk:((l)=>l[random()*l.length|0])(Object.keys(DUNKS)),far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-1.2?-1:1,lane:me.x<-1.2?-1:me.x>1.2?1:0,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):far?.14:max(.14,(dist-3)/5.5),air:dunk?.5+.075*td:far?.2:max(0,min(dist,3)-.8)/5.5,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
 function tryDunk(){const d=hypot(me.x-hoop[0],me.z-hoop[2]);
  if(d>DUNK_RANGE)flash('Get closer to dunk');else if(attr('dunk')<70)flash('Needs 70 Driving Dunk');else if(me.stamina<.15)flash('Too tired to dunk');else startDrive('dunk')}
 function startAttack(){
@@ -72,7 +72,7 @@ function onGreen(){
  game.celebrate={kind:an.celebration=='auto'?['fist','goggles','turn'][random()*3|0]:an.celebration,t:0,wait:true}}
 const LAYS=[[0,0,0,0,0,.58],[.28,-.05,0,0,.18,.55],[-.45,0,.05,.5,-.15,.6],[0,.14,.08,0,-.2,.4],[.2,-.35,.15,0,.3,.75],
  [-.3,.1,-.1,-.6,0,.55],[.4,.08,-.15,.35,.22,.7],[-.15,-.2,.2,-.3,.28,.45],[.1,.18,-.2,.8,-.1,.62],[-.35,-.1,0,0,-.28,.5]];
-function layupStyle(d,D){const f=layupStyle(d,D),[x,y,z,turn,roll,T]=LAYS[d.lay??=random()*LAYS.length|0];
+function layupStyle(d,D){const f=layupStyle(d,D),[x,y,z,turn,roll,T]=LAYS[d.lay??=(d.lane?[0,1]:[0,3,9])[random()*(d.lane?2:3)|0]];
  const w=sin(PI*clamp((d.u-.28)/.6,0,1)),o=[x*w*d.side,y*w,z*w],h=f.pose.h[d.side<0?1:0];
  h.w=add(h.w,o);f.ball=add(f.ball,o);f.pose.b[4]+=roll*w*d.side;f.pose.b[5]+=turn*w*d.side;return f}
 function layupRelease(){
@@ -108,7 +108,7 @@ function posterize(){
  const d=game.drive;if(d.hit||d.kind!='dunk'||!hasDefender()||rival.rag||rival.ankle||d.u<max(.36,(d.uMeet||0)-.04)||d.u>SLAM)return;
  const gap=hypot(rival.x-me.x,rival.z-me.z);if(gap>.75&&!(d.u>=(d.uMeet?d.uMeet+.02:.57)&&gap<1.3))return;d.hit=true;
  const f=norm([hoop[0]-me.x,0,hoop[2]-me.z]),s=(rival.x-me.x)*f[2]-(rival.z-me.z)*f[0]<0?-1:1;
- d.poster=true;d.side3=s;game.hitstop=.05;sfx.floor(9);d.cine=false}
+ d.poster=true;d.side3=d.side||s;game.hitstop=.05;sfx.floor(9);d.cine=false}
 function startFall(d){
  const f=norm([hoop[0]-d.start[0],0,hoop[2]-d.start[1]]),s=d.side3;d.fell=true;d.fallIn=null;
  rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z);rival.vx=rival.vz=0;lastFall=1-lastFall;
@@ -328,3 +328,10 @@ function update(dt){
  if(game.mode=='menu')updateMenu(dt);
  else{updatePlayer(dt);if(hasDefender()){updateRival(dt);solidBodies();if(!game.shot)game.contest=contestAmount()}}
  net.step(dt,game.ball);fx.step(dt)}
+
+// left-side dunks mirror the whole animation so the near hand finishes
+{const base=dunkFrame,flip=v=>v&&[-v[0],v[1],v[2]];
+dunkFrame=function(kind,D,u,from,...rest){const left=game.drive&&game.drive.side<0;
+ const f=base(kind,D,u,left?flip(from):from,...rest);if(!left||!f.pose.h)return f;
+ const h=f.pose.h.map(a=>a&&{...a,w:flip(a.w),f:flip(a.f),n:flip(a.n),pole:flip(a.pole)}).reverse(),b=f.pose.b.slice();b[4]*=-1;b[5]*=-1;
+ return{...f,ball:flip(f.ball),pose:{...f.pose,b,h}}}}

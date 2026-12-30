@@ -44,7 +44,7 @@ function cityPark(){for(const[,x,z]of NINE){box([x,-.07,z],[17.2,.1,18],[.72,.17
  for(const x of[-31,31])for(const z of[-11,22,55]){post(x,z,9,.16,[.15,.15,.17]);box([x,9.2,z],[1.6,.8,.3],[1,.97,.85],7)}
  for(const x of[-30.8,30.8])for(const z of[11,33])for(let k=0;k<4;k++)box([x+Math.sign(x)*k*.5,.25+k*.35,z],[.5,.12,6],[.6,.62,.66])}
 const add_=(m,p,S,id,col=[1,1,1],style=0)=>L.push({m,p,S,id,col,style}),box=(p,S,col,id=6)=>add_(cube,p,S,id,col),ball=(p,r,col,id=9)=>add_(sphere,p,[r,r,r],id,col),post=(x,z,h,r,col)=>add_(cyl,[x,h/2,z],[r,h,r],6,col);
-const PORTAL=[-11,2.5,12],PR=2.5;
+const PORTAL=[-11,2.5,12],PR=1.2;
 const house=(x,z,w,d,h,col,s=0,roof=[.3,.22,.18])=>{add_(cube,[x,h/2-.15,z],[w,h,d],4,col,s);box([x,h,z],[w+.3,.25,d+.3],roof)};
 const ring=fn=>{for(let i=0;i<11;i++){const x=-32+i*6.4;fn(x,-14,i);fn(x,38,i+4)}for(let i=0;i<7;i++){const z=-6+i*6.4;fn(-36,z,i+2);fn(36,z,i+7)}};
 const lamp=(x,z,col)=>{post(x,z,4,.14,[.15,.15,.17]);ball([x,4.1,z],.28,col,7)};
@@ -125,7 +125,7 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  if(!portal&&gap>PR+.8)armed=true;
  if(portal){portal.t+=dt;
   if(portal.out){me.vx=0;me.vz=portal.t>.35?3.4:0;me.z+=me.vz*dt;me.yaw=0;if(portal.t>1.5)portal=null}
-  else{const k=min(1,dt*4);me.x+=(PORTAL[0]-me.x)*k;me.z+=(PORTAL[2]-me.z)*k;me.vx=me.vz=0;me.yaw+=dt*9*min(1,portal.t);if(portal.t>1.3&&!portal.open){portal.open=true;chooser()}}}
+  else{if(portal.dir==null)portal.dir=me.z>PORTAL[2]?-1:1;const step=portal.t<.8?1.5:0;me.vx=0;me.vz=portal.dir*step;me.z+=me.vz*dt;me.x+=(PORTAL[0]-me.x)*min(1,dt*4);me.yaw=portal.dir>0?0:PI;if(portal.t>.9&&!portal.open){portal.open=true;chooser()}}}
  else if(stroll){const S=stroll,yaw=S.d*PI/2;S.t+=dt;me.vx=me.vz=0;
   if(S.t<S.turn)me.yaw=mix(S.from,S.from+PI,smooth(S.t/S.turn));
   else{const step=min(S.left,S.speed*dt);S.left-=step;me.yaw=yaw;me.x+=step*S.d;me.vx=S.speed*S.d;if(S.left<=1e-4){stroll=null;me.vx=0;if(S.scene)hop.hidden=true}}}
@@ -262,5 +262,5 @@ spotTags=cam=>{tags(cam);const walk=game.mode=='mypark'&&!selecting,q=walk&&hypo
  if(!walk||open)return;const inside=abs(me.x)<2.4&&me.z>front+.3;if(!inside){armed=true;return}
  if(armed){armed=false;open=true;fade.style.opacity=1;setTimeout(()=>{shop();setTimeout(()=>fade.style.opacity=0,500)},900)}};
 });
-window.parkApi={get C(){return COURTS},set C(v){COURTS=v},get B(){return BOUND},P:PORTAL,get map(){return map},set camYaw(v){camYaw=v}};
+window.parkApi={get C(){return COURTS},set C(v){COURTS=v},get B(){return BOUND},P:PORTAL,get map(){return map},get camYaw(){return camYaw},set camYaw(v){camYaw=v}};
 })();
