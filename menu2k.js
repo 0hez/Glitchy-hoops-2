@@ -62,7 +62,7 @@ function animations(body){const T=DATA.anims,an=()=>profile.animations;
 const NAMES={top:'Tops',bottom:'Bottoms',socks:'Socks',shoes:'Sneakers',sleeve:'Sleeve',head:'Headwear',extra:'Accessories'};
 function clothes(body,slots){body.append(el('div',{className:'cols'},...slots.map(s=>{const items=DATA.clothing[s],cur=profile.equipped[s],it=items[cur];
  const owned=(id,x)=>(me.character.model=='custom'&&!window.CFG?.chargeClothes)||!x.price||profile.owned.includes(id),label=(id,x)=>owned(id,x)?x.name:`${x.name} (${x.price} VC)`;
- const rows=[slot('Equipped',it.name,()=>chooser(NAMES[s],()=>Object.entries(items).map(([id,x])=>[id,label(id,x)]),()=>profile.equipped[s],id=>{const x=items[id];
+ const rows=[slot('Equipped',it.name,()=>chooser(NAMES[s],()=>Object.entries(items).filter(([id,x])=>!x.drip||profile.owned.includes(id)||id==profile.equipped[s]).map(([id,x])=>[id,label(id,x)]),()=>profile.equipped[s],id=>{const x=items[id];
    if(!owned(id,x)){if(profile.vc<x.price){flash('Not enough VC');return}profile.vc-=x.price;profile.owned.push(id)}profile.equipped[s]=id;changed(true)}))];
  if(profile.colors[cur])rows.push(el('div',{className:'row'},el('label',{textContent:'Colorway'}),...profile.colors[cur].map((c,i)=>el('input',{type:'color',value:c,'aria-label':['Main','Trim','Accent'][i]+' color',oninput:e=>{profile.colors[cur][i]=e.target.value;changed()}}))),
   slot('Material',DATA.fabrics[profile.fabrics[cur]],()=>chooser('Material',()=>DATA.fabrics.map((n,i)=>[i,n]),()=>profile.fabrics[cur],i=>{profile.fabrics[cur]=i;changed()})));

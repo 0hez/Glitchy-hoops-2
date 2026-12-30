@@ -14,7 +14,7 @@ const css=document.createElement('style');css.textContent=`#banner{z-index:995!i
 
 // ---------- prices and rewards ----------
 const G=window.GHH,copy=o=>JSON.parse(JSON.stringify(o));
-const clothes=Object.entries(DATA.clothing).flatMap(([slot,items])=>Object.entries(items).map(([id,it])=>({key:slot+'.'+id,it,def:it.price||0})));
+const clothes=Object.entries(DATA.clothing).flatMap(([slot,items])=>Object.entries(items).filter(([id,it])=>!it.drip).map(([id,it])=>({key:slot+'.'+id,it,def:it.price||0})));
 const DEF={point:25,chargeClothes:false,looks:[...G.PRICE],need:[...G.NEED],earn:{basket:10,green:15,win:500,career:250},clothes:Object.fromEntries(clothes.map(c=>[c.key,c.def]))};
 const num=(v,d,lo=0)=>Number.isFinite(v)?clamp(Math.round(v),lo,100000):d;
 function applyCfg(c={}){

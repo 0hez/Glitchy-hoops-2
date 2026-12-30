@@ -3,7 +3,7 @@ const SAVE_KEY='ghh.profile.v1';
 function defaultProfile(){
  const d=DATA,body={},colors={},fabrics={},equipped={top:'tank',bottom:'shorts',shoes:'low',socks:'crew',sleeve:'none',head:'none',extra:'none'};
  for(const k in d.body)body[k]=d.body[k][2];
- for(const slot in d.clothing)for(const id in d.clothing[slot]){const it=d.clothing[slot][id];if(it.colors){colors[id]=[...it.colors];fabrics[id]=it.fabric}}
+ for(const slot in d.clothing)for(const id in d.clothing[slot]){const it=d.clothing[slot][id];if(it.colors&&!it.drip){colors[id]=[...it.colors];fabrics[id]=it.fabric}}
  return{version:1,name:'ROOKIE',number:7,body,face:{jaw:0,nose:0,brow:0,cheek:0},look:{skin:'#8a5433',hair:1,hairColor:'#17110e'},
   attributes:{close:75,mid:72,three:72,handle:75,speed:74,dunk:72,stamina:75},
   animations:{jumpBase:'set',release1:'classic',release2:'high',releaseBlend:.3,dribbleStyle:'mocap',sizeUp:'rhythm',dunk:'mine',celebration:'auto',greenFx:'ring',meter:'bar'},
@@ -26,7 +26,8 @@ function sanitize(raw){
  a.releaseBlend=num(A.releaseBlend,0,1,a.releaseBlend);
  for(const slot in p.equipped)p.equipped[slot]=pick(raw.equipped?.[slot],DATA.clothing[slot],p.equipped[slot]);
  for(const id in p.colors){p.colors[id]=p.colors[id].map((d,i)=>color(raw.colors?.[id]?.[i],d));p.fabrics[id]=Math.round(num(raw.fabrics?.[id],0,DATA.fabrics.length-1,p.fabrics[id]))}
- if(Array.isArray(raw.owned))p.owned=raw.owned.filter(x=>typeof x=='string').slice(0,400);
+ for(const id of[...Object.values(p.equipped),...Object.keys(raw.colors||{}).filter(k=>raw.owned?.includes?.(k))]){const it=Object.values(DATA.clothing).find(s=>Object.hasOwn(s,id))?.[id];if(it?.drip){p.colors[id]=it.colors.map((d,i)=>color(raw.colors?.[id]?.[i],d));p.fabrics[id]=Math.round(num(raw.fabrics?.[id],0,DATA.fabrics.length-1,it.fabric))}}
+ if(Array.isArray(raw.owned))p.owned=raw.owned.filter(x=>typeof x=='string').slice(0,1500);
  p.vc=Math.round(num(raw.vc,0,1e7,p.vc));
  if(raw.grant!==1)p.vc=max(p.vc,3000); // one-time top-up for players saved before the 3,000 VC start
  p.court=pick(raw.court,DATA.courts,p.court);

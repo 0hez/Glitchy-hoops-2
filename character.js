@@ -207,7 +207,9 @@ function boot950Mesh(D){
  }
  return{v,ix}}
 // ---------- clothing. Every piece is cut from the body's own rings and weights, then offset outward, so it moves with the player.
-const TOPS={tank:{pat:1,t:.014,sl:0,neck:[.072,.13,.07],arm:1,num:1},retro:{pat:2,t:.014,sl:0,neck:[.066,.1,.06],arm:1,num:1},
+const TOPS={tank:{pat:1,t:.014,sl:0,neck:[.072,.13,.07],arm:1,num:1},shirt:{pat:6,t:.019,sl:.95,neck:[.07,.07,.045],flap:1},shirtss:{pat:3,t:.02,sl:.4,neck:[.07,.075,.048],flap:1},
+ bomber:{pat:8,t:.029,sl:.95,neck:[.07,.06,.045],collar:.022,loose:1},coach:{pat:8,t:.025,sl:.95,neck:[.07,.07,.045],flap:1,loose:1},
+ puffer:{pat:8,t:.045,sl:.95,neck:[.074,.06,.045],collar:.05,loose:1},retro:{pat:2,t:.014,sl:0,neck:[.066,.1,.06],arm:1,num:1},
  tee:{pat:3,t:.017,sl:.37,neck:[.07,.075,.045],num:1},striped:{pat:4,t:.017,sl:.37,neck:[.07,.075,.045]},polo:{pat:5,t:.017,sl:.36,neck:[.068,.07,.045]},
  longsleeve:{pat:6,t:.016,sl:.95,neck:[.07,.07,.045]},compression:{pat:7,t:.0075,sl:.95,neck:[.066,.055,.04],tight:1},
  warmup:{pat:8,t:.028,sl:.95,neck:[.07,.06,.045],collar:.055,loose:1},varsity:{pat:9,t:.031,sl:.95,neck:[.072,.065,.045],collar:.022,loose:1},
@@ -216,7 +218,8 @@ const BOTTOMS={shorts:{pat:15,t:.017,end:.47,flare:.022},longshorts:{pat:15,t:.0
  compresspants:{pat:7,t:.0055,end:.95,tight:1},jeans:{pat:11,t:.016,end:.96,flare:.014},cargo:{pat:12,t:.022,end:.95,flare:.016,pockets:1},
  baggy:{pat:13,t:.031,end:.95,flare:.012,cuff:1},joggers:{pat:14,t:.022,end:.93,flare:-.008,cuff:1},tights:{pat:15,t:.017,end:.45,flare:.02,under:1}};
 const SHOES={low:{top:1,pat:16},mid:{top:.9,pat:16},high:{top:.82,pat:16},runner:{top:.95,pat:22},retrokicks:{top:.83,pat:16},boot:{top:.74,pat:23,fat:1.08}};
-function garment(D,slot,id,worn){
+const baseOf=(slot,id)=>DATA.clothing[slot]?.[id]?.base||id;
+function garment(D,slot,item,worn){const id=baseOf(slot,item);
  const B=meshBuilder(),inside=[],{torso,limbs}=bodyParts(D),P=D.pelvis,T=D.top,k=D.k;let hide=0,pat=0;
  // a sleeve / leg / torso shell. o: s0,s1,off(u,s,a),zone,edge(u,a,s,p),side(keeps trouser legs apart)
  const shell=(part,o)=>sheet(B,inside,o.seg||36,o.rings||30,(i,u)=>{const a=i*2*PI,s=mix(o.s0,o.s1,u),q=sample(part,s),ca=cos(a),sa=sin(a),off=o.off(u,s,a);
@@ -225,7 +228,7 @@ function garment(D,slot,id,worn){
  const len=part=>abs(part[part.length-1].c[1]-part[0].c[1])||.6;
  const fold=(s,a,at,amt)=>amt*Math.exp(-(((s-at)/.07)**2))*(.5+.5*sin(s*150+sin(a*3)*2.2));
  const ell=(x,y,cx,cy,rx,ry)=>(hypot((x-cx)/rx,(y-cy)/ry)-1)*min(rx,ry);
- if(slot=='top'){const G=TOPS[id]||TOPS.tee;pat=G.pat;const s0=G.tight?.19:G.loose?.13:.15,[nw,nf,nb]=G.neck,under=BOTTOMS[worn?.bottom]?.t||.017;
+ if(slot=='top'){const G=TOPS[id]||TOPS.tee;pat=G.pat;const s0=G.tight?.19:G.loose?.13:.15,[nw,nf,nb]=G.neck,under=BOTTOMS[baseOf('bottom',worn?.bottom)]?.t||.017;
   shell(torso,{s0,s1:.975,rings:56,seg:64,reg:2,
    off:(u,s,a)=>{const drape=G.tight?0:smooth((.62-s)/.4)*(G.loose?.02:.012),hem=G.tight?0:max(0,under-G.t+.012)*smooth((.34-s)/.15),sh=smooth((s-.82)/.12);
      return mix(G.t+drape+hem+(G.tight?0:fold(s,a,.3,.006)+fold(s,a,.72,.0025)*abs(cos(a))),G.arm?.012:G.t*.75,sh)},
@@ -239,7 +242,7 @@ function garment(D,slot,id,worn){
     edge:(u,a,q)=>(end-q)*L});
    if(end>.5)hide|=maskOf('shoulder','upperR','upperL','foreR','foreL')}
   if(G.collar)tube(B,inside,[...Array(17)].map((_,i)=>{const a=i/16*2*PI;return[cos(a)*(nw+.004),T+.05-max(0,sin(a))*.035,-.004+sin(a)*(sin(a)>0?.092:.078)]}),()=>G.collar*.42,{1:.8,2:.2},{seg:8,reg:2,z:1});
-  if(id=='polo')for(const s of[1,-1])sheet(B,inside,8,4,(i,j)=>{const a=PI/2+s*mix(.13,2.9,i),r=nw+.006+j*(.03+.018*(i<.15)),dip=max(0,sin(a));
+  if(id=='polo'||G.flap)for(const s of[1,-1])sheet(B,inside,8,4,(i,j)=>{const a=PI/2+s*mix(.13,2.9,i),r=nw+.006+j*(.03+.018*(i<.15)),dip=max(0,sin(a));
     return{p:[cos(a)*r*1.05,T+.062-dip*.055-j*.022-(i<.12)*j*.012,-.004+sin(a)*(.072+j*.036+dip*.012)],c:[0,T-.1,0],z:1}},{1:1},2);
   if(G.hood){ // folded hood resting on the upper back, its opening wrapped round the neck
    sheet(B,inside,32,14,(i,v)=>{const a=PI+i*PI,x=cos(a),z=sin(a),r=1-v*.35,drop=sin(v*PI*.5);return{p:[x*(.088+.055*sin(v*PI))*r,T+.055-drop*.2*(-z),-.012+z*(.078+.085*sin(v*PI*.85))],c:[0,T-.05,0],e:1}},{1:1},2);
@@ -286,7 +289,7 @@ function garment(D,slot,id,worn){
     const brim=(dy,z)=>sheet(B,inside,28,8,(i,v)=>{const a=mix(.42,PI-.42,i),q=scalp(H,dir>0?a:-a,line(dir>0?a:-a)+.002,.013),reach=v*.078*pow(sin(PI*clamp(i*.9+.05,0,1)),.55);
       return{p:[q[0]*(1+v*.08),q[1]+dy-v*.006-pow(abs(i-.5)*2,2)*.014*v,q[2]+dir*reach],c:[q[0],q[1]+(dy<0?.05:-.05),q[2]],s:i,t:v,z,e:(1-v)*.078+.001}},w_,0);
     brim(0,0);brim(-.0065,2);blob(B,inside,[0,H+.157,-.008],[.009,.005,.009],{w:w_,reg:0,zone:1},10)}}}
- if(slot=='extra'){const H=D.head,th=(TOPS[worn?.top]||TOPS.tee).t;
+ if(slot=='extra'){const H=D.head,th=(TOPS[baseOf('top',worn?.top)]||TOPS.tee).t;
   if(id=='chain'){pat=20;for(let n=0;n<34;n++){const a=n/34*2*PI,f=max(0,sin(a)),x=cos(a)*.074,y=T+.05-pow(f,1.7)*.17,z=sin(a)>0?mix(.07,.114+th,smooth(f*1.3)):-.004+sin(a)*(.07+th*.5);
      blob(B,inside,[x,y,z],n%2?[.0085,.006,.005]:[.006,.0085,.005],{w:{1:1},reg:2,zone:0},8)}
    blob(B,inside,[0,T-.145,.12+th],[.022,.027,.008],{w:{1:1},reg:2,zone:1},14)}
@@ -294,7 +297,7 @@ function garment(D,slot,id,worn){
      tube(B,inside,[[s*.064,H+.015,.11],[s*.098,H+.018,.06],[s*.108,H+.022,-.02],[s*.085,H+.024,-.085],[0,H+.026,-.122]],()=>.005,w_,{reg:0,z:1})}
     tube(B,inside,[[-.011,H+.018,.117],[0,H+.024,.122],[.011,H+.018,.117]],()=>.0035,w_,{reg:0})}
   if(id=='wristbands'){pat=17;for(const s of[1,-1])shell(limbs[s].arm,{s0:.86,s1:.95,rings:6,reg:armReg(s),off:u=>.006+.003*sin(PI*u),edge:u=>min(u,1-u)*.06+.006})}
-  if(id=='kneepads'){pat=21;const o=BOTTOMS[worn?.bottom]?.end>.8?BOTTOMS[worn.bottom].t+.008:.008;for(const s of[1,-1])shell(limbs[s].leg,{s0:.43,s1:.59,rings:16,reg:legReg,off:(u,q,a)=>o+.004*sin(PI*u)+.009*pow(max(0,sin(a)),2)*sin(PI*u),edge:u=>min(u,1-u)*.1})}}
+  if(id=='kneepads'){pat=21;const low=BOTTOMS[baseOf('bottom',worn?.bottom)],o=low?.end>.8?low.t+.008:.008;for(const s of[1,-1])shell(limbs[s].leg,{s0:.43,s1:.59,rings:16,reg:legReg,off:(u,q,a)=>o+.004*sin(PI*u)+.009*pow(max(0,sin(a)),2)*sin(PI*u),edge:u=>min(u,1-u)*.1})}}
  return{mesh:B.ix.length?B.finish(inside):null,hide,pat}}
 const w_={2:1};
 // One program for skin, hair and every fabric; colorways are uniforms. x = (edge distance, around, along).
@@ -303,7 +306,8 @@ layout(location=4)in vec3 mm;layout(location=5)in vec3 mf;layout(location=6)in v
 uniform mat4 VP,bones[15];uniform vec3 sway;uniform float hairY;uniform vec2 body;uniform vec4 face;out vec3 p,n,b,bn,x;flat out int reg,zone;
 void main(){vec3 q=a+mm*body.x+mf*body.y+f0*face.x+f1*face.y+f2*face.z+f3*face.w;
 mat4 m=bones[int(sk.x)]*sk.z+bones[int(sk.y)]*(1.-sk.z);p=(m*vec4(q,1)).xyz;if(hairY>0.)p+=sway*pow(clamp((hairY+.05-a.y)/.25,.04,1.5),1.4);n=mat3(m)*nn;b=a;bn=nn;x=ex;reg=int(meta.x+.5);zone=int(meta.y+.5);gl_Position=VP*vec4(p,1);}`,
-lit+`in vec3 p,n,b,bn,x;flat in int reg,zone;out vec4 o;uniform int hide,pat;uniform vec3 colA,colB,colC;uniform float fabric,kind,decal,decalTop,headY;uniform vec2 hat;uniform sampler2D names;
+lit+`in vec3 p,n,b,bn,x;flat in int reg,zone;out vec4 o;uniform int hide,pat;uniform vec3 colA,colB,colC;uniform float fabric,kind,decal,decalTop,headY;uniform vec2 hat;uniform sampler2D names,drip;uniform float dripOn;
+float side_(float s){return abs(s);}
 float line(float d,float w){return 1.-smoothstep(w,w+fwidth(d)+.0004,abs(d));}
 void main(){if(((hide>>reg)&1)==1)discard;
 if(kind>1.5&&hat.x>-1.&&b.y>headY+hat.x+hat.y*b.z)discard;
@@ -341,6 +345,14 @@ else if(kind<1.5){float e=x.x,s=x.y,t=x.z,ca=cos(s),sa=sin(s),g=1.;
  if(pat==20){rough=.18;spec=.6;g=1.+.25*no(b.xy*300.);}
  if(pat==21){if(sa>.55&&abs(t-.51)<.055){g*=.8+.2*step(.5,fract(t*70.));}if(e<.008)c=colB;}
  if(pat==24){g*=.9+.16*sin(s*9.+t*14.)*sin(t*22.);rough=.25;spec=.12;}
+ if(dripOn>.5){vec3 base=c;vec2 dx=dFdx(b.xy),dy=dFdy(b.xy);float u=fract(s/6.2831853),pelvis=decalTop-(headY-decalTop)*0.;
+   if(dripOn>2.5){if(zone==0){float h=b.y/.9;c=textureGrad(drip,vec2((t+.1)/.33,(1.-h/.14)*.5),dx*3.,dy*3.).rgb;
+       if(side_(s)<.024&&t>.012&&t<.12&&bn.y>.25){float l=abs(fract(t*48.+abs(s)*9.)-.5);c=l<.2?colC:c*.6;}if(h<.008)g*=.75;}else c=zone==2?colC:colA;rough=.4;spec=.05;}
+   else if(dripOn>1.5){c=textureGrad(drip,vec2(u,clamp((decalTop-.33-b.y)/1.12,.004,.996)*.5),dx*.45,dy*.45).rgb;}
+   else{c=textureGrad(drip,vec2(u,clamp((decalTop+.13-b.y)/.66,.004,.996)*.5),dx*.75,dy*.75).rgb;
+     if(zone==0&&abs(bn.z)>.3){bool fr=bn.z>0.;vec2 q=vec2(.5+(fr?b.x:-b.x)/(fr?.3:.32),(decalTop+(fr?.07:.09)-b.y)/(fr?.36:.4));
+       if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 pr=textureGrad(drip,vec2(q.x*.5+(fr?0.:.5),.5+q.y*.5),dx*1.6,dy*1.6);c=mix(c,pr.rgb,pr.a*smoothstep(.3,.5,abs(bn.z)));}}
+     if(e<.01)c*=.7;}}
  if(fabric<.5)g*=.95+.1*no(vec2(b.x+b.z,b.y)*240.);
  else if(fabric<1.5){vec2 h=fract(vec2(b.x+b.z,b.y)*150.)-.5;float fade=clamp(1.-fwidth(b.y*150.)*2.,0.,1.);g*=1.+(.05-.22*smoothstep(.34,.18,length(h)))*fade;rough=.45;spec=.05;}
  else if(fabric<2.5){rough=.14;spec=.14;}
@@ -364,7 +376,7 @@ function createCharacter(){
   build(p){P=p;D=dimensions(p.body);for(const q of parts)q.gpu.free();parts=[];hide=0;
    const push=(m,info)=>{const gpu=upload(m);if(gpu)parts.push({gpu,...info})};
    push(bodyMesh(D),{kind:0,body:true});push(headMesh(D),{kind:0});push(hairMesh(D,p.look.hair),{kind:2,hair:true});
-   for(const slot of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p.equipped[slot];if(!id||id=='none')continue;const g=garment(D,slot,id,p.equipped);hide|=g.hide;if(slot=='shoes'&&g.mesh){const v=g.mesh.v,L=bodyParts(D).limbs;for(let i=0;i<v.length;i+=32)if(v[i+1]<.14*D.k){const a=L[v[i]*L[1].an[0]>0?1:-1].an;v[i]=a[0]+(v[i]-a[0])*.86;v[i+1]*=.9;v[i+2]=a[2]+(v[i+2]-a[2])*.82}}push(g.mesh,{kind:1,id,pat:g.pat,decal:slot=='top'&&TOPS[id]?.num?1:0})}
+   for(const slot of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p.equipped[slot];if(!id||id=='none')continue;const g=garment(D,slot,id,p.equipped);hide|=g.hide;if(slot=='shoes'&&g.mesh){const v=g.mesh.v,L=bodyParts(D).limbs;for(let i=0;i<v.length;i+=32)if(v[i+1]<.14*D.k){const a=L[v[i]*L[1].an[0]>0?1:-1].an;v[i]=a[0]+(v[i]-a[0])*.86;v[i+1]*=.9;v[i+2]=a[2]+(v[i+2]-a[2])*.82}}const art=DATA.clothing[slot][id]?.drip?(slot=='shoes'?3:slot=='bottom'?2:1):0;if(DATA.clothing[slot][id]?.colors){p.colors[id]||=[...DATA.clothing[slot][id].colors];p.fabrics[id]??=DATA.clothing[slot][id].fabric}push(g.mesh,{kind:1,id,art,pat:art?-1:g.pat,decal:slot=='top'&&TOPS[id]?.num?1:0})}
    this.paintNames()},
   paintNames(){const x=nameCanvas.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';const f=s=>`900 ${s}px "Big Shoulders Display",Impact,sans-serif`;
    x.font=f(46);x.fillText(P.name,128,42,236);x.font=f(150);x.fillText(P.number,128,156);x.font=f(120);x.fillText(P.number,384,120);
@@ -379,6 +391,8 @@ function createCharacter(){
    for(const q of parts){let c;
     if(q.kind==0){const s=hex(P.look.skin);c=[s,hex(P.look.hairColor),s]}else if(q.kind==2){const h=hex(P.look.hairColor);c=[h,h,h]}
     else c=(tint?.[q.id]||P.colors[q.id]).map(hex);
+    if(q.art){const t=DripArt.texture(q.id,tint?.[q.id]||P.colors[q.id]);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,t);gl.activeTexture(gl.TEXTURE0)}
+    gl.uniform1i(skinProg.loc('drip'),7);gl.uniform1f(skinProg.loc('dripOn'),q.art||0);
     skinProg.use({sway,hairY:q.hair?Hy:0,colA:c[0],colB:c[1],colC:c[2],fabric:q.kind==1?P.fabrics[q.id]:0,kind:q.kind,decal:q.decal?1:0,hat});
     gl.uniform1i(skinProg.loc('pat'),q.pat||0);
     gl.uniform1i(skinProg.loc('hide'),q.body?hide:0);gl.bindVertexArray(q.gpu.vao);gl.drawElements(gl.TRIANGLES,q.gpu.count,gl.UNSIGNED_INT,0)}

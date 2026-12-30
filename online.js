@@ -21,7 +21,7 @@ let ws=null,match=null,others=new Map(),waiting=null;
 const send=d=>{if(ws?.readyState==1)ws.send(JSON.stringify(d))};
 const vs=el('div',{id:'vs'});document.body.append(vs);
 function connect(){if(ws&&ws.readyState<2)return;ws=new WebSocket(location.origin.replace(/^http/,'ws'));
- ws.onopen=()=>send({t:'hello',p:me.profile,m:me.character.model});
+ ws.onopen=()=>send({t:'hello',p:{...me.profile,owned:[]},m:me.character.model});
  ws.onclose=()=>{for(const id of[...others.keys()])drop(id);if(match){match=null;shut();flash('Connection lost')}if(game.mode!='menu')setTimeout(connect,3000)};
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
   if(d.t=='hello')add(d);else if(d.t=='bye')drop(d.id);

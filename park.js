@@ -231,30 +231,39 @@ const fade=document.body.appendChild(el('div',{id:'fade'}));sign=document.body.a
 // front view painter: draws the real 3D meshes (farthest triangles first)
 function paint(cv,layers){const x=cv.getContext('2d'),T=[];let lo=[9,9],hi=[-9,-9];x.clearRect(0,0,cv.width,cv.height);
  const cr=Math.cos(cv.rot||0),sr=Math.sin(cv.rot||0);
- for(const{m,col,hide}of layers){if(!m)continue;const v=m.v.slice();for(let o=0;o<v.length;o+=32)for(const k of[0,3]){const a=v[o+k],b=v[o+k+2];v[o+k]=a*cr+b*sr;v[o+k+2]=b*cr-a*sr}for(let i=0;i<m.ix.length;i+=3){const t=[0,1,2].map(j=>m.ix[i+j]*32);if(hide&&hide>>Math.round(v[t[0]+9])&1)continue;
+ for(const{m,col,hide,sample}of layers){if(!m)continue;const v=m.v.slice();for(let o=0;o<v.length;o+=32)for(const k of[0,3]){const a=v[o+k],b=v[o+k+2];v[o+k]=a*cr+b*sr;v[o+k+2]=b*cr-a*sr}for(let i=0;i<m.ix.length;i+=3){const t=[0,1,2].map(j=>m.ix[i+j]*32);if(hide&&hide>>Math.round(v[t[0]+9])&1)continue;
    const pts=t.map(o=>[v[o],v[o+1]]);for(const p of pts)for(const k of[0,1]){lo[k]=min(lo[k],p[k]);hi[k]=max(hi[k],p[k])}
-   T.push([(v[t[0]+2]+v[t[1]+2]+v[t[2]+2])/3,pts,col,.45+.55*abs(v[t[0]+5])])}}
+   T.push([(v[t[0]+2]+v[t[1]+2]+v[t[2]+2])/3,pts,sample?sample(m.v,t):col,.45+.55*abs(v[t[0]+5])])}}
  const S=.92*min(cv.width/(hi[0]-lo[0]),cv.height/(hi[1]-lo[1])),cx=(lo[0]+hi[0])/2,cy=(lo[1]+hi[1])/2;
  for(const[,p,c,l]of T.sort((a,b)=>a[0]-b[0])){x.beginPath();p.forEach((q,i)=>x[i?'lineTo':'moveTo'](cv.width/2+(q[0]-cx)*S,cv.height/2-(q[1]-cy)*S));x.closePath();x.fillStyle=x.strokeStyle=`rgb(${[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)*l|0)})`;x.fill();x.stroke()}}
 function wear(p){const D=me.character.dims,out=[];let hide=0;
- for(const s of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p[s];if(!id||id=='none')continue;const g=garment(D,s,id,p);hide|=g.hide;out.push({m:g.mesh,col:me.profile.colors[id]?.[0]||DATA.clothing[s][id].colors?.[0]||'#888888'})}
+ for(const s of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p[s];if(!id||id=='none')continue;const g=garment(D,s,id,p);hide|=g.hide;const it=DATA.clothing[s][id],col=me.profile.colors[id]?.[0]||it.colors?.[0]||'#888888';out.push({m:g.mesh,col,sample:it.drip&&DripArt.sampler(id,me.profile.colors[id]||it.colors,D)})}
  const skin=me.profile.look.skin;return[{m:bodyMesh(D),col:skin,hide},{m:headMesh(D),col:skin},{m:hairMesh(D,me.profile.look.hair),col:me.profile.look.hairColor},...out]}
 const NAMES={top:'TOPS',bottom:'BOTTOMS',shoes:'KICKS',socks:'SOCKS',head:'HEADWEAR',sleeve:'SLEEVES',extra:'EXTRAS'};
-function shop(slot,pick){const p=me.profile,box_=document.getElementById('shop')||document.body.appendChild(el('div',{id:'shop'})),grid=el('div',{className:'g'}),you=el('canvas',{width:300,height:760});
+const DRIPS={tee:'T-SHIRTS',hoodie:'HOODIES',jacket:'JACKETS',shirt:'SHIRTS',jeans:'JEANS',shoe:'SNEAKERS'},PER=12,dripSlot=c=>c=='jeans'?'bottom':c=='shoe'?'shoes':'top';
+let jobs=[];const pump=()=>{const j=jobs.shift();if(!j)return;j();requestAnimationFrame(pump)},later=f=>{if(!jobs.length)requestAnimationFrame(pump);jobs.push(f)};
+function shop(sec,pick,page){const p=me.profile,box_=document.getElementById('shop')||document.body.appendChild(el('div',{id:'shop'})),grid=el('div',{className:'g'}),you=el('canvas',{width:300,height:760});
+ const drip=sec in DRIPS,slot=drip?dripSlot(sec):sec,all=drip?DRIP.list.filter(i=>i.cat==sec):[];
  grid.style.setProperty('--n',slot?2:3);pick??=slot&&p.equipped[slot];
- const out=()=>{box_.remove();open=false;me.place(0,front-3,PI)};
- if(!slot)for(const s of Object.keys(NAMES))if(DATA.clothing[s]){const th=el('canvas',{width:160,height:160}),id=Object.keys(DATA.clothing[s]).find(k=>k!='none');
-  grid.append(el('button',{type:'button',className:'c',onclick:()=>shop(s)},th,el('span',{textContent:NAMES[s]}),el('b',{textContent:'Enter'})));
-  if(id)requestAnimationFrame(()=>paint(th,[{m:garment(me.character.dims,s,id,p.equipped).mesh,col:p.colors[id]?.[0]||DATA.clothing[s][id].colors?.[0]||'#888888'}]))}
- for(const[id,it]of Object.entries(slot?DATA.clothing[slot]:{})){const own=!it.price||p.owned.includes(id),th=el('canvas',{width:160,height:160});
-  const c=el('button',{type:'button',className:'c'+(pick==id?' on':''),onclick:()=>{if(pick!=id)return shop(slot,id);if(!own){if(p.vc<it.price){flash('Not enough VC');return}p.vc-=it.price;p.owned.push(id)}p.equipped[slot]=id;saveProfile();me.character.build(p);shop(slot,id)}},
+ if(drip&&page==null)page=max(0,Math.floor(all.findIndex(i=>i.id==pick)/PER));
+ const pages=Math.ceil(all.length/PER);
+ const out=()=>{jobs=[];box_.remove();open=false;me.place(0,front-3,PI)};jobs=[];
+ const tile=(title,onclick,draw)=>{const th=el('canvas',{width:160,height:160});grid.append(el('button',{type:'button',className:'c',onclick},th,el('span',{textContent:title}),el('b',{textContent:'Enter'})));later(()=>draw(th))};
+ if(!slot){for(const[c,title]of Object.entries(DRIPS))tile(title+' · 100',()=>shop(c),th=>DripArt.thumb(th,DRIP.list.find(i=>i.cat==c&&i.design==1)));
+  for(const s of Object.keys(NAMES))if(DATA.clothing[s]){const id=Object.keys(DATA.clothing[s]).find(k=>k!='none'&&!DATA.clothing[s][k].drip);
+   tile('CLASSIC '+NAMES[s],()=>shop(s),th=>id&&paint(th,[{m:garment(me.character.dims,s,id,p.equipped).mesh,col:p.colors[id]?.[0]||DATA.clothing[s][id].colors?.[0]||'#888888'}]))}}
+ const entries=drip?all.slice(page*PER,(page+1)*PER).map(i=>[i.id,DATA.clothing[slot][i.id]]):slot?Object.entries(DATA.clothing[slot]).filter(([i,x])=>!x.drip):[];
+ for(const[id,it]of entries){const own=!it.price||p.owned.includes(id),th=el('canvas',{width:160,height:160});
+  const c=el('button',{type:'button',className:'c'+(pick==id?' on':''),onclick:()=>{if(pick!=id)return shop(sec,id,page);if(!own){if(p.vc<it.price){flash('Not enough VC');return}p.vc-=it.price;p.owned.push(id)}p.equipped[slot]=id;me.character.build(p);saveProfile();shop(sec,id,page)}},
    th,el('span',{textContent:it.name}),el('b',{textContent:p.equipped[slot]==id?'Equipped':!own?'🪙 '+it.price:pick==id?'Tap to equip':'Owned'}));
-  if(id!='none')requestAnimationFrame(()=>paint(th,[{m:garment(me.character.dims,slot,id,p.equipped).mesh,col:p.colors[id]?.[0]||it.colors?.[0]||'#888888'}]));grid.append(c)}
+  if(id!='none')later(()=>it.drip?DripArt.thumb(th,DRIP.items[id],p.colors[id]):paint(th,[{m:garment(me.character.dims,slot,id,p.equipped).mesh,col:p.colors[id]?.[0]||it.colors?.[0]||'#888888'}]));grid.append(c)}
+ if(DRIP.items[pick])p.colors[pick]||=[...DRIP.items[pick].colors];
+ const turn=d=>{shop(sec,pick,(page+d+pages)%pages)},pager=drip&&el('div',{style:'display:flex;justify-content:space-between;align-items:center;padding:4px'},btn('‹ Prev',()=>turn(-1)),el('span',{textContent:`Page ${page+1} of ${pages}`}),btn('Next ›',()=>turn(1)));
  const repaint=()=>{saveProfile();me.character.build(p);paint(you,wear({...p.equipped,...(slot?{[slot]:pick}:{})}))},
   color=(label,value,set)=>el('label',{style:'display:flex;flex-direction:column;align-items:center;gap:2px'},el('input',{type:'color',value,style:'width:40px;height:32px',oninput:e=>{set(e.target.value);repaint()}}),label),
   it_=slot&&DATA.clothing[slot][pick],bar=el('div',{style:'display:flex;justify-content:space-around;padding:6px'},color('Skin',p.look.skin,v=>p.look.skin=v));
  if(p.colors[pick]&&(!it_.price||p.owned.includes(pick)))bar.append(...p.colors[pick].map((c,i)=>color(['Main','Trim','Accent'][i],c,v=>p.colors[pick][i]=v)));
- box_.replaceChildren(el('div',{className:'l'},el('h3',{textContent:slot?NAMES[slot]:'DRIP DISTRICT'}),grid,bar,btn('Back',slot?()=>shop():out)),el('div',{className:'r'},el('div',{className:'v',textContent:'🪙 '+p.vc+' VC'}),you));
+ box_.replaceChildren(el('div',{className:'l'},el('h3',{textContent:drip?DRIPS[sec]:slot?'CLASSIC '+NAMES[slot]:'DRIP DISTRICT'}),grid,...(drip?[pager]:[]),bar,btn('Back',slot?()=>shop():out)),el('div',{className:'r'},el('div',{className:'v',textContent:'🪙 '+p.vc+' VC'}),you));
  const worn={...p.equipped,...(slot?{[slot]:pick}:{})},draw=()=>paint(you,wear(worn)),chip=(v,label,set)=>el('input',{type:'color',value:v,'aria-label':label,style:'width:34px;height:34px;padding:0;border:0',oninput:e=>{set(e.target.value);saveProfile();draw()},onchange:()=>me.character.build(p)});
  let dx=null;you.style.touchAction='none';you.onpointerdown=e=>{dx=e.clientX;you.setPointerCapture(e.pointerId)};you.onpointermove=e=>{if(dx===null)return;you.rot=(you.rot||0)+(e.clientX-dx)*.015;dx=e.clientX;draw()};you.onpointerup=you.onpointercancel=()=>dx=null;
  draw()}

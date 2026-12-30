@@ -71,7 +71,7 @@ function renderTab(){
  if(slotsFor)for(const slot of slotsFor){
   const owned=(id,it)=>(me.character.model=='custom'&&!window.CFG?.chargeClothes)||!it.price||p.owned.includes(id),cur=p.equipped[slot];
   add_(group({top:'Tops',bottom:'Bottoms',socks:'Socks',shoes:'Sneakers',sleeve:'Sleeve',head:'Headwear',extra:'Accessories'}[slot],
-   chips(Object.entries(DATA.clothing[slot]).map(([id,it])=>[id,owned(id,it)?it.name:`${it.name} (${it.price} VC)`]),cur,id=>{const it=DATA.clothing[slot][id];
+   chips(Object.entries(DATA.clothing[slot]).filter(([id,it])=>!it.drip||p.owned.includes(id)||id==cur).map(([id,it])=>[id,owned(id,it)?it.name:`${it.name} (${it.price} VC)`]),cur,id=>{const it=DATA.clothing[slot][id];
     if(!owned(id,it)){if(p.vc<it.price){flash('Not enough VC');return}p.vc-=it.price;p.owned.push(id)}p.equipped[slot]=id;redo(true)})));
   if(p.colors[cur])add_(el('div',{className:'row'},el('label',{textContent:'Colorway'}),...p.colors[cur].map((c,i)=>el('input',{type:'color',value:c,'aria-label':['Main','Trim','Accent'][i]+' color',oninput:e=>{p.colors[cur][i]=e.target.value;changed()}}))),
    el('div',{className:'row'},el('label',{textContent:'Material'}),chips(DATA.fabrics.map((n,i)=>[i,n]),p.fabrics[cur],i=>{p.fabrics[cur]=i;redo()})))}
