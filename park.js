@@ -107,7 +107,7 @@ window.parkHold=()=>{offSpot();card.hidden=true;hop.hidden=true;stroll=null;cut=
  const s={map,x:me.x,z:me.z,yaw:me.yaw,camYaw,camPitch};document.body.classList.remove('walk');
  return()=>{travel(s.map);game.mode='mypark';me.place(s.x,s.z,s.yaw);camYaw=s.camYaw;camPitch=s.camPitch;armed=false;spotArmed=false;input.x=input.y=0;game.turn=0;document.body.classList.add('walk')}};
 const emerge=()=>{card.hidden=true;portal={out:true,t:0};armed=false};
-function chooser(){card.replaceChildren(el('div',{textContent:'Where to?'}),...Object.entries(MAPS).filter(([id])=>id!=map).map(([id,m])=>btn(m[0],()=>{travel(id);park=id;me.place(PORTAL[0],PORTAL[2],0);emerge();flash(m[0],'#c77dff')})),btn('Stay here',emerge));card.hidden=false}
+function chooser(){card.replaceChildren(el('div',{textContent:'Where to?'}),...Object.entries(MAPS).filter(([id])=>id!=map).map(([id,m])=>btn(m[0],()=>window.portalCut(m[0],()=>{travel(id);park=id;me.place(PORTAL[0],PORTAL[2],0);emerge();flash(m[0],'#c77dff')}))),btn('Stay here',emerge));card.hidden=false}
 let phase=0,running=false,legsNow=null;
 window.clipFrame=clipFrame;
 function clipFrame(C,D,u){const L=D.legU+D.legL,arm=D.upper+D.fore,n=C.f.length-1,x=u*n,i=x|0,r=C.f[i].map((v,j)=>mix(v,C.f[min(n,i+1)][j],x-i)),lift=r[0]*L;
@@ -147,12 +147,11 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  if(!c){spotArmed=true;card.hidden=true}else if(spotArmed){spotZ=me.z>c[2]?GAP[1]:GAP[0];getNext(c)}};
 // the purple bubble: see-through from outside, closing up solid around whoever it swallows
 const oldPresent=present;
-present=(view,dof)=>{if(game.mode=='mypark'){
-  const t=game.clock,in_=portal?portal.out?1-smooth((portal.t-.2)/.8):smooth((portal.t-.25)/.9):0,r=PR*(1+.04*sin(t*3)+.25*in_),ball_=(p,s,a,col)=>{gl.blendColor(0,0,0,a);drawObj(sphere,p,[s,s,s],7,identity3,col)};
-  obj.use({VP:view.VP,eye:view.eye});gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
-  ball_(PORTAL,r,mix(.34,.97,in_),[.45,.08,.8]);ball_(PORTAL,r*.62,.22,[.75,.3,1]);
-  gl.depthMask(true);gl.disable(gl.BLEND);
-  for(let i=0;i<14;i++){const a=t*1.6+i*PI/7;drawObj(sphere,[PORTAL[0]+cos(a)*(r+.25),PORTAL[1]+sin(a*2+i)*1.1,PORTAL[2]+sin(a)*(r+.25)],[.1,.1,.1],7,identity3,[.85,.55,1])}}
+window.doorPortal=(x,z)=>{const B=(dx,y,dz,w,h,d,c,id=6)=>drawObj(cube,[x+dx,y,z+dz],[w,h,d],id,identity3,c);
+ for(const k of[-1,1])B(k*.75,1.1,0,.14,2.2,.14,[1,1,1],1);B(0,2.2,0,1.64,.14,.14,[1,1,1],1);B(0,1.05,-.05,1.36,2.1,.03,[.02,.15,.3])};
+const pTag=document.body.appendChild(el('div',{textContent:'PARKS',hidden:true,style:'position:fixed;left:0;top:0;z-index:25;pointer-events:none;padding:4px 12px;background:#111c;color:#6ef;border:2px solid #6ef;border-radius:8px;font:800 14px sans-serif'}));
+present=(view,dof)=>{const show=game.mode=='mypark'&&PORTAL[0]<900,q=show&&view.project([PORTAL[0],2.6,PORTAL[2]]);pTag.hidden=!q;if(q)pTag.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-100%)`;
+ if(show){obj.use({VP:view.VP,eye:view.eye});window.doorPortal(PORTAL[0],PORTAL[2])}
  oldPresent(view,dof)};
 let cut=null;
 const hop=el('div',{id:'walkoff',hidden:true});document.body.append(hop);
@@ -263,4 +262,5 @@ spotTags=cam=>{tags(cam);const walk=game.mode=='mypark'&&!selecting,q=walk&&hypo
  if(!walk||open)return;const inside=abs(me.x)<2.4&&me.z>front+.3;if(!inside){armed=true;return}
  if(armed){armed=false;open=true;fade.style.opacity=1;setTimeout(()=>{shop();setTimeout(()=>fade.style.opacity=0,500)},900)}};
 });
+window.parkApi={get C(){return COURTS},set C(v){COURTS=v},get B(){return BOUND},P:PORTAL,get map(){return map},set camYaw(v){camYaw=v}};
 })();
