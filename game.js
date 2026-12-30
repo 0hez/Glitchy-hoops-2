@@ -22,7 +22,7 @@ function enterMenu(){game.mode='menu';game.meter=null;fx.clear();me.place(0,1.2,
 function setPreview(kind){game.preview={kind,t:0};game.handler.reset(1);game.shot=game.drive=game.celebrate=null;game.sizeQueue=[];me.blender=createBlender();fx.clear()}
 function endGame(won,title){game.over=true;const E=window.CFG?.earn,bonus=won?(game.mode=='career'?E?.career??250:arcadeTarget?Math.round((E?.win??150)*min(1,arcadeTarget/11)):E?.win??150):0;me.profile.vc+=bonus;if(won&&game.mode=='career')me.profile.stats.careerWins++;saveProfile();
  $('endTitle').textContent=title;$('endText').textContent=won?`You earned ${bonus} VC`:'Run it back?';$('end').hidden=false}
-const hasDefender=()=>game.mode=='career'||game.mode=='park';
+const hasDefender=()=>game.mode=='career'||game.mode=='park'||!!window.mcDef;
 // ---------- Shot and dunk
 function contestAmount(){if(!hasDefender()||rival.ankle)return 0;const d=hypot(rival.x-me.x,rival.z-me.z),to=norm([-me.x,0,hoop[2]-me.z]),dr=norm([rival.x-me.x,0,rival.z-me.z]);
  return clamp((2.1-d)/1.4,0,1)*(.3+.7*max(0,dot(to,dr)))*(game.freeze>0?.25:1)}
@@ -154,25 +154,25 @@ function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
  J.pelvis=mix3(pos[0],J.pelvis,up);J.head=mix3(pos[2],J.head,up);rival.J=J;
  if(up>=1)rival.rag=null;else{rival.x=keep[0];rival.z=keep[1]}}
 // ---------- Player update
-const burstPower=b=>b.t<.06||b.t>1.3?0:min(1,(b.t-.06)/.14)*smooth(min(1,(1.3-b.t)/.45));
+const burstPower=b=>b.t<.06||b.t>1.8?0:min(1,(b.t-.06)/.14)*smooth(min(1,(1.8-b.t)/.45));
 function startBurst(name,hand){
  // side drive: only a crossover out of a standstill, never while running or chaining moves
- const still=hypot(me.vx,me.vz)<.8&&game.clock-(me.movedAt??-9)>.6;me.movedAt=game.clock;me.burst=me.sideRun=null;
- me.chain=/cross|crouch/.test(name)?1.5:0;
+ const chaining=!!me.sideRun,still=hypot(me.vx,me.vz)<.8&&game.clock-(me.movedAt??-9)>.6;me.movedAt=game.clock;me.burst=me.sideRun=null;
+ me.chain=0;me.pend=(still||chaining)&&/^(cross|wide|behind)/.test(name);
  // the defender reads it late, then sprints to recover
  if(!cpuBall()&&hasDefender()){rival.lag=(/cross|between|behind|wrap|wide/.test(name)?.42:.25)+random()*.15+max(0,attr('speed')-75)/400;rival.recover=1.6}}
 // 3.8 m/s over half a second carries about 4 feet
 function sideDrive(dir){me.burst={t:0,dir,v:3.2};me.sideRun=dir;me.chain=0}
 function movePlayer(dt,locked){
- me.chain=max(0,(me.chain||0)-dt);
+ me.chain=max(0,(me.chain||0)-dt);if(me.pend&&game.handler.name=='cycle'){me.pend=false;me.chain=.5}
  if(me.chain&&!locked&&game.phase=='dribble'&&abs(input.x)>.25){const b=norm([me.x,0,me.z-hoop[2]]);sideDrive(mul([b[2],0,-b[0]],Math.sign(input.x)))}
  const back=norm([me.x,0,me.z-hoop[2]]),side=[back[2],0,-back[0]];
  const top=(2.7+attr('speed')/99*1.7)*(.7+.3*me.stamina)*(window.cpuSkill!=null&&cpu?.84+.2*window.cpuSkill:1),move=game.handler.name;
  const slow=locked?0:move=='hesi'&&game.handler.t<.3?.55:1;
  let gx=(side[0]*input.x+back[0]*input.y)*top*slow,gz=(side[2]*input.x+back[2]*input.y)*top*slow;
- const B=me.burst;if(B){B.t+=dt;const e=burstPower(B);if(game.phase!='dribble'||B.t>1.3)me.burst=null;else{gx=B.dir[0]*B.v*e;gz=B.dir[2]*B.v*e}}
+ const B=me.burst;if(B){B.t+=dt;const e=burstPower(B);if(game.phase!='dribble'||B.t>1.8||abs(input.x)<.2)me.burst=null;else{gx=B.dir[0]*B.v*e;gz=B.dir[2]*B.v*e}}
  const a=locked?2.5:me.burst?16:move!='cycle'?7:9;me.vx+=clamp((gx-me.vx)*a,-18,18)*dt;me.vz+=clamp((gz-me.vz)*a,-18,18)*dt;
- me.x=clamp(me.x+me.vx*dt,-7,7);me.z=clamp(me.z+me.vz*dt,-5,5.2);
+ const W_=window.mcB||[-7,7,-5,5.2];me.x=clamp(me.x+me.vx*dt,W_[0],W_[1]);me.z=clamp(me.z+me.vz*dt,W_[2],W_[3]);
  const sp=hypot(me.vx,me.vz),drain=1-(badge(me.profile,'tireless')+1)*.1;
  me.stamina=1;
  if(!me.spin)me.face=me.yaw;
