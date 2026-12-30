@@ -50,7 +50,7 @@ function draw(){bar.style.display=mode?'flex':'none';if(!mode)return;
    ...Object.entries(KEYS).map(([k,t])=>{const[lo,hi]=DATA.body[k];return el('label',{},t,el('input',{type:'range',min:lo,max:hi,step:k=='shoulder'?.01:1,value:body[k],oninput:e=>{body[k]=+e.target.value;if(!all)applyBody(target,body);live()}}))}),
    B(all?'Unlock everyone':'Let them edit again',()=>{send(target,null);flash('Unlocked')}))}}
 const world=drawWorld;drawWorld=(c,s)=>{cam=c;world(c,s)};
-const mine=e=>bar.contains(e.target)||e.target.closest?.('#stdock');
+const mine=e=>bar.contains(e.target)||e.target.closest?.('#stdock')&&!(mode=='labels'&&e.target==mod);
 addEventListener('pointerdown',e=>{if(!mode||mine(e))return;
  if(mode=='body'){const n=window.netInfo(),near=(x,z)=>{const f=cam?.project([x,0,z]),h=cam?.project([x,2,z]);return f&&h&&Math.abs(e.clientX-f[0])<60&&e.clientY>h[1]-30&&e.clientY<f[1]+30};
   let hit=near(me.x,me.z)?n.uid:'';for(const[id,o]of n.others)if(id==n.match?near(rival.x,rival.z):!o.tag.hidden&&near(o.x,o.z))hit=o.uid;

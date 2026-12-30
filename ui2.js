@@ -40,7 +40,6 @@ const setClean=on=>{put('ghh-clean',on?'1':'');document.body.classList.toggle('c
 const ROWS=[
  ['Player Name','The name other players see online.',null,()=>me.profile.name,again=>askName(again)],
  ['Shot Input','Hold the right side of the screen to fill the meter, or use only the Shoot button.',['Hold Screen','Button Only'],()=>get('ghh-hold')=='off'?1:0,i=>put('ghh-hold',i?'off':'')],
- ['Dribble Controls','Dribble with on-screen buttons, or by swiping the right side.',['Buttons','Swipe'],()=>get('ghh-swipe')=='1'?1:0,i=>{if((get('ghh-swipe')=='1'?1:0)!=i)swipeBtn()?.click()}],
  ['On-Screen Buttons','Hidden leaves the scoreboard and Pause on screen.',['Shown','Hidden'],()=>get('ghh-clean')?1:0,i=>setClean(!!i)],
  ['Controller Mapping','Change the buttons on a connected gamepad.',null,()=>'Edit',(_,close)=>{close();padBtn?.click()}],
  ['Soundtrack','Pick songs or add your own.',null,()=>'Open',(_,close)=>{close();$('mbtn')?.click()}],

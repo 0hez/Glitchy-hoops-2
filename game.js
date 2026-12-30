@@ -108,7 +108,7 @@ function posterize(){
  const d=game.drive;if(d.hit||d.kind!='dunk'||!hasDefender()||rival.rag||rival.ankle||d.u<max(.36,(d.uMeet||0)-.04)||d.u>SLAM)return;
  const gap=hypot(rival.x-me.x,rival.z-me.z);if(gap>.75&&!(d.u>=(d.uMeet?d.uMeet+.02:.57)&&gap<1.3))return;d.hit=true;
  const f=norm([hoop[0]-me.x,0,hoop[2]-me.z]),s=(rival.x-me.x)*f[2]-(rival.z-me.z)*f[0]<0?-1:1;
- d.poster=true;d.side3=d.side||s;game.hitstop=.05;sfx.floor(9);d.cine=false}
+ d.poster=true;d.side3=d.side||s;d.uHit=d.u;game.hitstop=.05;sfx.floor(9);d.cine=false}
 function startFall(d){
  const f=norm([hoop[0]-d.start[0],0,hoop[2]-d.start[1]]),s=d.side3;d.fell=true;d.fallIn=null;
  rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z);rival.vx=rival.vz=0;lastFall=1-lastFall;
@@ -222,8 +222,10 @@ function updatePlayer(dt){me.cap=null;
    if(d.jump>.03&&!(typeof cpu!='undefined'&&cpu)){const n=norm([d.start[0]-hoop[0],0,max(.35,d.start[1]-hoop[2])]),ease=min(1,dt*10);
     m[2]+=((n[2]*input.x+n[0]*input.y)*3.2-m[2])*ease;m[3]+=((-n[0]*input.x+n[2]*input.y)*3.2-m[3])*ease;m[0]+=m[2]*dt;m[1]+=m[3]*dt}
    q[0]=clamp(q[0]+m[0],-7,7);q[2]=clamp(q[2]+m[1],-5,5.2)}
+  let recoil=0;if(dunk&&d.uHit){const k=clamp((d.u-d.uHit)/max(.08,SLAM-d.uHit),0,1);recoil=k<.35?sin(k/.35*PI/2):max(0,1-(k-.35)/.65);
+   const back=.42*recoil+.22*clamp((d.u-SLAM)/.15,0,1),n=norm([hoop[0]-d.takeoff[0],0,hoop[2]-d.takeoff[1]]);q[0]-=n[0]*back;q[2]-=n[2]*back}
   const vk=running?1:.25;me.vx=(q[0]-me.x)/dt*vk;me.vz=(q[2]-me.z)/dt*vk;me.x=q[0];me.z=q[2];me.yaw=Math.atan2(hoop[0]-me.x,hoop[2]-me.z);me.vyaw=0;
-  const f=dunk?dunkFrame(d.style,D,d.u,d.from,d.blocked,d.boost):layupFrame(D,d.u,d.from,d.side);pose=f.pose;jump=f.jump;d.jump=jump;key=d.kind;legs=running?null:f.legs;
+  const f=dunk?dunkFrame(d.style,D,d.u,d.from,d.blocked,d.boost):layupFrame(D,d.u,d.from,d.side);pose=f.pose;if(recoil){pose={...pose,b:pose.b.slice()};pose.b[3]-=.32*recoil}jump=f.jump;d.jump=jump;key=d.kind;legs=running?null:f.legs;
   posterize();if(d.t<.03)flash(dunk?DUNKS[d.style].name:d.style,'#ffb347');
   if(!d.done){game.ball.p=toWorld(me,f.ball);if(dunk&&d.u>=SLAM)slam();else if(!dunk&&d.u>=LAYUP_RELEASE)layupRelease()}
   if(!dunk&&d.done&&d.u>=.92){d.u=1; // feet down: hand control straight back, keeping momentum

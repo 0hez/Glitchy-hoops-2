@@ -186,7 +186,7 @@ drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=!walking&&
  sky.use({beach:t.beach?1:0,F:add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),R:mul(R,tn*as),U:mul(U,tn)});gl.drawArrays(gl.TRIANGLES,0,3);cityEye=eye;
  if(t.pano)drawPano(VP,t.pano);;gl.clear(gl.DEPTH_BUFFER_BIT);
  let natLU=null;const use=(x,z,sy=1)=>(natLU=[moved(VP,x,z,sy),[eye[0]-x,eye[1],eye[2]-z]],obj.use({VP:moved(VP,x,z,sy),eye:[eye[0]-x,eye[1],eye[2]-z],ball:[shadow.ball[0]-x,shadow.ball[1],shadow.ball[2]-z],pl:[shadow.a[0]-x,0,shadow.a[2]-z],pl2:[shadow.b[0]-x,0,shadow.b[2]-z],floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType}));
- const scene=()=>{for(const q of L){if(q.nat){natDraw(q,natLU);continue}obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,identity3,q.col)}};
+ const scene=()=>{window.drawProps?.();for(const q of L){if(q.nat){natDraw(q,natLU);continue}obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,identity3,q.col)}};
  use(-o[0],-o[1]);scene();
  if(map=='city'){obj.use({VP:moved(VP,-o[0],-o[1]),eye:[eye[0]+o[0],eye[1],eye[2]+o[1]],floorA:[.06,.15,.025],floorB:[.15,.29,.05],floorType:3,style:0});drawObj(cube,[0,-.25,22],[150,.2,150],0)}
  if(map=='night'){obj.use({VP:moved(VP,-o[0],-o[1]),eye:[eye[0]+o[0],eye[1],eye[2]+o[1]],floorA:[.55,.44,.29],floorB:[.66,.54,.37],floorType:3.5,style:0});drawObj(cube,[0,-.25,10],[120,.2,130],0)}

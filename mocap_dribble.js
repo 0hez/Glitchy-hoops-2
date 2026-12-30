@@ -190,7 +190,7 @@ const pad=document.getElementById('pad'),user=me.character,KEY='ghh-mcmoves';
 const DEF=['cross','between','behind','spin','hop','snatch','inout','lunge'];
 // swipe mode: each gesture plays the move you pick for it ('' turns the gesture off)
 const SLOTS=[['lr','Swipe left / right','cross'],['d','Swipe down','crouch'],['u','Swipe up','lunge'],['ud','Swipe up diagonal','between'],['dd','Swipe down diagonal','behind'],['circle','Draw a circle','snatch'],['tap','Double tap','spin']];
-let swipe=false,maps={};try{swipe=localStorage.getItem('ghh-swipe')==='1';maps=JSON.parse(localStorage.getItem('ghh-swipemoves'))||{}}catch{}
+let swipe=false,maps={};try{swipe=true;maps=JSON.parse(localStorage.getItem('ghh-swipemoves'))||{}}catch{}
 const moveFor=slot=>maps[user.model]?.[slot]??SLOTS.find(x=>x[0]===slot)[2];
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 const picked=()=>isNew()?cur().map(x=>x[0]):Array.isArray(saved[user.model])?saved[user.model]:DEF;
@@ -198,32 +198,12 @@ let shown=null;
 const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc',ids=picked(),key=on+':'+isNew()+':'+swipe+':'+ids.join();
  if(key===shown)return;shown=key;
  for(const b of pad.querySelectorAll('.mc,.pick'))b.remove();
- for(const a of ['cross','between','behind','snatch','size'])pad.querySelector(`[data-a="${a}"]`).style.display=on?'none':'';
+ for(const a of ['cross','between','behind','snatch','size'])pad.querySelector(`[data-a="${a}"]`).style.display='none';
  pad.classList.toggle('many',on&&!swipe&&ids.length>9);
- if(!on)return;
  const first=pad.firstChild;
  if(!swipe)for(const[id,name]of list()){if(!ids.includes(id))continue;const b=el('button',{type:'button',className:'mc',textContent:name});
   b.onpointerdown=e=>{e.preventDefault();unlockAudio();input.queue=id};pad.insertBefore(b,first)}
- pad.insertBefore(el('button',{type:'button',className:'pick',textContent:'Edit',onclick:openBox}),first);
- pad.insertBefore(el('button',{type:'button',className:'pick',textContent:swipe?'Buttons':'Swipe',onclick:()=>{
-  swipe=!swipe;try{localStorage.setItem('ghh-swipe',swipe?'1':'0')}catch{}sync();if(swipe)flash('Swipe the right side to dribble','#ffd23f')}}),first)};
-function swipeChooser(after){
- const set=(slot,id)=>{maps[user.model]={...maps[user.model],[slot]:id};try{localStorage.setItem('ghh-swipemoves',JSON.stringify(maps))}catch{}after()};
- return el('div',{className:'moveset'},el('div',{className:'row'},el('b',{textContent:`Swipe moves for ${CHARS[user.model]||'this player'}`})),
-  ...SLOTS.map(([slot,label])=>{const sel=el('select',{onchange:()=>set(slot,sel.value)},el('option',{value:'',textContent:'Off'}),...list().map(([id,name])=>el('option',{value:id,textContent:name})));sel.value=moveFor(slot);return el('label',{},label,sel)}))}
-function chooser(after){if(swipe)return swipeChooser(after);const ids=picked();
- const save=list=>{saved[user.model]=list;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{}sync();after()};
- return el('div',{className:'moveset'},el('div',{className:'row'},el('b',{textContent:`Dribble moves for ${CHARS[user.model]||'this player'} (${ids.length}/${list().length})`})),
-  chips(list().map(([id,name])=>[id,(ids.includes(id)?'✓ ':'+ ')+name]),null,id=>save(ids.includes(id)?ids.filter(x=>x!==id):[...ids,id])),
-  el('div',{className:'row'},el('button',{type:'button',textContent:'Add all',onclick:()=>save(LIST.map(x=>x[0]))}),el('button',{type:'button',textContent:'Clear',onclick:()=>save([])})));}
-function openBox(){document.getElementById('movebox')?.remove();const box=el('div',{id:'movebox'});
- const draw=()=>{box.replaceChildren(chooser(draw),el('button',{type:'button',textContent:'Done',onclick:()=>box.remove()}));
-  for(const b of box.querySelectorAll('.chips button'))if(b.textContent[0]==='✓')b.className='on'};
- draw();document.body.append(box)}
-const mine=()=>game.mode!=='menu'&&DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc';
-const play=id=>{if(id)input.queue=id};
-const BASIC={lr:'cross',d:'behind',u:'hesi',ud:'between',dd:'behind',circle:'snatch',tap:'cross'};
-const act=slot=>play(mine()?moveFor(slot):BASIC[slot]);
+ pad.insertBefore(el('button',{type:'button',className:'pick',textContent:'👆',title:'Swipe controls',onclick:openBox}),first)};
 // ---------- swipes: right half of the screen dribbles, left half still moves you
 const court=document.getElementById('c'),touches=new Map();let lastTap=0;
 const flick=(dx,dy)=>{const a=Math.round(Math.atan2(dy,dx)/(PI/4));act(a===0||Math.abs(a)===4?'lr':a===2?'d':a===-2?'u':a>0?'dd':'ud')};

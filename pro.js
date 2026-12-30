@@ -52,11 +52,11 @@ function lateBlock(){const d=game.drive;
  else if(game.phase=='flight'&&game.ball.age<.2&&!game.ball.blocked&&!game.ball.scored&&game.shot?.result!='green'&&timed()){game.ball.blocked=true;swat()}}
 const oldRival=updateRival;
 let bumpCool=0,loose=null,landed=false,plan=null,pushed=null;
-function knockLoose(){const d=norm([rival.x-me.x,0,rival.z-me.z]);Object.assign(game.ball,{age:0,stage:0,grazed:0,scored:false,locked:false,v:[d[0]*2.2,1.6,d[2]*2.2]});
+function knockLoose(){if(document.body.classList.contains('mycourt')){rival.stun=.6;return}const d=norm([rival.x-me.x,0,rival.z-me.z]);Object.assign(game.ball,{age:0,stage:0,grazed:0,scored:false,locked:false,v:[d[0]*2.2,1.6,d[2]*2.2]});
  game.phase='loose';game.handler.queue=[];game.sizeQueue=[];game.shot=game.drive=null;loose={t:0};flash('STEAL! Grab it','#3ddc6e');sfx.floor(7)}
 // a stolen ball is live: whoever gets to it first plays on from that spot
 const flat=a=>hypot(a.x-game.ball.p[0],a.z-game.ball.p[2]);
-function takeBall(thief){if(thief){swapRoles();newPlay()}loose=null;clock=24;plan=null;rival.act=me.act=null;rival.stun=me.stun=0;
+function takeBall(thief){if(document.body.classList.contains('mycourt'))thief=false;if(thief){swapRoles();newPlay()}loose=null;clock=24;plan=null;rival.act=me.act=null;rival.stun=me.stun=0;
  game.phase='dribble';game.sizeQueue=[];game.handler.reset(1);flash(cpu?'CPU ball':'Your ball','#ffd23f')}
 function stepLoose(dt){const b=game.ball;loose.t+=dt;const ev=[];stepBall(b,dt,ev);for(const e of ev)if(e.type=='floor')sfx.bounce(e.v);
  for(const[i,lo,hi]of[[0,-7,7],[2,-5,5.2]])if(b.p[i]<lo||b.p[i]>hi){b.p[i]=clamp(b.p[i],lo,hi);b.v[i]*=-.5}
