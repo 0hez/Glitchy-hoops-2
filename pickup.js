@@ -21,10 +21,10 @@ const NAMES=['DEUCE','KILO','TRE','BUCKETS','SKIP','SMOKE','ACE','DIME','CHEF','
 function dress(){
  if(!saved)saved=JSON.parse(JSON.stringify(rival.profile));
  const equipped={socks:'crew',sleeve:'none',head:'none',extra:'none'},colors={};
- for(const slot of['top','bottom','shoes','head','sleeve','socks']){
-  let ids=Object.keys(DATA.clothing[slot]).filter(id=>!DATA.clothing[slot][id].drip&&!(slot=='top'&&id=='none'));
-  if(!ids.length)continue;if((slot=='head'||slot=='sleeve')&&Math.random()<.5)ids=['none'];
-  const id=equipped[slot]=pickOne(ids);if(DATA.clothing[slot][id]?.colors)colors[id]=[pickOne(COLORS),pickOne(COLORS),pickOne(COLORS)]}
+ for(const slot of Object.keys(DATA.clothing)){ // the whole store, drip included, nothing to pay
+  let ids=Object.keys(DATA.clothing[slot]).filter(id=>id!='none'||!['top','bottom','shoes'].includes(slot));
+  if(!ids.length)continue;if(['head','sleeve','extra'].includes(slot)&&Math.random()<.4)ids=['none'];
+  const id=equipped[slot]=pickOne(ids);const it=DATA.clothing[slot][id];if(it?.colors&&!it.drip)colors[id]=[pickOne(COLORS),pickOne(COLORS),pickOne(COLORS)]}
  lastSkin=pickOne(DATA.skins.filter(s=>s!=lastSkin));lastHair=pickOne(DATA.hair.map((_,i)=>i).filter(i=>i!=lastHair));lastName=pickOne(NAMES.filter(n=>n!=lastName));
  const h=185+Math.random()*19|0;
  Object.assign(rival.profile,sanitize({name:lastName,number:Math.random()*100|0,equipped,colors,
