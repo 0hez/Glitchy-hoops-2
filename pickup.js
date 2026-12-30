@@ -6,7 +6,7 @@ let run=null,saved=null,lastSkin='',lastHair=-1,lastName='',cam=null,sheet=null;
 document.head.insertAdjacentHTML('beforeend',`<style>
 .ctag{position:fixed;left:0;top:0;z-index:22;display:flex;flex-direction:column;align-items:center;gap:3px}.ctag[hidden]{display:none}
 .ctag button{min-width:92px;padding:4px 10px;border-radius:20px;border:1px solid #ffd76a;background:linear-gradient(135deg,#1b1233ee,#090611ee);color:#ffe9ad;font:900 italic 11px 'Big Shoulders Display',system-ui;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap;box-shadow:0 0 8px #ffb02e55,inset 0 1px 0 #fff3;touch-action:manipulation}
-.ctag button+button{border-color:#c084fc;color:#eeddff;box-shadow:0 0 8px #a855f766,inset 0 1px 0 #fff3}
+.ctag button[hidden]{display:none}.ctag button+button{border-color:#c084fc;color:#eeddff;box-shadow:0 0 8px #a855f766,inset 0 1px 0 #fff3}
 #to{position:fixed;z-index:55;left:50%;top:50%;translate:-50% -50%;width:230px;padding:14px;border-radius:16px;border:1px solid #ffd76a;background:linear-gradient(160deg,#1b1233f5,#07050df5);color:#fff;text-align:center;font:900 italic 18px 'Big Shoulders Display',system-ui;text-transform:uppercase;box-shadow:0 0 30px #7c3aed66}
 #to button{margin:3px;padding:8px 12px;border-radius:20px;border:1px solid #6b55a0;background:#150f28;color:#fff;font:inherit;font-size:15px}
 #to b{display:inline-block;min-width:70px;font-size:40px;color:#ffd76a;vertical-align:middle}#to .go{display:block;width:100%;margin:8px 0 0;background:#e0243a;border-color:#ff8a98}
@@ -18,8 +18,7 @@ const pickOne=a=>a[Math.random()*a.length|0];
 const COLORS=['#f4f4f4','#15151a','#c4122f','#1c2a6b','#ff7a2f','#0b5d4a','#ffd23f','#5b2a86','#23b5d3','#e85d9e','#7a7f87','#8b5a2b'];
 const NAMES=['DEUCE','KILO','TRE','BUCKETS','SKIP','SMOKE','ACE','DIME','CHEF','JET','MOOSE','ICE','BLOCK','ZAY','NIKO','REESE'];
 // a new coded player every time: never the same skin or hair twice in a row
-function dress(){
- if(!saved)saved=JSON.parse(JSON.stringify(rival.profile));
+function randomFit(){
  const equipped={socks:'crew',sleeve:'none',head:'none',extra:'none'},colors={};
  for(const slot of Object.keys(DATA.clothing)){ // the whole store, drip included, nothing to pay
   let ids=Object.keys(DATA.clothing[slot]).filter(id=>id!='none'||!['top','bottom','shoes'].includes(slot));
@@ -27,9 +26,13 @@ function dress(){
   const id=equipped[slot]=pickOne(ids);const it=DATA.clothing[slot][id];if(it?.colors&&!it.drip)colors[id]=[pickOne(COLORS),pickOne(COLORS),pickOne(COLORS)]}
  lastSkin=pickOne(DATA.skins.filter(s=>s!=lastSkin));lastHair=pickOne(DATA.hair.map((_,i)=>i).filter(i=>i!=lastHair));lastName=pickOne(NAMES.filter(n=>n!=lastName));
  const h=185+Math.random()*19|0;
- Object.assign(rival.profile,sanitize({name:lastName,number:Math.random()*100|0,equipped,colors,
+ return sanitize({name:lastName,number:Math.random()*100|0,equipped,colors,
   look:{skin:lastSkin,hair:lastHair,hairColor:pickOne(['#17110e','#3a2416','#6b4a2a','#b8862b','#7a1f1f','#d9d9d9'])},
-  body:{heightCm:h,weightKg:h-105+Math.random()*25|0,wingspanCm:h+5+Math.random()*10|0}}));
+  body:{heightCm:h,weightKg:h-105+Math.random()*25|0,wingspanCm:h+5+Math.random()*10|0}})}
+window.randomFit=randomFit;window.pickupLive=()=>!!run&&game.mode=='park';
+function dress(){
+ if(!saved)saved=JSON.parse(JSON.stringify(rival.profile));
+ Object.assign(rival.profile,randomFit());
  rival.character.model='custom';rival.character.build(rival.profile)}
 function stop(){if(run){clearTimeout(run.timer);arcadeTarget=0}run=null;film.hidden=true;document.body.classList.remove('mc1v1');sheet?.remove();sheet=null}
 function restore(){if(!saved)return;Object.assign(rival.profile,saved);saved=null;rival.character.build(rival.profile)}
@@ -51,7 +54,7 @@ function askTo(where,court){
 // ---------- floating labels (walk straight through them, tap to play)
 const tags=[];
 function tag(i){if(tags[i])return tags[i];const t=el('div',{className:'ctag',hidden:true}),b=(text,f)=>el('button',{type:'button',textContent:text,onclick:e=>{e.stopPropagation();unlockAudio();f()}});
- t.append(b('Shootaround',()=>{if(t.where=='park')window.parkPlay(t.court,'shoot');else{window.myCourtPlay('shoot');dress()}}),b('CPU 1v1',()=>askTo(t.where,t.court)));
+ t.append(b('Shootaround',()=>{if(t.where=='park')window.parkPlay(t.court,'shoot');else{window.myCourtPlay('shoot');dress()}}),b('CPU 1v1',()=>askTo(t.where,t.court)),b('Clear court',()=>window.clearCourt(t.court)));
  document.body.append(t);return tags[i]=t}
 function place(){
  const walking=game.mode=='mypark'&&!selecting&&cam&&!document.querySelector('#shop,.box,#gate,#acct,#to,#spot:not([hidden])');
@@ -59,7 +62,7 @@ function place(){
  const list=!walking?[]:mine?[{where:'mine',court:0,x:0,z:1}]:window.parkApi.C.map((c,i)=>({where:'park',court:i,x:c[1],z:c[2],busy:window.gnState?.busy.includes(window.parkApi.map+':'+c[0])}));
  for(let i=0;i<Math.max(list.length,tags.length);i++){const t=tag(i),c=list[i];
   const p=c&&!c.busy&&Math.hypot(me.x-c.x,me.z-c.z)<26&&cam.project([c.x,2.7,c.z]);t.hidden=!p;if(!p)continue;
-  t.where=c.where;t.court=c.court;t.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`}}
+  t.where=c.where;t.court=c.court;const x=t.lastChild;x.hidden=c.where!='park';if(!x.hidden){const label=window.courtCleared?.(c.court)?'Bring CPUs back':'Clear court';if(x.textContent!=label)x.textContent=label}t.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`}}
 const oldCamera=makeCamera;makeCamera=(...a)=>cam=oldCamera(...a);
 const oldRender=render;render=dt=>{oldRender(dt);place()};
 // ---------- any change of mode ends the CPU game and gives the rival their own look back

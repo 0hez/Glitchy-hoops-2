@@ -22,9 +22,10 @@ if(!UID){UID=Math.random().toString(36).slice(2,12)+Date.now().toString(36);try{
 window.netInfo=()=>({uid:UID,others,match:match?.id});
 let ws=null,match=null,others=new Map(),waiting=null;
 const send=d=>{if(ws?.readyState==1)ws.send(JSON.stringify(d))};
+const human=()=>typeof cpu!='undefined'&&cpu?rival:me;
 const vs=el('div',{id:'vs'});document.body.append(vs);
 function connect(){if(ws&&ws.readyState<2)return;ws=new WebSocket(location.origin.replace(/^http/,'ws'));
- ws.onopen=()=>send({t:'hello',uid:UID,p:{...me.profile,owned:[]},m:me.character.model});
+ ws.onopen=()=>send({t:'hello',uid:UID,p:{...human().profile,owned:[]},m:human().character.model});
  ws.onclose=()=>{for(const id of[...others.keys()])drop(id);if(match){match=null;shut();flash('Connection lost')}if(game.mode!='menu')setTimeout(connect,3000)};
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='saved')return window.onSaved?.(d);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
   if(d.t=='body')window.onBody?.(d);else if(d.t=='hello')add(d);else if(d.t=='bye')drop(d.id);
@@ -52,15 +53,20 @@ let hold=null,timer=0,lastTouch=performance.now();
 canvas.addEventListener('pointerdown',e=>{lastTouch=performance.now();if(game.mode=='menu'||game.mode=='mypark'||hold||e.clientX<innerWidth/2||localStorage.getItem('ghh-hold')=='off')return;hold={id:e.pointerId,x:e.clientX,y:e.clientY,on:false};timer=setTimeout(()=>{hold.on=true;input.shoot=true},180)});
 canvas.addEventListener('pointermove',e=>{if(hold&&e.pointerId==hold.id&&!hold.on&&hypot(e.clientX-hold.x,e.clientY-hold.y)>12){clearTimeout(timer);hold=null}});
 for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{if(hold&&e.pointerId==hold.id){clearTimeout(timer);if(hold.on)input.shoot=false;hold=null}});
-window.net={send,connect,ready:()=>ws?.readyState==1};let sent='';setInterval(()=>{connect();const k=JSON.stringify([me.profile,me.character.model]);if(ws.readyState==1&&k!=sent){sent=k;send({t:'hello',uid:UID,p:me.profile,m:me.character.model})}},2000);
+window.net={send,connect,ready:()=>ws?.readyState==1};let sent='';setInterval(()=>{connect();const h=human(),k=JSON.stringify([h.profile,h.character.model]);if(ws.readyState==1&&k!=sent){sent=k;send({t:'hello',uid:UID,p:h.profile,m:h.character.model})}},2000);
 // send my state
 setInterval(()=>{const live=game.mode!='menu';pause.hidden=hide.hidden=!live;
  if((!live||game.mode=='mypark')&&window.ghOnline){window.ghOnline=false;match=null;streak=0;send({t:'unqueue'});send({t:'leave'});window.ghMatch(null)}
- if(!live){vs.textContent='';send({t:'s',s:null});return}connect();if(waiting)send({t:'queue',spot:waiting.spot});if(!me.J)return;const{map,off}=parkInfo(),walk=game.mode=='mypark';
- const s={map,x:+(me.x+off[0]).toFixed(2),z:+(me.z+off[1]).toFixed(2),yaw:+me.yaw.toFixed(2),vx:+me.vx.toFixed(1),vz:+me.vz.toFixed(1),score:game.score,afk:performance.now()-lastTouch>60000&&!input.x&&!input.y};
+ if(!live){vs.textContent='';send({t:'s',s:null});return}connect();if(waiting)send({t:'queue',spot:waiting.spot});// My Court is private: nobody in the park sees you there
+ if(document.body.classList.contains('mycourt'))return send({t:'s',s:null});
+ const hu=human();if(!hu.J)return;const{map,off}=parkInfo(),walk=game.mode=='mypark';
+ const s={map,x:+(hu.x+off[0]).toFixed(2),z:+(hu.z+off[1]).toFixed(2),yaw:+hu.yaw.toFixed(2),vx:+hu.vx.toFixed(1),vz:+hu.vz.toFixed(1),n:+game.clock.toFixed(1),score:game.score,afk:performance.now()-lastTouch>60000&&!input.x&&!input.y};
  if(streak>2&&window.ghOnline)s.fire=off;
  s.ban=window.myBan?.();
- if(!walk){s.j=Array.from(me.J.bones,(v,i)=>Math.round((v+(i%16==12?off[0]:i%16==14?off[1]:0))*100)/100);s.ball=[game.ball.p[0]+off[0],game.ball.p[1],game.ball.p[2]+off[1]].map(v=>+v.toFixed(2))}
+ if(!walk){s.o=off;s.j=Array.from(hu.J.bones,(v,i)=>Math.round((v+(i%16==12?off[0]:i%16==14?off[1]:0))*100)/100);const ai=hu===me?rival:me;
+  if(window.pickupLive?.()&&ai.J){const{name,number,body,look,equipped,colors,fabrics}=ai.profile,worn=Object.values(equipped),pick=o=>Object.fromEntries(worn.filter(i=>o[i]!=null).map(i=>[i,o[i]]));
+   s.c={j:Array.from(ai.J.bones,v=>Math.round(v*100)/100),p:{name,number,body,look,equipped,colors:pick(colors),fabrics:pick(fabrics)}}}
+  s.ball=[game.ball.p[0]+off[0],game.ball.p[1],game.ball.p[2]+off[1]].map(v=>+v.toFixed(2))}
  send({t:'s',s});
  const o=match&&others.get(match.id);vs.textContent=match?`YOU ${game.score}  -  ${o?.s?.score??0} ${o?.name??'OPPONENT'}`:'';
  if(match&&!window.v1v1()&&game.score>=21){match=null;send({t:'won'});send({t:'leave'});streak++;flash(streak>2?streak+' win streak':'You win');hold_=Date.now()+4000}
@@ -75,9 +81,11 @@ drawWorld=(c,shadow)=>{oldWorld(c,shadow);cam=c;const now=performance.now(),dt=M
  for(const o of others.values()){const s=o.s;if(game.mode=='menu'||(window.v1v1()&&o===others.get(match?.id))||!s||s.map!=map||now-o.seen>3000){o.tag.hidden=true;continue}
   const k=Math.min(1,dt*10),x=s.x-off[0],z=s.z-off[1];if(hypot(x-o.x,z-o.z)>4){o.x=x;o.z=z;o.feet=createFeet(x,z)}
   o.x+=(x-o.x)*k;o.z+=(z-o.z)*k;Object.assign(o,{vx:s.vx,vz:s.vz,yaw:s.yaw});
-  let bones;if(s.j?.length==240){bones=Float32Array.from(s.j,(v,i)=>v-(i%16==12?off[0]:i%16==14?off[1]:0));
-   obj.use({VP:c.VP,eye:c.eye,style:0});drawObj(sphere,[s.ball[0]-off[0],s.ball[1],s.ball[2]-off[1]],[BR,BR,BR],2,identity3)}else bones=parkPose(o,dt);
-  o.character.draw(c,bones);window.setBan(o.tag,o.name+(s.afk?' (AFK)':''),s.ban);window.placeBan(o.tag,cam,o.x,o.z)}
+  let bones,tag=[o.x,o.z];if(s.j?.length==240&&s.o){const V=window.courtView(s.o),local=Float32Array.from(s.j,(v,i)=>v-(i%16==12?s.o[0]:i%16==14?s.o[1]:0));bones=V.bones(local);
+   const at=V.point([s.x-s.o[0],0,s.z-s.o[1]]);tag=[at[0],at[2]];
+   if(s.c?.j?.length==240){const key=JSON.stringify(s.c.p);if(o.cpuKey!==key){o.cpuKey=key;o.cpu||=createCharacter();o.cpu.build(sanitize(s.c.p))}o.cpu.draw(c,V.bones(s.c.j))}
+   obj.use({VP:c.VP,eye:c.eye,style:0});drawObj(sphere,V.point([s.ball[0]-s.o[0],s.ball[1],s.ball[2]-s.o[1]]),[BR,BR,BR],2,identity3)}else bones=parkPose(o,dt);
+  o.character.draw(c,bones);window.setBan(o.tag,o.name+(s.afk?' (AFK)':''),s.ban);window.placeBan(o.tag,cam,...tag)}
  tintFor=keepTint;
  const spots=[...others.values()].filter(o=>o.s?.fire&&o.s.map==map&&now-o.seen<3000).map(o=>o.s.fire);if(streak>2&&window.ghOnline)spots.push(off);
  if(game.mode!='menu')for(const f of spots)burn(c,+f[0]-off[0],+f[1]-off[1],now/1000)};
