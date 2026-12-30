@@ -85,7 +85,7 @@ function layupRelease(){
 function slam(){
  const d=game.drive,b=game.ball;d.done=true;game.phase='flight';const contest=contestAmount();
  Object.assign(b,{p:[hoop[0],hoop[1]+.09,hoop[2]],v:[0,-6.5,0],w:[3,0,0],age:0,stage:0,grazed:0,scored:false,locked:true,dud:false});b.grazed=1;
- hitRim(5.5,(random()-.5)*1.2);if(d.poster){d.fallIn=.12;flash('POSTERIZED','#ffb347');if(random()<.5)game.celebrate={kind:'fist',t:0};else d.stumble=true}sfx.slam();game.hitstop=.11}
+ hitRim(5.5,(random()-.5)*1.2);if(d.poster){if(!d.fell)d.fallIn=0;flash('POSTERIZED','#ffb347');if(random()<.5)game.celebrate={kind:'fist',t:0};else d.stumble=true}sfx.slam();game.hitstop=.11}
 function onBallEvents(events){
  for(const e of events){
   if(e.type=='rim')sfx.rim(e.v);if(e.type=='board')sfx.board(e.v);if(e.type=='floor'&&game.phase=='flight')sfx.bounce(e.v);
@@ -124,7 +124,7 @@ function hangStep(dt,D){
  const reach={b:[.02,0,0,-.08,0,0,0,-.35],h:[1,-1].map(s=>({w:[s*.22*K,2.22*K,.35],f:[0,1,.2],n:[0,0,1],pole:[s,0,.3]}))};
  stepFeet(rival.feet,rival,D,dt,[],rival.air);
  rival.J=solveSkeleton(D,toRigPose(rival,rival.blender.apply('meet',reach,dt),rival.air,0,rival.feet));
- if(d.fallIn!=null&&(d.fallIn-=dt)<=0)startFall(d)}
+ if((d.u>.45&&len(sub(game.ball.p,[hoop[0],hoop[1]+.09,hoop[2]]))<.45)||(d.fallIn!=null&&(d.fallIn-=dt)<=0))startFall(d)}
 function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
  const r=rival.rag;r.t+=dt;
  if(r.yaw1!=null){const a=r.yaw1-r.yaw0;rival.yaw=r.yaw0+Math.atan2(sin(a),cos(a))*smooth(r.t/.35)}
@@ -153,27 +153,27 @@ function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
 // ---------- Player update
 const burstPower=b=>b.t<.08||b.t>.58?0:sin(PI*(b.t-.08)/.5);
 function startBurst(name,hand){
- const cross=/cross|between|behind|wrap|wide|double/.test(name),stepBack=/snatch|drop|crouch/.test(name);
- const back=norm([me.x,0,me.z-hoop[2]]),stick=abs(input.x)>.2,dir=stick?mul([back[2],0,-back[0]],Math.sign(input.x)):mul(actorRight(me.yaw),cross?-hand:hand);
- me.burst=me.sideRun=null;me.chain=stepBack?0:.75; // the side drive waits for the stick
- if(!stepBack&&stick)sideDrive(dir,cross);
- // the defender reads it late, then sprints to recover; better handles freeze him longer
- if(!cpuBall()&&hasDefender()){rival.lag=(cross?.42:.25)+random()*.15+max(0,attr('speed')-75)/400;rival.recover=1.6}}
-function sideDrive(dir,cross){me.burst={t:0,dir,v:cross?5.8:3};me.sideRun=cross?dir:null;me.chain=0}
+ // side drive: only a crossover out of a standstill, never while running or chaining moves
+ const still=hypot(me.vx,me.vz)<.8&&game.clock-(me.movedAt??-9)>.9;me.movedAt=game.clock;
+ me.chain=still&&/cross/.test(name)?.75:0;
+ // the defender reads it late, then sprints to recover
+ if(!cpuBall()&&hasDefender()){rival.lag=(/cross|between|behind|wrap|wide/.test(name)?.42:.25)+random()*.15+max(0,attr('speed')-75)/400;rival.recover=1.6}}
+// 3.8 m/s over half a second carries about 4 feet
+function sideDrive(dir){me.burst={t:0,dir,v:3.8};me.sideRun=dir;me.chain=0}
 function movePlayer(dt,locked){
  me.chain=max(0,(me.chain||0)-dt);
- if(me.chain&&!locked&&game.phase=='dribble'&&abs(input.x)>.25){const b=norm([me.x,0,me.z-hoop[2]]);sideDrive(mul([b[2],0,-b[0]],Math.sign(input.x)),true)}
+ if(me.chain&&!locked&&game.phase=='dribble'&&abs(input.x)>.25){const b=norm([me.x,0,me.z-hoop[2]]);sideDrive(mul([b[2],0,-b[0]],Math.sign(input.x)))}
  const back=norm([me.x,0,me.z-hoop[2]]),side=[back[2],0,-back[0]];
  const top=(2.7+attr('speed')/99*1.7)*(.7+.3*me.stamina)*(window.cpuSkill!=null&&cpu?.84+.2*window.cpuSkill:1),move=game.handler.name;
  const slow=locked?0:move=='hesi'&&game.handler.t<.3?.55:1;
  let gx=(side[0]*input.x+back[0]*input.y)*top*slow,gz=(side[2]*input.x+back[2]*input.y)*top*slow;
- const B=me.burst;if(B){B.t+=dt;const e=burstPower(B);if(game.phase!='dribble'||B.t>.58)me.burst=null;else if(e){gx=gx*.35+B.dir[0]*B.v*e;gz=gz*.35+B.dir[2]*B.v*e}}
+ const B=me.burst;if(B){B.t+=dt;const e=burstPower(B);if(game.phase!='dribble'||B.t>.58)me.burst=null;else{gx=B.dir[0]*B.v*e;gz=B.dir[2]*B.v*e}}
  const a=locked?2.5:me.burst?16:move!='cycle'?7:9;me.vx+=clamp((gx-me.vx)*a,-18,18)*dt;me.vz+=clamp((gz-me.vz)*a,-18,18)*dt;
  me.x=clamp(me.x+me.vx*dt,-7,7);me.z=clamp(me.z+me.vz*dt,-5,5.2);
  const sp=hypot(me.vx,me.vz),drain=1-(badge(me.profile,'tireless')+1)*.1;
  me.stamina=1;
  if(!me.spin)me.face=me.yaw;
-  const S=me.sideRun;if(S&&(game.phase!='dribble'||(!me.burst&&(input.x*(S[0]*(me.z-hoop[2])-S[2]*(me.x-hoop[0]))<=0||abs(input.x)<.25||sp<1))))me.sideRun=null;
+  const S=me.sideRun;if(S&&!me.burst)me.sideRun=null; // drive done: face the rim again
  let dy=(me.sideRun?Math.atan2(S[0],S[2]):Math.atan2(hoop[0]-me.x,hoop[2]-me.z))-me.face;dy=Math.atan2(sin(dy),cos(dy));
  me.vyaw+=(dy*121-22*me.vyaw)*dt;me.face+=me.vyaw*dt;
  turnBack(dt);const turn=me.face+me.spin-me.yaw;me.yaw+=turn;
