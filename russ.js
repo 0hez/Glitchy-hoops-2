@@ -25,7 +25,7 @@ dunkFrame=(kind,D,u,from,blocked,...rest)=>{
  const ball=keyedV([[0,from],[.17,[.16,1*k-hip,.38]],[.3,[.24,.95*k-hip,.24]],[.37,[.24,Y(1.2),.36]],[.43,[.26,Y(1.72),.24]],[.49,[.4,Y(2.18),-.18]],[.55,[.42,Y(2.26),-.34]],[.59,[.26,Y(2.38),.06]],[SLAM,[.12,hoop[1]+.15,.42]]],u);
  const hold=(n,sd)=>{const h=grip(ball,turn(n),sd,turn([0,.8,.6]));h.pole=[-sd,-.2,.7];return h};
  const main=hold(norm(mix3([.8,.3,0],[0,.4,-.9],smooth((u-.36)/.1))),1);
- const free={w:carry(keyedV([[0,[-.34,1.05*k-hip,.24]],[.37,[-.2,Y(1.2),.34]],[.47,[-.74,Y(1.6),.34]],[.56,[-.78,Y(1.72),.42]],[SLAM,[-.56,Y(1.32),.08]],[.74,[-.56,Y(1.12),-.04]],[.9,[-.62,.82*k-hip*.3,.2]],[1,[-.36,.92*k-hip,.1]]],u)),f:norm(turn([-.5,.25,1])),n:[1,-.3,0],pole:[1,-.5,-.3]};
+ const free={w:carry(keyedV([[0,[-.34,1.05*k-hip,.24]],[.37,[-.2,Y(1.2),.34]],[.92,[-.2,Y(1.2),.34]],[1,[-.36,.92*k-hip,.1]]],u)),f:norm(turn([-.5,.25,1])),n:[1,-.3,0],pole:[1,-.5,-.3]};
  const guide=1-smooth((u-.38)/.05),other=guide?mixHand(free,hold([-1,.05,0],-1),guide):free;
  const sag=rimState.pitch*.4,rimH={w:[.14,hoop[1]-.01-sag,.34],f:norm([0,-.2,1]),n:[0,-1,0],pole:[-1,-.3,.35]};
  const swing={w:[.5*k,Y(1.7),-.14],f:norm([.2,.6,-.4]),n:[-1,0,0],pole:[-1,-.3,-.4]};

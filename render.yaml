@@ -1,10 +1,6 @@
 services:
   - type: web
-    name: golden-hour-hoops
-    runtime: static
-    staticPublishPath: .
-    buildCommand: "date +%s > build.txt"
-    headers:
-      - path: /*
-        name: Cache-Control
-        value: no-cache
+    name: golden-hour-hoops-online
+    runtime: node
+    buildCommand: "npm install && date +%s > build.txt"
+    startCommand: npm start

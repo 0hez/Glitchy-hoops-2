@@ -86,7 +86,7 @@ updateRival=dt=>{solid(dt);const a=rival.act;if(a){a.t+=dt;if(a.t>.7)rival.act=n
  if(loose&&!cpu){const x=rival.x,z=rival.z,to=norm([game.ball.p[0]-x,0,game.ball.p[2]-z]),v=rival.stun>0?0:3.1;oldRival(dt);rival.x=x+to[0]*v*dt;rival.z=z+to[2]*v*dt;rival.vx=to[0]*v;rival.vz=to[2]*v;return}
  if(rival.stun>0){rival.stun-=dt;if(!cpu){game.freeze=max(game.freeze,rival.stun);return oldRival(dt)}
   const k=[input.x,input.y,input.shoot];input.x=input.y=0;input.shoot=false;oldRival(dt);[input.x,input.y,input.shoot]=k;return}
- if(!cpu||!auto||rival.rag||rival.ankle)return oldRival(dt);
+ if(!cpu||!auto||window.v1v1?.()||rival.rag||rival.ankle)return oldRival(dt);
  const to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),goal=loose?[game.ball.p[0],0,game.ball.p[2]]:add([me.x,0,me.z],to,.8),v=sub(goal,[rival.x,0,rival.z]),l=len(v),keep=[input.x,input.y];
  const m=l>.08?moveToward(rival,mul(v,min(1,l*2)/l)):{x:0,y:0};input.x=m.x;input.y=m.y;oldRival(dt);[input.x,input.y]=keep};
 // ankle breakers come from momentum: the defender must be moving the wrong way when you cut back
@@ -98,6 +98,7 @@ function ankles(){const toward=norm([hoop[0]-me.x,0,hoop[2]-me.z]);if(me.vx*towa
  // the crouch cross is the ankle breaker: drive forward, then pull it back
  const crouch=game.handler.name==='mc_crouch',drove=performance.now()-droveAt<900;
  if(near()>(crouch?3.2:2.1))return;
+ if(game.slide&&dot([rival.vx,0,rival.vz],actorRight(me.yaw))*game.slide.side<-.8){rival.stun=.45;flash('Juked','#ffd23f')}
  const r=random(),fall=crouch?(drove?.85:.25):.04;
  if(r<fall){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}else if(crouch&&r<fall+.1){rival.stun=1;flash('Stumble','#ffd23f')}}
 // ---------- CPU offence: more threes, longer combos

@@ -35,7 +35,7 @@ function dunkFrame(kind,D,u,from,blocked){
  const both=st.off?1-smooth((u-st.off)/.05):0;
  const hold=(n,sd)=>{const h=grip(ball,turn(n),sd,turn([0,.8,.6]));h.pole=[-sd,-.2,.7];return h};
  const main=hold(norm(mix3([.8,.3,0],st.off>1?[1,.05,0]:[0,.5,-.8],held)),1);
- const free={w:carry(keyedV([[0,[-.32,1*k,.2]],[.3,[-.34,1.05*k-hip,-.25]],[.42,[-.3,Y(1.9),.35]],[.53,[-.62,Y(1.55),.15]],[SLAM,[-.5,Y(1.05),-.25]],[1,[-.34,.95*k,.08]]],u)),f:norm(turn([-.25,.2,1])),n:[1,0,0],pole:[1,-.6,-.4]};
+ const free={w:carry(keyedV([[0,[-.32,1*k,.2]],[.34,[-.34,Y(1.15),0]],[.92,[-.34,Y(1.15),0]],[1,[-.34,.95*k,.08]]],u)),f:norm(turn([-.25,.2,1])),n:[1,0,0],pole:[1,-.6,-.4]};
  const other=both?mixHand(free,hold([-1,.05,0],-1),both):free;
  const sag=rimState.pitch*.4,rimH=sd=>({w:[sd*.21,hoop[1]-.01-sag,.22],f:norm([0,-.2,1]),n:[0,-1,0],pole:[-sd,-.3,.35]}),land=sd=>({w:[sd*.44*k,1.12*k-hip,.26],f:norm([sd*.2,-.4,1]),n:[-sd,0,0],pole:[-sd,-.4,-.5]});
  const w=blocked?0:smooth((u-SLAM+.025)/.05),off=smooth((u-.75)/.11),rest=smooth((u-.93)/.07),end=(h,sd)=>mixHand(mixHand(h,land(sd),off),restHand(sd,k,hip),rest);

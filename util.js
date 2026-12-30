@@ -30,4 +30,4 @@ function align(a,b){a=norm(a);b=norm(b);const c=dot(a,b),ax=cross(a,b);
  if(len(ax)<1e-5)return c>0?[[1,0,0],[0,1,0],[0,0,1]]:axisAngle(abs(a[0])<.9?cross(a,[1,0,0]):cross(a,[0,1,0]),PI);
  return axisAngle(ax,Math.acos(clamp(c,-1,1)))}
 
-let arcadeTarget=0;const capOf=()=>arcadeTarget||(game.mode=='park'?11:21);
+let arcadeTarget=0;const capOf=()=>window.v1v1?.()?21:arcadeTarget||(game.mode=='park'?11:21);
