@@ -81,7 +81,7 @@ function think(dt){const I=ai.in=pad();if(game.over)return;
 const basePlayer=updatePlayer,baseRival=updateRival,baseBall=onBallEvents,basePoss=endPossession,baseEnd=endGame,baseStart=startMode,baseMenu=enterMenu,baseUpdate=update;
 updatePlayer=dt=>{if(!cpu)return basePlayer(dt);const user={...input};think(dt);Object.assign(input,ai.in);basePlayer(dt);Object.assign(input,user,{queue:null,sizeUp:false,dunk:false})};
 // you on defence: joystick moves, Shoot jumps to contest
-updateRival=dt=>{if(!cpu||rival.rag||rival.ankle)return baseRival(dt);const a=rival,D=a.character.dims;
+updateRival=dt=>{if(!cpu||rival.rag||rival.ankle||(game.drive?.hit&&!game.drive.fell))return baseRival(dt);const a=rival,D=a.character.dims;
  const back=norm([a.x,0,a.z-hoop[2]]),side=[back[2],0,-back[0]],top=(2.7+attr('speed')/99*1.7)*1.07*(a.recover>0?1.3:1),idle=hypot(input.x,input.y)<.12,
   to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),spot=sub(add([me.x,0,me.z],to,.75),[a.x,0,a.z]),far=len(spot),
   want=idle?(far>.08?mul(spot,min(top,far*4)/far):[0,0,0]):mul(add(mul(side,input.x),back,input.y),top);
