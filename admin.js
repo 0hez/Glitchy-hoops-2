@@ -15,7 +15,7 @@ const css=document.createElement('style');css.textContent=`#banner{z-index:995!i
 // ---------- prices and rewards ----------
 const G=window.GHH,copy=o=>JSON.parse(JSON.stringify(o));
 const clothes=Object.entries(DATA.clothing).flatMap(([slot,items])=>Object.entries(items).map(([id,it])=>({key:slot+'.'+id,it,def:it.price||0})));
-const DEF={point:25,chargeClothes:false,looks:[...G.PRICE],need:[...G.NEED],earn:{basket:5,green:15,win:150,career:250},clothes:Object.fromEntries(clothes.map(c=>[c.key,c.def]))};
+const DEF={point:25,chargeClothes:false,looks:[...G.PRICE],need:[...G.NEED],earn:{basket:10,green:15,win:500,career:250},clothes:Object.fromEntries(clothes.map(c=>[c.key,c.def]))};
 const num=(v,d,lo=0)=>Number.isFinite(v)?clamp(Math.round(v),lo,100000):d;
 function applyCfg(c={}){
  const C={point:num(c.point,DEF.point,1),chargeClothes:!!c.chargeClothes,looks:DEF.looks.map((d,i)=>num(c.looks?.[i],d)),need:DEF.need.map((d,i)=>num(c.need?.[i],d)),
@@ -117,7 +117,7 @@ const panel=el('div',{hidden:true},...['clear','sunset','night','rain','snow'].m
 panel.style.cssText='display:flex;flex-direction:column;gap:6px;background:#111e;color:#fff;padding:10px;border-radius:10px;max-height:60vh;overflow:auto;width:200px';
 const mod=btn('MOD',()=>{if(!key){const k=prompt('Admin key');if(!k)return;key=k;pending=true;cmd('check');return}panel.hidden=!panel.hidden;panel.style.display=panel.hidden?'none':'flex'});
 panel.style.display='none';
-const dock=document.body.appendChild(el('div',{},mod,panel));dock.style.cssText='position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:997;display:flex;flex-direction:column;align-items:flex-end;gap:6px';
-setInterval(()=>dock.hidden=!(get('ghh-admin')||location.hash=='#owner'),500);
+const dock=document.body.appendChild(el('div',{},mod,panel));dock.style.cssText='position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:6px';
+setInterval(()=>dock.style.display=get('ghh-admin')||location.hash=='#owner'?'flex':'none',300);
 paint();
 })();
