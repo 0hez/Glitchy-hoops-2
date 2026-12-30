@@ -4,9 +4,10 @@
 (()=>{
 let run=null,saved=null,lastSkin='',lastHair=-1,lastName='',cam=null,sheet=null;
 document.head.insertAdjacentHTML('beforeend',`<style>
-.ctag{position:fixed;left:0;top:0;z-index:22;display:flex;flex-direction:column;align-items:center;gap:3px}.ctag[hidden]{display:none}
-.ctag button{min-width:92px;padding:4px 10px;border-radius:20px;border:1px solid #ffd76a;background:linear-gradient(135deg,#1b1233ee,#090611ee);color:#ffe9ad;font:900 italic 11px 'Big Shoulders Display',system-ui;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap;box-shadow:0 0 8px #ffb02e55,inset 0 1px 0 #fff3;touch-action:manipulation}
-.ctag button[hidden]{display:none}.ctag button+button{border-color:#c084fc;color:#eeddff;box-shadow:0 0 8px #a855f766,inset 0 1px 0 #fff3}
+.ctag{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:22;display:flex;flex-direction:column;align-items:flex-end;gap:4px}.ctag[hidden]{display:none}
+.ctag small{color:#fff;font:700 9px system-ui;text-shadow:0 1px 2px #000}
+.ctag button{padding:5px 8px;border-radius:12px;border:1px solid #ffd76a;background:#0c0917dd;color:#ffe9ad;font:900 italic 10px 'Big Shoulders Display',system-ui;letter-spacing:1px;text-transform:uppercase;touch-action:manipulation}
+.ctag button+button{border-color:#c084fc;color:#eeddff}
 #to{position:fixed;z-index:55;left:50%;top:50%;translate:-50% -50%;width:230px;padding:14px;border-radius:16px;border:1px solid #ffd76a;background:linear-gradient(160deg,#1b1233f5,#07050df5);color:#fff;text-align:center;font:900 italic 18px 'Big Shoulders Display',system-ui;text-transform:uppercase;box-shadow:0 0 30px #7c3aed66}
 #to button{margin:3px;padding:8px 12px;border-radius:20px;border:1px solid #6b55a0;background:#150f28;color:#fff;font:inherit;font-size:15px}
 #to b{display:inline-block;min-width:70px;font-size:40px;color:#ffd76a;vertical-align:middle}#to .go{display:block;width:100%;margin:8px 0 0;background:#e0243a;border-color:#ff8a98}
@@ -55,15 +56,16 @@ function askTo(where,court){
 // ---------- floating labels (walk straight through them, tap to play)
 const tags=[];
 function tag(i){if(tags[i])return tags[i];const t=el('div',{className:'ctag',hidden:true}),b=(text,f)=>el('button',{type:'button',textContent:text,onclick:e=>{e.stopPropagation();unlockAudio();f()}});
- t.append(b('Shootaround',()=>{if(t.where=='park')window.parkPlay(t.court,'shoot');else{window.myCourtPlay('shoot');dress()}}),b('CPU 1v1',()=>askTo(t.where,t.court)),b('Clear court',()=>window.clearCourt(t.court)));
+ t.append(b('Shootaround',()=>{if(t.where=='park')window.parkPlay(t.court,'shoot');else{window.myCourtPlay('shoot');dress()}}),b('CPU 1v1',()=>askTo(t.where,t.court)));t.prepend(el('small'));
  document.body.append(t);return tags[i]=t}
 function place(){
  const walking=game.mode=='mypark'&&!selecting&&cam&&!document.querySelector('#shop,.box,#gate,#acct,#to,#spot:not([hidden])');
  const mine=document.body.classList.contains('mycourt');
  const list=!walking?[]:mine?[{where:'mine',court:0,x:0,z:1}]:window.parkApi.C.map((c,i)=>({where:'park',court:i,x:c[1],z:c[2],busy:window.gnState?.busy.includes(window.parkApi.map+':'+c[0])}));
- for(let i=0;i<Math.max(list.length,tags.length);i++){const t=tag(i),c=list[i];
-  const p=c&&!c.busy&&Math.hypot(me.x-c.x,me.z-c.z)<26&&cam.project([c.x,2.7,c.z]);t.hidden=!p;if(!p)continue;
-  t.where=c.where;t.court=c.court;const x=t.lastChild;x.hidden=c.where!='park'||window.nearCourt()!==c.court;if(!x.hidden){const label=window.courtCleared?.(c.court)?'Bring CPUs back':'Clear court';if(x.textContent!=label)x.textContent=label}t.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`}}
+ // one small box in the bottom-right corner, for the court you're closest to
+ let c=null,best=16;for(const q of list){const d=Math.hypot(me.x-q.x,me.z-q.z);if(!q.busy&&(mine||d<best)){best=d;c=q}}
+ const t=tag(0);t.hidden=!c;if(!c)return;t.where=c.where;t.court=c.court;
+ const name=mine?'My Court':window.parkApi.C[c.court][0];if(t.firstChild.textContent!=name)t.firstChild.textContent=name}
 const oldCamera=makeCamera;makeCamera=(...a)=>cam=oldCamera(...a);
 const oldRender=render;render=dt=>{oldRender(dt);place()};
 // ---------- any change of mode ends the CPU game and gives the rival their own look back

@@ -46,6 +46,10 @@ function step(g,dt){
  move(B,A.x+dx/l*gap,A.z+dz/l*gap,2.8,dt);B.yaw=Math.atan2(A.x-B.x,A.z-B.z);
  const up=g.state=='shot'?Math.max(0,Math.sin(Math.min(1,g.t/g.st.len)*PI)):0,jump=up>.6?(up-.6)*.8:0;
  solve(B,B.blender.apply('guard',defensePose(B.character.dims.k,g.clock,up),dt),jump,dt,[],jump>.03?jump:null)}
+// someone standing around
+function stand(x,z,yaw){const a=actor(x,z);return Object.assign(a,{yaw,phase:Math.random(),since:1})}
+// idle breathing, refreshed 10 times a second to stay cheap
+function idle(a,dt){a.since+=dt;if(!a.bones||a.since>=.1){a.bones=window.parkPose(a,Math.min(a.since,.2));a.since=Math.random()*.02}return a.bones}
 // ---------- which courts have a real player on them
 function taken(){
  const set=new Set(),key=c=>c[0]+','+c[1],{map,off}=window.parkInfo(),now=performance.now();
@@ -63,29 +67,25 @@ window.nearCourt=()=>{if(game.mode!='mypark'||selecting||document.body.classList
  let best=-1,d=13;window.parkApi.C.forEach((c,i)=>{const q=Math.hypot(me.x-c[1],me.z-c[2]);if(q<d){d=q;best=i}});return best};
 window.clearCourt=i=>{if(i!==window.nearCourt()){flash('Walk closer to that court first');return}const id=courtId(i);if(cleared[id])delete cleared[id];else{cleared[id]=1}try{localStorage.setItem('ghh-clear',JSON.stringify(cleared))}catch{}};
 // ---------- people hanging around and strolling the park
-const MAX=16,MAX_COURTS=matchMedia('(pointer:coarse)').matches?2:3,walkers=[];let want=6,walkMap='';try{const n=localStorage.getItem('ghh-npcs');if(n!=null)want=Math.min(MAX,Math.max(0,+n||0))}catch{}
+const MAX=16,walkers=[];let want=6,walkMap='';try{const n=localStorage.getItem('ghh-npcs');if(n!=null)want=Math.min(MAX,Math.max(0,+n||0))}catch{}
 const onCourt=(x,z)=>window.parkApi.C.find(c=>Math.abs(x-c[1])<8.3&&Math.abs(z-c[2])<8.8);
 function free(){const[x0,x1,z0,z1]=window.parkApi.B;for(let i=0;i<60;i++){const x=x0+1+Math.random()*(x1-x0-2),z=z0+1+Math.random()*(z1-z0-2);if(!onCourt(x,z))return[x,z]}return[x0+1,z0+1]}
-function walker(){const[x,z]=free(),a=actor(x,z);return Object.assign(a,{yaw:Math.random()*2*PI,phase:Math.random(),wait:Math.random()*5,to:free(),stuck:0})}
-function stroll(a,dt){
- if(a.wait>0){a.wait-=dt;a.vx=a.vz=0;return}
- const dx=a.to[0]-a.x,dz=a.to[1]-a.z,d=Math.hypot(dx,dz);
- if(d<.4||a.stuck>1.5){a.wait=2+Math.random()*7;a.to=free();a.stuck=0;return}
- a.vx=dx/d*1.3;a.vz=dz/d*1.3;const px=a.x,pz=a.z;a.x+=a.vx*dt;a.z+=a.vz*dt;
- const c=onCourt(a.x,a.z); // slide round a court instead of cutting across it
- if(c){const ex=8.3-Math.abs(a.x-c[1]),ez=8.8-Math.abs(a.z-c[2]);
-  if(ex<ez){a.x=c[1]+(a.x<c[1]?-8.3:8.3);a.z=pz+Math.sign(dz||1)*1.3*dt}else{a.z=c[2]+(a.z<c[2]?-8.8:8.8);a.x=px+Math.sign(dx||1)*1.3*dt}}
- a.stuck=Math.hypot(a.x-px,a.z-pz)<1.3*dt*.5||c?a.stuck+dt*.25:0;
- a.yaw=Math.atan2(a.x-px,a.z-pz)}
+let anchors=[];
+function place(i){const g=i/3|0,turn=i%3*2.1+g;
+ for(let n=0;n<40;n++){const c=anchors[g]||=free(),x=c[0]+Math.sin(turn)*1.1,z=c[1]+Math.cos(turn)*1.1;
+  if(!onCourt(x,z))return[x,z,Math.atan2(c[0]-x,c[1]-z)];
+  if(i%3)break;anchors[g]=null}
+ const[x,z]=free();return[x,z,turn]}
+function walker(i){const[x,z,yaw]=place(i);return stand(x,z,yaw)}
 function drawWalkers(cam,dt,now){
  const{map,off}=window.parkInfo(),courts=window.parkApi.C;
- if(walkMap!=map){walkMap=map;for(const a of walkers){const[x,z]=free();Object.assign(a,{x,z,to:free(),feet:createFeet(x,z)})}}
+ if(walkMap!=map){walkMap=map;anchors=[];walkers.forEach((a,i)=>{const[x,z,yaw]=place(i);Object.assign(a,{x,z,yaw,bones:null,feet:createFeet(x,z)})});
+  for(const[id,g]of games)if(!id.startsWith(map+':')){g.p.forEach(a=>a.character.dispose());games.delete(id)}}
  while(walkers.length>want)walkers.pop().character.dispose();
- if(walkers.length<want&&now-built>=250){built=now;walkers.push(walker())}
+ if(walkers.length<want&&now-built>=250){built=now;walkers.push(walker(walkers.length))}
  const i=courts.findIndex(q=>q[1]==off[0]&&q[2]==off[1]),th=game.mode=='mypark'?0:window.parkAngle(Math.max(0,i));
  const world=(x,z)=>{const[u,v]=spin(x-off[0],z-off[1],-th);return[u,v]};
- for(const a of walkers){stroll(a,dt);const bones=window.parkPose(a,dt),[mx,mz]=world(a.x,a.z);
-  if(Math.hypot(mx-cam.eye[0],mz-cam.eye[2])>60)continue;
+ for(const a of walkers){const bones=idle(a,dt),[mx,mz]=world(a.x,a.z);
   const m=Float32Array.from(bones),[ox,oz]=world(0,0);
   for(let k=0;k<240;k+=4){const[u,v]=spin(m[k],m[k+2],-th);m[k]=u;m[k+2]=v;if(k%16==12){m[k]+=ox;m[k+2]+=oz}}
   a.character.draw(cam,m)}}
@@ -102,19 +102,11 @@ drawWorld=(cam,shadow)=>{oldWorld(cam,shadow);
  const inPark=!document.body.classList.contains('mycourt')&&(game.mode=='mypark'||document.body.classList.contains('inpark'));
  if(!inPark||!window.randomFit)return;
  const{map}=window.parkInfo(),used=taken(),keep=tintFor;tintFor={};
- // only the nearest few courts you can see get players; a court that drops out hands its pair on (no rebuild, no leak)
- const near=[];
+ // every open court plays and is always drawn; the moves are worked out less often (30 a second close up, 12 far away)
  for(const c of window.parkApi.C){const id=map+':'+c[0];if(cleared[id]||used.has(c[1]+','+c[2]))continue;
-  const V=view([c[1],c[2]]),mid=V.point([0,1,0]),d=Math.hypot(mid[0]-cam.eye[0],mid[2]-cam.eye[2]);
-  if(d<60&&(d<20||cam.project(mid)))near.push({id,V,d})}
- near.sort((a,b)=>a.d-b.d).length=Math.min(near.length,MAX_COURTS);
- const keepIds=new Set(near.map(n=>n.id));
- for(const{id,V}of near){let g=games.get(id);
-  if(!g){const spare=[...games.keys()].find(k=>!keepIds.has(k));
-   if(spare){g=games.get(spare);games.delete(spare)}
-   else{if(now-built<250)continue;built=now;g=newGame()}
-   games.set(id,g)}
-  step(g,dt);
+  let g=games.get(id);if(!g){if(now-built<150)continue;built=now;games.set(id,g=newGame());step(g,.03);g.acc=Math.random()*.03}
+  const V=view([c[1],c[2]]),mid=V.point([0,1,0]),every=Math.hypot(mid[0]-cam.eye[0],mid[2]-cam.eye[2])<25?1/30:1/12;
+  g.acc+=dt;if(g.acc>=every){step(g,Math.min(g.acc,.1));g.acc=0}
   for(const a of g.p)a.character.draw(cam,V.bones(a.J.bones));
   obj.use({VP:cam.VP,eye:cam.eye,style:0});drawObj(sphere,V.point(g.ball),[BR,BR,BR],2,identity3)}
  drawWalkers(cam,dt,now);tintFor=keep};
