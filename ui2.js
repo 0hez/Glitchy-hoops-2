@@ -38,7 +38,7 @@ const swipeBtn=()=>[...$('pad').querySelectorAll('button.pick')].find(b=>b.textC
 const setClean=on=>{put('ghh-clean',on?'1':'');document.body.classList.toggle('clean',on)};setClean(!!get('ghh-clean'));
 // [label, help, choices or null, current value, apply]
 const ROWS=[
- ['Player Name','The name other players see online.',null,()=>me.profile.name,again=>askName(again)],
+ ['Username','Your name everywhere in the game.',null,()=>me.profile.name,again=>askName(again)],
  ['Shot Input','Hold the right side of the screen to fill the meter, or use only the Shoot button.',['Hold Screen','Button Only'],()=>get('ghh-hold')=='off'?1:0,i=>put('ghh-hold',i?'off':'')],
  ['On-Screen Buttons','Hidden leaves the scoreboard and Pause on screen.',['Shown','Hidden'],()=>get('ghh-clean')?1:0,i=>setClean(!!i)],
  ['Controller Mapping','Change the buttons on a connected gamepad.',null,()=>'Edit',(_,close)=>{close();padBtn?.click()}],

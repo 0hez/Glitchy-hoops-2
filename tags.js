@@ -12,6 +12,5 @@ const oRender=render;render=dt=>{oRender(dt);const sel=$('sel'),show=game.mode!=
   t.classList.toggle('cpu',!mine);t.firstChild.textContent=!mine||id=='custom'?'':'LV'+window.GHH.LV[look][0];t.lastChild.textContent=!mine?'CPU':id=='custom'&&window.GHH.store.custom.display?CHARS[id]:(mine&&name.trim())||CHARS[id];
   const top=Math.min(innerHeight,...[...document.querySelectorAll('#pad button,#dpad button')].map(b=>b.getBoundingClientRect()).filter(r=>r.height).map(r=>r.top));
   t.style.transform=`translate(${clamp(p[0]-t.offsetWidth/2,4,innerWidth-t.offsetWidth-4)}px,${min(p[1]+3,top-t.offsetHeight-3)}px)`})};
-const sel=$('sel');if(sel){const addInput=()=>{const slot=$('selname');if(!slot||slot.firstChild)return;slot.append(el('label',{htmlFor:'tagin',textContent:'Court name'}),el('input',{id:'tagin',type:'text',maxLength:14,value:name,placeholder:'Shown under you on the court',oninput:e=>{name=e.target.value;try{localStorage.setItem('ghh-tag',name)}catch{}}}))};
- new MutationObserver(addInput).observe(sel,{childList:true});addInput()}
+
 })();

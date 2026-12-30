@@ -77,8 +77,7 @@ function renderTab(){
    el('div',{className:'row'},el('label',{textContent:'Material'}),chips(DATA.fabrics.map((n,i)=>[i,n]),p.fabrics[cur],i=>{p.fabrics[cur]=i;redo()})))}
  if(ui.tab=='Jersey'){
   if(p.equipped.top=='hoodie')add_(el('div',{className:'cap',textContent:'Name and number show on the jersey and tee, and on the hoodie body.'}));
-  add_(el('div',{className:'row'},el('label',{textContent:'Name'}),el('input',{type:'text',value:p.name,maxLength:12,'aria-label':'Name',oninput:e=>{p.name=e.target.value.replace(/[^\w .'-]/g,'').toUpperCase()||'ROOKIE';me.character.paintNames();changed()}})),
-   el('div',{className:'row'},el('label',{textContent:'Number'}),el('input',{type:'number',value:p.number,min:0,max:99,'aria-label':'Number',oninput:e=>{p.number=clamp(Math.round(+e.target.value||0),0,99);me.character.paintNames();changed()}})))}
+  add_(el('div',{className:'row'},el('label',{textContent:'Number'}),el('input',{type:'number',value:p.number,min:0,max:99,'aria-label':'Number',oninput:e=>{p.number=clamp(Math.round(+e.target.value||0),0,99);me.character.paintNames();changed()}})))}
  if(ui.tab=='Player'){
   const box=el('textarea',{value:JSON.stringify(p),'aria-label':'Save data'});
   const load=text=>{try{profile=sanitize(JSON.parse(text))}catch{flash('That is not valid JSON');return}me.profile=profile;setCourt(profile.court);me.character.build(profile);saveProfile();header();renderTab();flash('Player loaded','#3ddc6e')};

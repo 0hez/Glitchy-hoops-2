@@ -84,7 +84,7 @@ function looksTab(){const id=Object.keys(CHARS).find(i=>CHARS[i]==ui.tab),s=stor
   ...(unlocked(id,shownLook(id))?[el('button',{type:'button',textContent:'Customize these colors',onclick:()=>{editing=store.last=id;persist();oldOpen('builder');$('ptitle').textContent=CHARS[id];openTab('Colors')}})]:[]))}
 const tile=el('button',{className:'tile',type:'button',onclick:()=>{unlockAudio();sfx.ui();openPanel('looks')}},el('b',{textContent:'Unlocks'}),el('span',{textContent:'Earn REP, unlock new looks'}));
 tile.style.setProperty('--hue','#e0a020');$('carousel').append(tile);
-const oldPanelTab=renderTab;renderTab=()=>{oldPanelTab();if(ui.screen=='builder'&&editing=='custom'&&ui.tab=='Body')$('pbody').prepend(nameRow());if(ui.screen=='builder')$('pbody').prepend(el('button',{type:'button',hidden:true,textContent:'',onclick:()=>play('practice')}))};
+const oldPanelTab=renderTab;renderTab=()=>{oldPanelTab();if(ui.screen=='builder'&&editing=='custom'&&ui.tab=='Body'){}if(ui.screen=='builder')$('pbody').prepend(el('button',{type:'button',hidden:true,textContent:'',onclick:()=>play('practice')}))};
 // REP: 70 for a win, 2 per point you score, 3 per green. Quitting and practice earn nothing.
 let greens=0;const oldBegin=startMode;startMode=m=>{greens=0;oldBegin(m)};
 const oldEnd=endGame;endGame=(won,title)=>{const counted=!game.over,id=user.model;oldEnd(won,title);if(!counted||!store[id]||id=='custom')return;

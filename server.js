@@ -20,13 +20,27 @@ const keep=()=>{if(!timer)timer=setTimeout(flush,2000)};
 const load=async()=>{try{const s=await read('state');if(s)Object.assign(state,s);loaded=true;state.durable=!!(URL_||process.env.DATA_DIR);
   if(!state.durable)console.warn('No permanent storage set up: saves can be lost on restart');for(const p of players.values())send(p,state)}
  catch(e){console.error('Could not load saves:',e.message);setTimeout(load,15000)}};
-// each player's own save, filed under a hash of their private save code
-const playerSave=async(p,d)=>{const code=String(d.code||'');if(!loaded||!/^[A-Z0-9]{16}$/.test(code))return send(p,{t:'saved',ok:false,cmd:d.t});
- const k='save_'+crypto.createHash('sha256').update(code).digest('hex');
- try{if(d.t=='load')return send(p,{t:'saved',ok:true,cmd:'load',code,data:await read(k)});
-  const e=Object.entries(d.data||{});if(!e.length||e.length>40||JSON.stringify(d.data).length>60000||!e.every(([n,v])=>/^ghh[.-][\w.-]{1,30}$/.test(n)&&typeof v=='string'))throw Error('bad save');
-  if(Date.now()-(p.savedAt||0)<3000)return;p.savedAt=Date.now();await write(k,d.data);send(p,{t:'saved',ok:true,cmd:'save'})}
- catch(err){console.error(err.message);send(p,{t:'saved',ok:false,cmd:d.t})}};
+// player accounts: username + password. The password is stored only as a salted hash, devices keep a random token.
+const sha=v=>crypto.createHash('sha256').update(v).digest('hex'),scrypt=(pw,salt)=>new Promise((ok,no)=>crypto.scrypt(pw,salt,32,(e,k)=>e?no(e):ok(k.toString('hex'))));
+const NAME=/^[A-Za-z0-9][A-Za-z0-9 ._'-]{1,10}[A-Za-z0-9]$/,keyOf=n=>'acct_'+sha(n.toLowerCase()),fails=new Map();let queue=Promise.resolve();
+const clean=d=>{const e=Object.entries(d||{});return e.length<=40&&JSON.stringify(d||{}).length<=60000&&e.every(([n,v])=>/^ghh[.-][\w.-]{1,30}$/.test(n)&&typeof v=='string')?d:null};
+async function account(p,d){const reply=o=>send(p,{t:'saved',op:d.op,...o}),no=err=>reply({ok:false,err});
+ if(!loaded)return no('The server is starting. Try again in a moment.');
+ const name=String(d.name||'').trim(),pass=String(d.pass||'');if(!NAME.test(name))return no('Username: 3 to 12 letters or numbers.');
+ const k=keyOf(name),a=await read(k),token=crypto.randomBytes(24).toString('hex');
+ if(d.op=='signup'){if(pass.length<4||pass.length>64)return no('Password: at least 4 characters.');if(a)return no('That username is taken.');
+  if((p.made=(p.made||0)+1)>3)return no('Too many new accounts. Try later.');
+  const salt=crypto.randomBytes(16).toString('hex');await write(k,{name,salt,hash:await scrypt(pass,salt),tokens:[sha(token)],data:{}});return reply({ok:true,name,token})}
+ if(d.op=='login'){const f=fails.get(k)||{n:0,until:0};if(f.until>Date.now()||(p.tries=(p.tries||0)+1)>12)return no('Too many tries. Wait 10 minutes.');
+  if(!a||await scrypt(pass,a.salt)!==a.hash){if(++f.n>=5){f.n=0;f.until=Date.now()+600000}fails.set(k,f);return no('Wrong username or password.')}
+  fails.delete(k);a.tokens=[...a.tokens,sha(token)].slice(-5);await write(k,a);return reply({ok:true,name:a.name,token,data:a.data})}
+ if(!a||!a.tokens.includes(sha(String(d.token||''))))return reply({ok:false,auth:true,err:'Please log in again.'});
+ if(d.op=='check')return reply({ok:true});
+ if(d.op=='save'){const data=clean(d.data);if(!data)return no('Save too big.');a.data=data;await write(k,a);return reply({ok:true})}
+ if(d.op=='rename'){const next=String(d.next||'').trim();if(!NAME.test(next))return no('Username: 3 to 12 letters or numbers.');
+  const nk=keyOf(next);if(nk!=k&&await read(nk))return no('That username is taken.');
+  await write(nk,{...a,name:next});if(nk!=k)await write(k,null);return reply({ok:true,name:next})}}
+const playerSave=(p,d)=>{queue=queue.then(()=>account(p,d)).catch(e=>{console.error(e.message);send(p,{t:'saved',op:d.op,ok:false,err:'Could not reach storage. Try again.'})})};
 const text=v=>String(v||'').slice(0,120);
 const apply=(cmd,d)=>{
  if(cmd=='lock'){state.lock=true;state.msg=text(d.text)}else if(cmd=='unlock')state.lock=false;else if(cmd=='banner')state.banner=text(d.text);
@@ -65,7 +79,7 @@ new WebSocketServer({server,maxPayload:100000}).on('connection',ws=>{if(players.
    if(changed&&d.cmd=='body'){for(const o of players.values()){if(d.body)send(o,{t:'body',uid:d.uid,body:(state.bodies[d.uid])});if(d.body&&o.hello&&(d.uid=='*'||o.hello.uid==d.uid))o.hello.p={...o.hello.p,body:{...o.hello.p?.body,...d.body}}}send(p,state)}
    else if(changed)for(const o of players.values())send(o,state);
    send(p,{t:'admin',ok,cmd:d.cmd,changed,online:players.size,players:roster()})}
-  else if(d.t=='save'||d.t=='load')playerSave(p,d);
+  else if(d.t=='acct')playerSave(p,d);
   else if(d.t=='s')p.s=d.s;
   else if(d.t=='queue'){if(state.lock&&!p.admin)return;const spot=String(d.spot);if(p.spot!==spot){p.spot=spot;p.qt=++seq}pair(spot)}
   else if(d.t=='r')send(players.get(p.opp),{t:'r',d:d.d});
