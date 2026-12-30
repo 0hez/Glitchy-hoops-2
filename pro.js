@@ -92,17 +92,13 @@ updateRival=dt=>{if(rival.stun>0||rival.ankle||rival.rag)rival.beat=true;else if
  const m=l>.08?moveToward(rival,mul(v,min(1,l*2)/l)):{x:0,y:0};input.x=m.x;input.y=m.y;oldRival(dt);[input.x,input.y]=keep};
 // ankle breakers come from momentum: the defender must be moving the wrong way when you cut back
 AK.chance=0;
-let droveAt=-1e9;
-function ankles(){const toward=norm([hoop[0]-me.x,0,hoop[2]-me.z]);if(me.vx*toward[0]+me.vz*toward[2]>1.4)droveAt=performance.now();
- const m=game.handler.move;if(!m||!m.pushed||m===pushed)return;pushed=m;
- if(!hasDefender()||rival.ankle||rival.rag||rival.stun>0)return;
- // the crouch cross is the ankle breaker: drive forward, then pull it back
- const crouch=game.handler.name==='mc_crouch',drove=performance.now()-droveAt<900;
- if(near()>(crouch?3.2:2.1))return;
- if(game.slide&&dot([rival.vx,0,rival.vz],actorRight(me.yaw))*game.slide.side<-.8){rival.stun=.45;flash('Juked','#ffd23f')}
- const all=Object.values(me.profile.attributes),ovr=TEST_MAX?99:all.reduce((a,b)=>a+b,0)/all.length,skill=clamp((ovr-70)/25,.08,1);
- const r=random(),fall=(crouch?(drove?.85:.25):.04)*skill;
- if(r<fall){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}else if(crouch&&r<fall+.1*skill){rival.stun=1;flash('Stumble','#ffd23f')}}
+let seen=null,gapAtStart=9;
+const ANKLE_CLOSE=1.4,ANKLE_CHANCE=.25; // metres when the move starts; 1 in 4
+function ankles(){const m=game.handler.move;if(!m||game.handler.name!=='mc_crouch')return;
+ if(m!==seen){seen=m;gapAtStart=near()}
+ if(!m.pushed||m===pushed)return;pushed=m; // pushed = the ball is going through the legs
+ if(!hasDefender()||rival.ankle||rival.rag||rival.stun>0||!rival.J||gapAtStart>ANKLE_CLOSE)return;
+ if(random()<ANKLE_CHANCE){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}}
 // ---------- CPU offence: more threes, longer combos
 think=dt=>{const I=ai.in=pad();if(game.over)return;
  if(loose){if(loose.t>.7)Object.assign(I,moveToward(me,norm([game.ball.p[0]-me.x,0,game.ball.p[2]-me.z])));return}

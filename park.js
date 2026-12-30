@@ -178,20 +178,28 @@ canvas.onpointerdown=e=>{if(game.mode=='mypark'&&!selecting&&e.clientX>innerWidt
 canvas.onpointermove=e=>{if(!looker||e.pointerId!==looker.id)return move(e);
  camYaw-=(e.clientX-looker.x)*.009;camPitch=clamp(camPitch+(e.clientY-looker.y)*.005,.1,1.1);looker.x=e.clientX;looker.y=e.clientY};
 canvas.onpointerup=canvas.onpointercancel=e=>{if(looker&&e.pointerId===looker.id){looker=null;return}up(e)};
+// some courts are turned, so you face and shoot another way; some floors are half and half
+const BASE={city:0,night:PI,alps:PI/2},courtAngle=i=>(BASE[map]||0)+[0,PI,PI/2,-PI/2][i%4],isSplit=i=>i%3==1||(!i&&map=='alps');
+const ALT=[[.55,.06,.05],[.04,.3,.12],[.26,.07,.45],[.8,.42,.03]];
+const spin=(p,a)=>[p[0]*cos(a)+p[2]*sin(a),p[1],p[2]*cos(a)-p[0]*sin(a)];
+const turned=(M,a)=>{const m=new Float32Array(M),c=cos(a),n=sin(a);for(let i=0;i<4;i++){m[i]=M[i]*c-M[8+i]*n;m[8+i]=M[i]*n+M[8+i]*c}return m};
+window.parkAngle=courtAngle;
 const oldWorld=drawWorld;
 const moved=(M,x,z,sy=1)=>{const m=new Float32Array(M);for(let i=0;i<4;i++){m[12+i]=M[i]*x+M[8+i]*z+M[12+i];m[4+i]=M[4+i]*sy}return m};
 drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=!walking&&!fromPark;if(!walking&&!fromPark&&!home)return oldWorld(cam,shadow);if(home){const m=MAPS[profile.court]?profile.court:'city';if(map!=m)build(m)}
  const{F,R,U,VP,tn,as,shift,eye}=cam,t=theme,o=walking||home?[0,0]:off;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,cw,ch);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
  for(const u of[gl.TEXTURE2,gl.TEXTURE3]){gl.activeTexture(u);gl.bindTexture(gl.TEXTURE_2D,null)}gl.bindVertexArray(null);
- sky.use({beach:t.beach?1:0,F:add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),R:mul(R,tn*as),U:mul(U,tn)});gl.drawArrays(gl.TRIANGLES,0,3);cityEye=eye;
- if(t.pano)drawPano(VP,t.pano);;gl.clear(gl.DEPTH_BUFFER_BIT);
- let natLU=null;const use=(x,z,sy=1)=>(natLU=[moved(VP,x,z,sy),[eye[0]-x,eye[1],eye[2]-z]],obj.use({VP:moved(VP,x,z,sy),eye:[eye[0]-x,eye[1],eye[2]-z],ball:[shadow.ball[0]-x,shadow.ball[1],shadow.ball[2]-z],pl:[shadow.a[0]-x,0,shadow.a[2]-z],pl2:[shadow.b[0]-x,0,shadow.b[2]-z],floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType}));
+ const th0=walking?0:courtAngle(max(0,COURTS.findIndex(c=>c[1]==o[0]&&c[2]==o[1]))),WVP=turned(VP,-th0),weye=spin(eye,th0);
+ sky.use({beach:t.beach?1:0,F:spin(add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),th0),R:spin(mul(R,tn*as),th0),U:spin(mul(U,tn),th0)});gl.drawArrays(gl.TRIANGLES,0,3);cityEye=weye;
+ if(t.pano)drawPano(WVP,t.pano);;gl.clear(gl.DEPTH_BUFFER_BIT);
+ let natLU=null;const use=(x,z,th=0)=>{const M=turned(moved(WVP,x,z),th),local=p=>spin(spin([p[0],p[1],p[2]],th0).map((v,k)=>v-[x,0,z][k]),-th);
+  const foot=p=>{const q=local([p[0],0,p[2]]);return[q[0],0,q[2]]};natLU=[M,local(eye)];
+  obj.use({VP:M,eye:local(eye),ball:local(shadow.ball),pl:foot(shadow.a),pl2:foot(shadow.b),floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType,split:0,alt:[0,0,0]})};
  const scene=()=>{window.drawProps?.();for(const q of L){if(q.nat){natDraw(q,natLU);continue}obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,identity3,q.col)}};
  use(-o[0],-o[1]);scene();
- if(map=='city'){obj.use({VP:moved(VP,-o[0],-o[1]),eye:[eye[0]+o[0],eye[1],eye[2]+o[1]],floorA:[.06,.15,.025],floorB:[.15,.29,.05],floorType:3,style:0});drawObj(cube,[0,-.25,22],[150,.2,150],0)}
- if(map=='night'){obj.use({VP:moved(VP,-o[0],-o[1]),eye:[eye[0]+o[0],eye[1],eye[2]+o[1]],floorA:[.55,.44,.29],floorB:[.66,.54,.37],floorType:3.5,style:0});drawObj(cube,[0,-.25,10],[120,.2,130],0)}
- for(const[i,[,x,z]]of COURTS.entries()){use(x-o[0],z-o[1]);if(i%2&&(walking||x!==o[0]||z!==o[1])){const M=Float32Array.from(natLU[0]);for(let j=0;j<4;j++){M[j]*=-1;M[8+j]*=-1}
-   obj.use({VP:M,eye:[x-o[0]-eye[0],eye[1],z-o[1]-eye[2]]})}obj.use({style:0});drawObj(cube,[0,-.1,0],[15,.2,16],0);
+ if(map=='city'){obj.use({VP:moved(WVP,-o[0],-o[1]),eye:[weye[0]+o[0],weye[1],weye[2]+o[1]],floorA:[.06,.15,.025],floorB:[.15,.29,.05],floorType:3,style:0});drawObj(cube,[0,-.25,22],[150,.2,150],0)}
+ if(map=='night'){obj.use({VP:moved(WVP,-o[0],-o[1]),eye:[weye[0]+o[0],weye[1],weye[2]+o[1]],floorA:[.55,.44,.29],floorB:[.66,.54,.37],floorType:3.5,style:0});drawObj(cube,[0,-.25,10],[120,.2,130],0)}
+ for(const[i,[,x,z]]of COURTS.entries()){use(x-o[0],z-o[1],courtAngle(i));obj.use({style:0,split:isSplit(i)?1:0,alt:ALT[i%4]});drawObj(cube,[0,-.1,0],[15,.2,16],0);
   drawObj(cube,[0,1.6,-6.9],[.18,3.2,.18],5);drawObj(cube,[0,3.2,-6.68],[.14,.14,.45],5);drawObj(cube,[0,3.45,-6.45],[1.8,1.1,.1],3);
   if(x!==o[0]||z!==o[1]||walking)drawObj(rim,hoop,[1,1,1],1,identity3);
   if(walking)for(const g of GAP){drawObj(cyl,[side(x)*SPOT,.012,g],[.6,.012,.6],7,identity3,[1,.82,.25]);drawObj(cyl,[side(x)*SPOT,.02,g],[.47,.012,.47],6,identity3,[.05,.05,.08])}}
@@ -270,5 +278,5 @@ spotTags=cam=>{tags(cam);const walk=game.mode=='mypark'&&!selecting,q=walk&&hypo
  if(!walk||open)return;const inside=abs(me.x)<2.4&&me.z>front+.3;if(!inside){armed=true;return}
  if(armed){armed=false;open=true;fade.style.opacity=1;setTimeout(()=>{shop();setTimeout(()=>fade.style.opacity=0,500)},900)}};
 });
-window.parkApi={get C(){return COURTS},set C(v){COURTS=v},get B(){return BOUND},P:PORTAL,get map(){return map},get camYaw(){return camYaw},set camYaw(v){camYaw=v}};
+window.parkApi={get L(){return L},get C(){return COURTS},set C(v){COURTS=v},get B(){return BOUND},P:PORTAL,get map(){return map},get camYaw(){return camYaw},set camYaw(v){camYaw=v}};
 })();

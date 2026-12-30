@@ -64,7 +64,7 @@ o=vec4(haze(shade(a,N,p,rough,spec),p),0);}`);
 // Objects: court, ball, hoop, facades with interior mapping, props
 const obj=prog(`layout(location=0)in vec3 a;layout(location=1)in vec3 nn;uniform mat4 VP;uniform vec3 P,S;uniform mat3 M;out vec3 p,n,l;
 void main(){l=a;p=P+M*(a*S);n=M*(nn/S);gl_Position=VP*vec4(p,1);}`,
-lit+`in vec3 p,n,l;out vec4 o;uniform float id,style,floorType;uniform vec3 P,S,ball,col,pl,pl2,floorA,floorB,paint;
+lit+`in vec3 p,n,l;out vec4 o;uniform float id,style,floorType;uniform vec3 P,S,ball,col,pl,pl2,floorA,floorB,paint,alt;uniform float split;
 float ggx(vec3 n,vec3 V,float r){float a=r*r,a2=a*a,nh=max(dot(n,normalize(V+SUN)),0.),d=nh*nh*(a2-1.)+1.;return min(a2/(3.14159*d*d),12.)*max(dot(n,SUN),0.);}
 float ln(float d){return 1.-smoothstep(.03,.05,abs(d));}
 float sh(vec3 q,vec3 c,float r){vec3 d=c-q;float t=max(dot(d,SUN),0.);return t>0.?1.-smoothstep(.5,1.5,length(d-SUN*t)/(r+t*.04)):0.;}
@@ -105,6 +105,7 @@ if(id<.5){vec2 h=p.xz-vec2(0,-6);vec3 a;
  else a=floorA*(.88+.24*no(p.xz*28.))*(.94+.12*no(p.xz*.8));
  if(floorType>1.5&&length(h)<6.6&&h.y>0.)a=floorB*(.9+.2*no(p.xz*28.));
  if(abs(p.x)<2.45&&h.y<5.4&&h.y>-1.2)a=paint*(.9+.2*no(p.xz*20.));
+ if(split>.5&&p.x>0.)a=(abs(p.x)<2.45&&h.y<5.4&&h.y>-1.2?floorB:alt)*(.9+.2*no(p.xz*20.));
  float w=max(ln(abs(p.x)-2.45)*step(h.y,5.4),ln(h.y-5.4)*step(abs(p.x),2.45));
  w=max(w,max(ln(length(h-vec2(0,5.4))-1.8),ln(length(h)-6.6)*step(0.,h.y)));w=max(w,max(ln(abs(p.x)-7.),ln(h.y+1.2)));
  if(floorType>2.5){w=0.;a=mix(floorA,floorB,no(p.xz*.3))*(.75+.5*no(p.xz*4.))*(.8+.4*no(p.xz*22.));if(floorType>3.2)a=mix(floorA,floorB,no(p.xz*.5))*(.94+.12*no(p.xz*14.));}

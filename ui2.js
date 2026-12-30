@@ -1,7 +1,7 @@
 'use strict';
 // Logo, settings, one-time name, developer console, banners and lock.
 (()=>{
-const st=document.createElement('style');st.textContent=`#who,#mbtn,.padbtn{display:none!important}body:not(.inmenu) #devb{display:none!important}
+const st=document.createElement('style');st.textContent=`#who,#mbtn,.padbtn{display:none!important}#devb{z-index:2147483000!important}#devp{z-index:2147483001!important}
 #logo{position:fixed;z-index:15;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);perspective:300px;pointer-events:none;display:none;font:italic 900 15px/1 system-ui;color:#fff;text-align:center}
 body.inmenu #logo{display:block}#logo div{animation:spin3d 4s ease-in-out infinite;text-shadow:1px 1px #e0243a,2px 2px #a5152a,3px 3px #600}#logo b{display:block;color:#ffb52e}
 @keyframes spin3d{0%,100%{transform:rotateY(-35deg) rotateX(8deg)}50%{transform:rotateY(35deg) rotateX(-8deg)}}

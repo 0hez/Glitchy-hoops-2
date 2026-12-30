@@ -43,12 +43,12 @@ function startDrive(kind){
  const dunk=kind=='dunk',far=false,end=at(dunk?RR+.2:.45),td=dunk?(dist>2.4?dist-.5:max(min(dist,1.2),dist-.9)):dist,takeoff=at(td);
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.slide=null;game.shot=null;game.phase=kind;me.spin=0;me.back=0;
  const own=!(typeof cpu!='undefined'&&cpu),picks=own?myDunks():[];
- game.drive={da:DA+.09*max(0,dist-2.4),g:.14,style:picks.length?picks[random()*picks.length|0]:own&&DUNKS[me.profile.animations.dunk]?me.profile.animations.dunk:((l)=>l[random()*l.length|0])(Object.keys(DUNKS)),far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-1.2?-1:1,lane:me.x<-1.2?-1:me.x>1.2?1:0,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):far?.14:max(.14,(dist-3)/5.5),air:dunk?.5+.075*td:far?.2:max(0,min(dist,3)-.8)/5.5,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
+ game.drive={da:DA+.09*max(0,dist-2.4),g:.14,style:picks.length?picks[random()*picks.length|0]:own&&DUNKS[me.profile.animations.dunk]?me.profile.animations.dunk:((l)=>l[random()*l.length|0])(Object.keys(DUNKS)),far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:dunk?(me.x<-1.2?-1:1):me.x<-.25?-1:me.x>.25?1:me.vx>0?-1:1,two:!dunk&&random()<.4,lane:me.x<-1.2?-1:me.x>1.2?1:0,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):.13,air:dunk?.5+.075*td:.36+.075*dist,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
 function tryDunk(){const d=hypot(me.x-hoop[0],me.z-hoop[2]);
  if(d>DUNK_RANGE)flash('Get closer to dunk');else if(attr('dunk')<70)flash('Needs 70 Driving Dunk');else if(me.stamina<.15)flash('Too tired to dunk');else startDrive('dunk')}
 function startAttack(){
  const dist=hypot(me.x,me.z-hoop[2]);
- if(dist<(window.sprint?DRIVE_RANGE:6.3)&&dist>.6&&approachSpeed()>1){startDrive('layup');return}
+ if(dist<(window.sprint?DRIVE_RANGE:5)&&dist>.6&&approachSpeed()>1){startDrive('layup');return}
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.slide=null;
  game.contest=contestAmount();const st=shotStyle(me.profile.animations);
  game.phase='shot';game.shot={u:0,st,from:ballLocal(),released:false,window:greenWindow(),result:null};me.stamina=max(0,me.stamina-.07)}
@@ -72,9 +72,11 @@ function onGreen(){
  game.celebrate={kind:an.celebration=='auto'?['fist','goggles','turn'][random()*3|0]:an.celebration,t:0,wait:true}}
 const LAYS=[[0,0,0,0,0,.58],[.28,-.05,0,0,.18,.55],[-.45,0,.05,.5,-.15,.6],[0,.14,.08,0,-.2,.4],[.2,-.35,.15,0,.3,.75],
  [-.3,.1,-.1,-.6,0,.55],[.4,.08,-.15,.35,.22,.7],[-.15,-.2,.2,-.3,.28,.45],[.1,.18,-.2,.8,-.1,.62],[-.35,-.1,0,0,-.28,.5]];
+// two-foot takeoff: both feet plant together, both knees tuck
+const TWO=[1,-1].map(s=>[[0,[.17*s,0,0]],[.2,[.17*s,0,.24]],[.33,[.19*s,0,.14]],[.42,[.19*s,0,.04]],[.56,[.17*s,.34,-.14]],[.72,[.17*s,.36,-.18]],[.85,[.2*s,.1,.08]],[.93,[.22*s,0,.04]],[1,[.22*s,0,.04]]]);
 function layupStyle(d,D){const f=layupStyle(d,D),[x,y,z,turn,roll,T]=LAYS[d.lay??=(d.lane?[0,1]:[0,3,9])[random()*(d.lane?2:3)|0]];
  const w=sin(PI*clamp((d.u-.28)/.6,0,1)),o=[x*w*d.side,y*w,z*w],h=f.pose.h[d.side<0?1:0];
- h.w=add(h.w,o);f.ball=add(f.ball,o);f.pose.b[4]+=roll*w*d.side;f.pose.b[5]+=turn*w*d.side;return f}
+ h.w=add(h.w,o);if(d.two)f.legs=TWO.map((k,i)=>keyedV(k,d.u));f.ball=add(f.ball,o);f.pose.b[4]+=roll*w*d.side;f.pose.b[5]+=turn*w*d.side;return f}
 function layupRelease(){
  const d=game.drive,b=game.ball,contest=contestAmount();d.done=true;game.phase='flight';
  Object.assign(b,{age:0,stage:0,grazed:0,scored:false,locked:false,dud:false,w:[12,0,0]});
@@ -128,7 +130,7 @@ function hangStep(dt,D){
  rival.J=solveSkeleton(D,toRigPose(rival,rival.blender.apply('meet',reach,dt),rival.air,0,rival.feet));
  if((d.u>.42&&len(sub(game.ball.p,[hoop[0],hoop[1]+.09,hoop[2]]))<1.55)||(d.fallIn!=null&&(d.fallIn-=dt)<=0))startFall(d)}
 function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
- const r=rival.rag;r.t+=dt;
+ const r=rival.rag;r.t+=dt*(r.t<1.4?.72:1);
  if(r.yaw1!=null){const a=r.yaw1-r.yaw0;rival.yaw=r.yaw0+Math.atan2(sin(a),cos(a))*smooth(r.t/.35)}
  const FALL=r.clip,n=FALL.f.length-1,u=min(n,(r.t<.45?r.t*2.3:r.t+.585)*r.rate/FALL.dur*n),i=u|0,a=FALL.f[i],b=FALL.f[min(n,i+1)],v=a.map((x,j)=>mix(x,b[j],u-i));
  const{limbs}=D.parts||(D.parts=bodyParts(D)),A=limbs[1],C=limbs[-1],P=D.pelvis,L=D.legU+D.legL,Y=basis(rival.yaw);
@@ -213,7 +215,7 @@ function updatePlayer(dt){me.cap=null;
  if(input.shoot&&game.phase=='dribble'&&!game.over)startAttack();
  const busy=game.phase=='shot'||driving()||(game.shot&&game.shot.u<1);
  if(!driving()&&!(game.shot&&game.shot.u>.36&&game.shot.u<.88))movePlayer(dt,busy);
- if(driving()){const d=game.drive,dunk=d.kind=='dunk';const T=dunk?DUNK_T:LAYUP_T,o=dunk?.34:.42;d.t+=dt*(dunk?1.5:1);const air=max(.34,d.air),R=dunk?max(0,d.g-DG):0,u0=R?.08:0,running=d.t<R;
+ if(driving()){const d=game.drive,dunk=d.kind=='dunk';const T=dunk?DUNK_T:LAYUP_T,o=dunk?.34:.42;d.t+=dt*(dunk?1.22:1);const air=max(.34,d.air),R=dunk?max(0,d.g-DG):0,u0=R?.08:0,running=d.t<R;
   const span=(t0,len,a,b)=>a+(b-a)*clamp((d.t-t0)/len,0,1),F=d.air,G=.22;
   d.u=min(1,dunk?(running?u0*d.t/R:d.t<d.g?u0+(.34-u0)*(d.t-R)/(d.g-R):d.t<d.g+d.da?.34+(SLAM+.001-.34)*(d.t-d.g)/d.da:SLAM+(1-SLAM)*(d.t-d.g-d.da)/(DUNK_T-DG-DA)):d.t<d.run?.42*d.t/d.run:d.u<LAYUP_RELEASE?.42+(LAYUP_RELEASE-.42)*min(1,(d.t-d.run)/air):d.u+dt/T);
   const off=dunk?.34:.42,top=dunk?.62:1,w=clamp((d.u-off)/(top-off),0,1),q=!dunk?mix3([d.start[0],0,d.start[1]],[d.end[0],0,d.end[1]],min(1,d.t/(d.run+max(.34,d.air)))):d.u<off?mix3([d.start[0],0,d.start[1]],[d.takeoff[0],0,d.takeoff[1]],min(1,d.t/d.g)):mix3([d.takeoff[0],0,d.takeoff[1]],[d.end[0],0,d.end[1]],w);

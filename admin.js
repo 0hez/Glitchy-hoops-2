@@ -117,7 +117,7 @@ const panel=el('div',{hidden:true},...['clear','sunset','night','rain','snow'].m
 panel.style.cssText='display:flex;flex-direction:column;gap:6px;background:#111e;color:#fff;padding:10px;border-radius:10px;max-height:60vh;overflow:auto;width:200px';
 const mod=btn('MOD',()=>{if(!key){const k=prompt('Admin key');if(!k)return;key=k;pending=true;cmd('check');return}panel.hidden=!panel.hidden;panel.style.display=panel.hidden?'none':'flex'});
 panel.style.display='none';
-const dock=document.body.appendChild(el('div',{},mod,panel));dock.style.cssText='position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:6px';
+const dock=document.body.appendChild(el('div',{},mod,panel));dock.style.cssText='position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:6px';
 setInterval(()=>dock.style.display=get('ghh-admin')||location.hash=='#owner'?'flex':'none',300);
 paint();
 })();
