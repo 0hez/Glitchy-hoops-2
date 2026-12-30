@@ -1,5 +1,5 @@
 // My Court: its own offline place (no online, no MyCAREER)
-(()=>{const K=window.parkApi;let on=false,shooting=false,cut=false;
+(()=>{const K=window.parkApi;let on=false,shooting=false,vsCpu=false,cut=false;
 const make=(tag,text,css,fn)=>{const e=document.createElement(tag);e.textContent=text;e.style.cssText=css;if(fn)e.onclick=fn;document.body.append(e);e.hidden=true;return e};
 const BTN='position:fixed;z-index:30;padding:8px 14px;border-radius:16px;border:1px solid #fff6;background:#000b;color:#fff;font:600 13px sans-serif;',TOP='top:calc(env(safe-area-inset-top) + 116px);';
 document.head.insertAdjacentHTML('beforeend','<style>body.mycourt #score,body.mycourt sb,body.mycourt #sb,body.mycourt .sb{display:none!important}.tag.cpu,.tag.cpu *{background:none!important;border:0!important;box-shadow:none!important;animation:none!important}.tag.cpu::before,.tag.cpu::after{content:none!important}.tag.cpu>:not(span){display:none!important}</style>');
@@ -11,23 +11,24 @@ const signs=[0,1,2].map(()=>make('div','MY COURT',SIGN));
 const film=make('div','','position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;color:#fff;font:900 36px sans-serif;pointer-events:none;background:radial-gradient(#6ef,#013 60%,#000)');
 film.style.display='none';let warp=null,armed=true,spots=[],saved=null;
 const restore=()=>{if(!saved)return;K.C=saved[0];K.B.splice(0,4,...saved[1]);K.P.splice(0,3,...saved[2]);saved=null};
-const off=()=>{restore();on=false;window.mcDef=false;document.body.classList.remove('mycourt')};
+const off=()=>{restore();on=false;vsCpu=false;window.mcDef=false;document.body.classList.remove('mycourt')};
 const begin=startMode;
 startMode=m=>{off();armed=false;begin(m)};
-function enter(m){show('play');startMode(m);selecting=false;sel.hidden=true;on=true;window.ghOnline=null;document.body.classList.add('mycourt');$('msg').textContent=''}
+function enter(m){show('play');startMode(m);selecting=false;sel.hidden=true;on=true;vsCpu=m=='park';window.ghOnline=null;document.body.classList.add('mycourt');$('msg').textContent=''}
 function gym(){shooting=false;enter('mypark');saved=[K.C,[...K.B],[...K.P]];K.C=[];K.B.splice(0,4,-12,12,-9,16);K.P.splice(0,3,999,0,999);me.place(0,9,Math.PI);K.camYaw=0;armed=true;$('msg').textContent=''}
 function shootaround(){shooting=true;enter('practice')}
+window.myCourtPlay=kind=>{if(kind=='shoot')return shootaround();shooting=true;enter('park')};
 function portal(title,then){const run=()=>{film.textContent='';film.style.display='flex';setTimeout(()=>{then();setTimeout(()=>{film.style.display='none';warp=null},120)},120)};warp={t:0,run}}
 const endP=endPossession;
 endPossession=(...a)=>{if(!on)return endP(...a);const d=window.mcDef;window.mcDef=false;try{endP(...a)}finally{window.mcDef=d}};
 const places=()=>[[13.3,window.shopFront-.5]];
 const upd=update;
-update=dt=>{if(on&&game.mode!=(shooting?'practice':'mypark'))off();
+update=dt=>{if(on&&game.mode!=(vsCpu?'park':shooting?'practice':'mypark'))off();
  if(warp){input.x=input.y=0;input.shoot=false;if(warp.dir&&warp.t<.8){const a=K.camYaw,d=warp.dir*.7;input.x=-d*Math.sin(a);input.y=d*Math.cos(a)}if(warp.run&&(warp.t+=dt)>.8){warp.run();warp.run=null}}
  upd(dt);
- if(on&&shooting&&typeof cpu!='undefined'&&cpu){cpu=false;game.ball=createBall();game.phase='dribble';game.shot=null;game.handler.reset(1);rival.place(me.x*.5,me.z-1.6,0)}
+ if(on&&shooting&&!vsCpu&&typeof cpu!='undefined'&&cpu){cpu=false;game.ball=createBall();game.phase='dribble';game.shot=null;game.handler.reset(1);rival.place(me.x*.5,me.z-1.6,0)}
  const walk=game.mode=='mypark';spots=walk&&!on?places():[];
- shoot.hidden=!on||shooting||!!warp;leave.hidden=vs.hidden=!on||!shooting;
+ shoot.hidden=true;leave.hidden=!on||!shooting;vs.hidden=leave.hidden||vsCpu;
  vs.textContent=window.mcDef?'Remove Defender':'Add Defender';
  if(!walk){signs.forEach(e=>e.hidden=true);return}
  const list=on?[[9,-6]]:spots,hit=list.find(p=>Math.hypot(me.x-p[0],me.z-p[1])<1),near=!!hit;
