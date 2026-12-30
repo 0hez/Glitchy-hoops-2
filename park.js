@@ -60,7 +60,7 @@ function build(id){map=MAPS[id]?id:'city';const[,ground,walk,cols,scenery]=MAPS[
  if(map=='iceland'){box([0,-.2,12],[78,.2,60],[.16,.36,.1]);for(let i=0;i<26;i+=2)box([-37.5+i*3,-.099,12],[3,.01,60],[.2,.43,.12]);
   for(let x=-30;x<=30;x+=1.5)for(const z of[-10.5,14.8,35])for(let j=0;j<3;j++)add_(cone,[x+j*.14,0,z+j%2*.12],[.07,.3,.07],9,[.24,.5,.14])}
  else if(map!='alps'&&map!='city'){box([0,-.2,12],[78,.2,60],ground);box([0,-.07,12],[62,.1,4],walk)}
- if(map!='night')box([PORTAL[0],.05,PORTAL[2]],[4,.1,4],[.32,.1,.5]);map=='city'?cityPark():map=='night'?beach():scenery()}
+ if(0)box([PORTAL[0],.05,PORTAL[2]],[4,.1,4],[.32,.1,.5]);map=='city'?cityPark():map=='night'?beach():scenery()}
 function travel(id){setCourt(id);build(id)}
 const style=document.createElement('style');style.textContent=`body.walk #pad,body.walk #score,body.walk #info,body.walk #stam{display:none!important}
 #spot{position:fixed;z-index:20;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);padding:12px;border-radius:14px;background:#000d;color:#fff;text-align:center;font:800 18px system-ui}
@@ -207,7 +207,7 @@ tile.style.setProperty('--hue','#ff7a2f');$('carousel').prepend(tile);
 // Park clothing store: walk through the door, fade, shop grid.
 addEventListener('DOMContentLoaded',()=>{
 let front=0,sign,open=false,armed=true;const base=build,tags=spotTags;
-build=id=>{base(id);front=BOUND[3]+3;BOUND[3]=front+2;
+build=id=>{base(id);front=BOUND[3]+3;BOUND[3]=front+2;window.shopFront=front;window.parkApi.P.splice(0,3,10.5,2.5,front-.5);
  const wood=[.45,.27,.13],red=[.42,.06,.08],dark=[.08,.07,.07];
  box([0,-.04,front+2.5],[15,.1,7],[.62,.5,.36]);box([0,2.5,front+5.8],[15,5,.3],wood);box([0,4.7,front+2.8],[15,.3,6.4],dark);box([0,4.3,front-.3],[15.4,1.5,.4],red);
  for(const x of[-7.4,-2.6,2.6,7.4])box([x,1.8,front],[.45,3.6,.45],red);
