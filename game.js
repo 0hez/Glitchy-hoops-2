@@ -120,13 +120,13 @@ function startFall(d){
 function hangStep(dt,D){
  const d=game.drive,f=norm([hoop[0]-d.start[0],0,hoop[2]-d.start[1]]),k=min(1,dt*18),GAP=.56,K=D.k;
  d.stick=min(1,(d.stick||0)+dt/.08);
- rival.x+=(me.x+f[0]*GAP-rival.x)*d.stick;rival.z+=(me.z+f[2]*GAP-rival.z)*d.stick;rival.vx=rival.vz=0;
+ const sx=f[2]*d.side3*.38,sz=-f[0]*d.side3*.38;rival.x+=(me.x+f[0]*GAP+sx-rival.x)*d.stick;rival.z+=(me.z+f[2]*GAP+sz-rival.z)*d.stick;rival.vx=rival.vz=0;
  const ahead=(rival.x-me.x)*f[0]+(rival.z-me.z)*f[2];if(ahead<GAP){rival.x+=f[0]*(GAP-ahead);rival.z+=f[2]*(GAP-ahead)}
  rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z);if(d.fallIn==null)rival.air+=(max(.35,d.jump||0)-rival.air)*k;
  const reach={b:[.02,0,0,-.08,0,0,0,-.35],h:[1,-1].map(s=>({w:[s*.22*K,2.22*K,.35],f:[0,1,.2],n:[0,0,1],pole:[s,0,.3]}))};
  stepFeet(rival.feet,rival,D,dt,[],rival.air);
  rival.J=solveSkeleton(D,toRigPose(rival,rival.blender.apply('meet',reach,dt),rival.air,0,rival.feet));
- if((d.u>.42&&len(sub(game.ball.p,[hoop[0],hoop[1]+.09,hoop[2]]))<.95)||(d.fallIn!=null&&(d.fallIn-=dt)<=0))startFall(d)}
+ if((d.u>.42&&len(sub(game.ball.p,[hoop[0],hoop[1]+.09,hoop[2]]))<1.55)||(d.fallIn!=null&&(d.fallIn-=dt)<=0))startFall(d)}
 function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
  const r=rival.rag;r.t+=dt;
  if(r.yaw1!=null){const a=r.yaw1-r.yaw0;rival.yaw=r.yaw0+Math.atan2(sin(a),cos(a))*smooth(r.t/.35)}
@@ -154,15 +154,15 @@ function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
  J.pelvis=mix3(pos[0],J.pelvis,up);J.head=mix3(pos[2],J.head,up);rival.J=J;
  if(up>=1)rival.rag=null;else{rival.x=keep[0];rival.z=keep[1]}}
 // ---------- Player update
-const burstPower=b=>b.t<.08||b.t>.58?0:sin(PI*(b.t-.08)/.5);
+const burstPower=b=>b.t<.06||b.t>1.3?0:min(1,(b.t-.06)/.14)*smooth(min(1,(1.3-b.t)/.45));
 function startBurst(name,hand){
  // side drive: only a crossover out of a standstill, never while running or chaining moves
  const still=hypot(me.vx,me.vz)<.8&&game.clock-(me.movedAt??-9)>.6;me.movedAt=game.clock;me.burst=me.sideRun=null;
- me.chain=still&&/cross|crouch/.test(name)?1.5:0;
+ me.chain=/cross|crouch/.test(name)?1.5:0;
  // the defender reads it late, then sprints to recover
  if(!cpuBall()&&hasDefender()){rival.lag=(/cross|between|behind|wrap|wide/.test(name)?.42:.25)+random()*.15+max(0,attr('speed')-75)/400;rival.recover=1.6}}
 // 3.8 m/s over half a second carries about 4 feet
-function sideDrive(dir){me.burst={t:0,dir,v:3.8};me.sideRun=dir;me.chain=0}
+function sideDrive(dir){me.burst={t:0,dir,v:3.2};me.sideRun=dir;me.chain=0}
 function movePlayer(dt,locked){
  me.chain=max(0,(me.chain||0)-dt);
  if(me.chain&&!locked&&game.phase=='dribble'&&abs(input.x)>.25){const b=norm([me.x,0,me.z-hoop[2]]);sideDrive(mul([b[2],0,-b[0]],Math.sign(input.x)))}
@@ -170,7 +170,7 @@ function movePlayer(dt,locked){
  const top=(2.7+attr('speed')/99*1.7)*(.7+.3*me.stamina)*(window.cpuSkill!=null&&cpu?.84+.2*window.cpuSkill:1),move=game.handler.name;
  const slow=locked?0:move=='hesi'&&game.handler.t<.3?.55:1;
  let gx=(side[0]*input.x+back[0]*input.y)*top*slow,gz=(side[2]*input.x+back[2]*input.y)*top*slow;
- const B=me.burst;if(B){B.t+=dt;const e=burstPower(B);if(game.phase!='dribble'||B.t>.58)me.burst=null;else{gx=B.dir[0]*B.v*e;gz=B.dir[2]*B.v*e}}
+ const B=me.burst;if(B){B.t+=dt;const e=burstPower(B);if(game.phase!='dribble'||B.t>1.3)me.burst=null;else{gx=B.dir[0]*B.v*e;gz=B.dir[2]*B.v*e}}
  const a=locked?2.5:me.burst?16:move!='cycle'?7:9;me.vx+=clamp((gx-me.vx)*a,-18,18)*dt;me.vz+=clamp((gz-me.vz)*a,-18,18)*dt;
  me.x=clamp(me.x+me.vx*dt,-7,7);me.z=clamp(me.z+me.vz*dt,-5,5.2);
  const sp=hypot(me.vx,me.vz),drain=1-(badge(me.profile,'tireless')+1)*.1;
