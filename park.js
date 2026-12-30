@@ -107,7 +107,7 @@ window.parkHold=()=>{offSpot();card.hidden=true;hop.hidden=true;stroll=null;cut=
  const s={map,x:me.x,z:me.z,yaw:me.yaw,camYaw,camPitch};document.body.classList.remove('walk');
  return()=>{travel(s.map);game.mode='mypark';me.place(s.x,s.z,s.yaw);camYaw=s.camYaw;camPitch=s.camPitch;armed=false;spotArmed=false;input.x=input.y=0;game.turn=0;document.body.classList.add('walk')}};
 const emerge=()=>{card.hidden=true;portal={out:true,t:0};armed=false};
-function chooser(){card.replaceChildren(el('div',{textContent:'Where to?'}),...Object.entries(MAPS).filter(([id])=>id!=map).map(([id,m])=>btn(m[0],()=>window.portalCut(m[0],()=>{travel(id);park=id;me.place(PORTAL[0],PORTAL[2],0);emerge();flash(m[0],'#c77dff')}))),btn('Stay here',emerge));card.hidden=false}
+function chooser(){card.replaceChildren(el('div',{textContent:'Where to?'}),...Object.entries(MAPS).map(([id,m])=>btn(m[0],()=>window.portalCut(m[0],()=>{travel(id);park=id;me.place(PORTAL[0],PORTAL[2],0);emerge();flash(m[0],'#c77dff')}))),btn('Stay here',emerge));card.hidden=false}
 let phase=0,running=false,legsNow=null;
 window.clipFrame=clipFrame;
 function clipFrame(C,D,u){const L=D.legU+D.legL,arm=D.upper+D.fore,n=C.f.length-1,x=u*n,i=x|0,r=C.f[i].map((v,j)=>mix(v,C.f[min(n,i+1)][j],x-i)),lift=r[0]*L;
@@ -124,8 +124,8 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  if(!portal&&armed&&gap<PR){portal={t:0};at=null;card.hidden=true;sfx.ui()}
  if(!portal&&gap>PR+.8)armed=true;
  if(portal){portal.t+=dt;
-  if(portal.out){me.vx=0;me.vz=portal.t>.35?3.4:0;me.z+=me.vz*dt;me.yaw=0;if(portal.t>1.5)portal=null}
-  else{if(portal.dir==null)portal.dir=me.z>PORTAL[2]?-1:1;const step=portal.t<.8?1.5:0;me.vx=0;me.vz=portal.dir*step;me.z+=me.vz*dt;me.x+=(PORTAL[0]-me.x)*min(1,dt*4);me.yaw=portal.dir>0?0:PI;if(portal.t>.9&&!portal.open){portal.open=true;chooser()}}}
+  if(portal.out){me.vx=0;me.vz=(window.pdir||1)*(portal.t>.1?2.4:0);me.z+=me.vz*dt;me.yaw=me.vz<0?PI:0;if(portal.t>1.5)portal=null}
+  else{if(portal.dir==null)portal.dir=me.z>PORTAL[2]?-1:1;const step=portal.t<.8?1.5:0;me.vx=0;me.vz=portal.dir*step;me.z+=me.vz*dt;me.x+=(PORTAL[0]-me.x)*min(1,dt*4);me.yaw=portal.dir>0?0:PI;if(portal.t>.8&&!portal.open){window.pdir=portal.dir;portal.open=true;chooser()}}}
  else if(stroll){const S=stroll,yaw=S.d*PI/2;S.t+=dt;me.vx=me.vz=0;
   if(S.t<S.turn)me.yaw=mix(S.from,S.from+PI,smooth(S.t/S.turn));
   else{const step=min(S.left,S.speed*dt);S.left-=step;me.yaw=yaw;me.x+=step*S.d;me.vx=S.speed*S.d;if(S.left<=1e-4){stroll=null;me.vx=0;if(S.scene)hop.hidden=true}}}
@@ -138,7 +138,6 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  const sp=hypot(me.vx,me.vz),C=sp<.25?IDLE:window.crawling()?CRAWL:sp>3.4?RUN:WALK;
  phase=(phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
  const W=clipFrame(C,D,phase),pose=me.blender.apply(C===IDLE?'idle':C===RUN?'run':C===CRAWL?'crawl':'walk',W.pose,dt),k=min(1,dt*18);
- if(C===RUN){const b=pose.b;b[3]=.22;b[4]=b[5]=0;pose.h.forEach((h,m)=>{const s=m?-1:1,z=Math.max(-1,Math.min(1,-W.legs[m][2]*1.5));h.w=[s*(D.shoulderX+.05),D.top-.055-(D.upper+D.fore)*(.55-.12*z),z*(D.upper+D.fore)*.45];h.pole=[s*.15,0,-1];h.f=norm([0,.3*z,1])})}
  legsNow=legsNow?legsNow.map((l,i)=>mix3(l,W.legs[i],k)):W.legs;stepFeet(me.feet,me,D,dt,[],null);placeLegs(me,D,legsNow,0);me.J=solveSkeleton(D,toRigPose(me,pose,0,0,me.feet));
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;

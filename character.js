@@ -68,16 +68,19 @@ function headMesh(D){
  const B=meshBuilder(),inside=[],H=D.head,w={2:1},R=REGION.head;
  const prof=[[-.135,.022,.028,.048],[-.115,.052,.06,.033],[-.085,.072,.082,.02],[-.045,.086,.097,.008],[0,.095,.108,0],[.045,.099,.111,-.004],[.085,.088,.1,-.008],[.115,.064,.073,-.008],[.132,.022,.026,-.008]];
  const part=prof.map(([y,rx,rz,cz],i)=>({s:i/(prof.length-1),c:[0,H+y,cz],rx,rz,w}));
- loft(B,inside,part,{rings:22,seg:28,reg:R,capA:true,capB:true});
+ loft(B,inside,part,{rings:44,seg:48,reg:R,capA:true,capB:true});
  // face morph targets, applied to the skull verts by position
  for(let i=0;i<B.v.length/32;i++){const o=i*32,x=B.v[o],y=B.v[o+1]-H,z=B.v[o+2],front=clamp(z/.09,0,1),g=(cy,s)=>Math.exp(-((y-cy)**2)/(s*s));
   B.v.splice(o+17,12, x*.3*g(-.09,.045),0,0, 0,0,0, 0,0,.018*front*g(.035,.022), Math.sign(x)*.02*g(-.03,.035)*front,0,.008*g(-.03,.035)*front*min(1,abs(x)*20))}
  const nose=(u,y,z,rx,rz)=>({s:u,c:[0,H+y,z],rx,rz,w});
  const n0=B.v.length/32;loft(B,inside,[nose(0,.03,.098,.008,.008),nose(.6,-.012,.11,.012,.014),nose(1,-.035,.105,.019,.013)],{rings:6,seg:10,reg:R,capB:true});
  for(let i=n0;i<B.v.length/32;i++){const o=i*32;B.v.splice(o+20,3,(B.v[o])*.35,0,max(0,H+.02-B.v[o+1])*.4)}
- for(const s of[-1,1]){blob(B,inside,[s*.036,H+.012,.096],[.016,.009,.008],{w,reg:R,zone:1},8);blob(B,inside,[s*.035,H+.012,.103],[.0062,.0064,.003],{w,reg:R,zone:2},8);
+ for(const s of[-1,1]){blob(B,inside,[s*.036,H+.012,.096],[.0135,.0065,.008],{w,reg:R,zone:1},12);blob(B,inside,[s*.035,H+.012,.103],[.0055,.0058,.003],{w,reg:R,zone:2},12);
+  for(const[dy,r]of[[.0075,.0032],[-.0068,.0022]])tube(B,inside,[[s*.021,H+.012,.102],[s*.036,H+.012+dy,.108],[s*.051,H+.013,.099]],()=>r,w,{seg:8,n:10,reg:R});
+  blob(B,inside,[s*.009,H-.037,.112],[.0045,.0028,.004],{w,reg:R,zone:3},8);
   blob(B,inside,[s*.037,H+.033,.102],[.024,.0042,.006],{w,reg:R,zone:2},8);blob(B,inside,[s*.098,H-.004,-.006],[.012,.028,.018],{w,reg:R},10)}
- blob(B,inside,[0,H-.064,.09],[.027,.0085,.011],{w,reg:R,zone:3},10);
+ blob(B,inside,[0,H-.0605,.091],[.024,.005,.01],{w,reg:R,zone:3},14);
+ blob(B,inside,[0,H-.0695,.089],[.021,.0062,.01],{w,reg:R,zone:3},14);
  return B.finish(inside)}
 // ---------- head surface helpers, shared by hair and hats
 const HEADP=[[-.135,.022,.028,.048],[-.115,.052,.06,.033],[-.085,.072,.082,.02],[-.045,.086,.097,.008],[0,.095,.108,0],[.045,.099,.111,-.004],[.085,.088,.1,-.008],[.115,.064,.073,-.008],[.132,.022,.026,-.008],[.137,0,0,-.008]];
@@ -314,7 +317,11 @@ if(kind>1.5&&hat.x>-1.&&b.y>headY+hat.x+hat.y*b.z)discard;
 if(kind>.5&&kind<1.5&&x.x<0.)discard;
 vec3 N=normalize(n);if(dot(N,eye-p)<0.)N=-N;
 vec3 c=zone==1?colB:zone==2?colC:colA;float rough=.62,spec=.028;
-if(kind<.5){if(zone==1)c=vec3(.82);else if(zone==2)c=colB;else if(zone==3)c=colA*vec3(.82,.55,.55);else c=colA*(.95+.1*no(b.xy*90.+b.z*50.));rough=.55;}
+if(kind<.5){if(zone==1)c=vec3(.82);else if(zone==2)c=colB;else if(zone==3)c=colA*vec3(.82,.55,.55);else{vec2 q=vec2(b.x+b.z*.7,b.y);
+   c=colA*(.93+.09*no(q*38.)+.05*no(q*140.)+.04*no(q*520.));
+   c*=mix(vec3(1.),vec3(1.07,.97,.95),smoothstep(.45,.75,no(q*11.)));
+   float hy=b.y-headY;c*=1.-.14*smoothstep(-.075,-.11,hy)*smoothstep(-.19,-.13,hy);}
+   rough=.44;spec=zone==0?.07:.12;}
 else if(kind<1.5){float e=x.x,s=x.y,t=x.z,ca=cos(s),sa=sin(s),g=1.;
  if(pat==1){if(e<.016)c=colB;if(line(e-.021,.0025)>.5)c=colC;if(zone==0&&abs(ca)>.95&&t<.7)c=abs(ca)>.975?colB:colC;}
  if(pat==2){if(e<.011||(e>.017&&e<.028))c=colB;if(abs(ca)>.975&&zone!=1&&ca*ca>.95)c=colB;}
@@ -350,8 +357,8 @@ else if(kind<1.5){float e=x.x,s=x.y,t=x.z,ca=cos(s),sa=sin(s),g=1.;
        if(side_(s)<.024&&t>.012&&t<.12&&bn.y>.25){float l=abs(fract(t*48.+abs(s)*9.)-.5);c=l<.2?colC:c*.6;}if(h<.008)g*=.75;}else c=zone==2?colC:colA;rough=.4;spec=.05;}
    else if(dripOn>1.5){c=textureGrad(drip,vec2(u,clamp((decalTop-.33-b.y)/1.12,.004,.996)*.5),dx*.45,dy*.45).rgb;}
    else{c=textureGrad(drip,vec2(u,clamp((decalTop+.13-b.y)/.66,.004,.996)*.5),dx*.75,dy*.75).rgb;
-     if(zone==0&&abs(bn.z)>.3){bool fr=bn.z>0.;vec2 q=vec2(.5+(fr?b.x:-b.x)/(fr?.3:.32),(decalTop+(fr?.07:.09)-b.y)/(fr?.36:.4));
-       if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 pr=textureGrad(drip,vec2(q.x*.5+(fr?0.:.5),.5+q.y*.5),dx*1.6,dy*1.6);c=mix(c,pr.rgb,pr.a*smoothstep(.3,.5,abs(bn.z)));}}
+     if(zone==0&&abs(bn.z)>.3){bool fr=bn.z>0.;vec2 q=vec2(.5+(fr?b.x:-b.x)/(fr?.34:.36),(decalTop+(fr?.07:.09)-b.y)/(fr?.4:.44));
+       if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 pr=textureGrad(drip,vec2(q.x*.5+(fr?0.:.5),.5+q.y*.5),dx*1.6,dy*1.6);c=mix(c,pr.rgb,pr.a*smoothstep(.2,.4,abs(bn.z)));}}
      if(e<.01)c*=.7;}}
  if(fabric<.5)g*=.95+.1*no(vec2(b.x+b.z,b.y)*240.);
  else if(fabric<1.5){vec2 h=fract(vec2(b.x+b.z,b.y)*150.)-.5;float fade=clamp(1.-fwidth(b.y*150.)*2.,0.,1.);g*=1.+(.05-.22*smoothstep(.34,.18,length(h)))*fade;rough=.45;spec=.05;}
@@ -376,12 +383,15 @@ function createCharacter(){
   build(p){P=p;D=dimensions(p.body);for(const q of parts)q.gpu.free();parts=[];hide=0;
    const push=(m,info)=>{const gpu=upload(m);if(gpu)parts.push({gpu,...info})};
    push(bodyMesh(D),{kind:0,body:true});push(headMesh(D),{kind:0});push(hairMesh(D,p.look.hair),{kind:2,hair:true});
-   for(const slot of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p.equipped[slot];if(!id||id=='none')continue;const g=garment(D,slot,id,p.equipped);hide|=g.hide;if(slot=='shoes'&&g.mesh){const v=g.mesh.v,L=bodyParts(D).limbs;for(let i=0;i<v.length;i+=32)if(v[i+1]<.14*D.k){const a=L[v[i]*L[1].an[0]>0?1:-1].an;v[i]=a[0]+(v[i]-a[0])*.86;v[i+1]*=.9;v[i+2]=a[2]+(v[i+2]-a[2])*.82}}const art=DATA.clothing[slot][id]?.drip?(slot=='shoes'?3:slot=='bottom'?2:1):0;if(DATA.clothing[slot][id]?.colors){p.colors[id]||=[...DATA.clothing[slot][id].colors];p.fabrics[id]??=DATA.clothing[slot][id].fabric}push(g.mesh,{kind:1,id,art,pat:art?-1:g.pat,decal:slot=='top'&&TOPS[id]?.num?1:0})}
+   for(const slot of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p.equipped[slot];if(!id||id=='none')continue;const g=garment(D,slot,id,p.equipped);hide|=g.hide;if(slot=='shoes'&&g.mesh&&!g.mesh.fit){g.mesh.fit=1;const v=g.mesh.v,L=bodyParts(D).limbs;for(let i=0;i<v.length;i+=32)if(v[i+1]<.14*D.k){const a=L[v[i]*L[1].an[0]>0?1:-1].an;v[i]=a[0]+(v[i]-a[0])*.86;v[i+1]*=.9;v[i+2]=a[2]+(v[i+2]-a[2])*.82}
+for(const s of[1,-1]){const a=L[s].an,I=[];for(let i=0;i<v.length;i+=32)if((v[i]*L[1].an[0]>0?1:-1)==s)I.push(i);if(!I.length)continue;let lo=9,hi=-9;for(const i of I){lo=Math.min(lo,v[i+1]);hi=Math.max(hi,v[i+1])}
+const T=I.filter(i=>v[i+1]>hi-(hi-lo)*.2),mid=k=>{const n=T.map(i=>v[i+k]);return(Math.min(...n)+Math.max(...n))/2};for(const k of[0,2]){const d=Math.max(-.09,Math.min(.09,a[k]-mid(k)));for(const i of I)v[i+k]+=d}}}
+if(slot!='shoes'&&g.mesh&&!g.mesh.puffed){g.mesh.puffed=1;const v=g.mesh.v;for(let i=0;i<v.length;i+=32)for(let k=0;k<3;k++)v[i+k]+=v[i+3+k]*.004}const art=DATA.clothing[slot][id]?.drip?(slot=='shoes'?3:slot=='bottom'?2:1):0;if(DATA.clothing[slot][id]?.colors){p.colors[id]||=[...DATA.clothing[slot][id].colors];p.fabrics[id]??=DATA.clothing[slot][id].fabric}push(g.mesh,{kind:1,id,art,pat:art?-1:g.pat,decal:slot=='top'&&TOPS[id]?.num?1:0})}
    this.paintNames()},
   paintNames(){const x=nameCanvas.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';const f=s=>`900 ${s}px "Big Shoulders Display",Impact,sans-serif`;
    x.font=f(46);x.fillText(P.name,128,42,236);x.font=f(150);x.fillText(P.number,128,156);x.font=f(120);x.fillText(P.number,384,120);
    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,nameTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,nameCanvas);gl.activeTexture(gl.TEXTURE0)},
-  draw(cam,bones,tint){skinProg.use({VP:cam.VP,eye:cam.eye,body:[D.muscle,D.fat],face:DATA.face.map(k=>P.face[k]),decalTop:D.pelvis+.47*D.k,headY:D.head});
+  draw(cam,bones,tint){skinProg.use({VP:cam.VP,eye:cam.eye,body:[D.muscle+.3,D.fat],face:DATA.face.map(k=>P.face[k]),decalTop:D.pelvis+.47*D.k,headY:D.head});
    const hat={snapback:[.05,.08],backcap:[.035,-.08],beanie:[.02,.35],durag:[.014,.4]}[P.equipped.head]||[-2,0];
    const Hy=D.head,t=[0,1,2].map(i=>bones[36+i]*Hy+bones[44+i]),now=performance.now(),dt=min(.033,(now-st_)/1000);st_=now;
    if(!sp||hypot(t[0]-sp[0],t[2]-sp[2])>1){sp=[...t];sv=[0,0,0]}

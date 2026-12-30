@@ -17,7 +17,7 @@ startMode=m=>{off();armed=false;begin(m)};
 function enter(m){show('play');startMode(m);selecting=false;sel.hidden=true;on=true;window.ghOnline=null;document.body.classList.add('mycourt');$('msg').textContent=''}
 function gym(){shooting=false;enter('mypark');saved=[K.C,[...K.B],[...K.P]];K.C=[];K.B.splice(0,4,-12,12,-9,16);K.P.splice(0,3,999,0,999);me.place(0,9,Math.PI);K.camYaw=0;armed=true;$('msg').textContent=''}
 function shootaround(){shooting=true;enter('practice')}
-function portal(title,then){const run=()=>{film.textContent=title;film.style.display='flex';film.animate([{clipPath:'circle(0%)'},{clipPath:'circle(100%)'}],500);setTimeout(()=>{then();film.animate([{opacity:1},{opacity:0}],800).onfinish=()=>{film.style.display='none';warp=null}},1300)};warp={t:0,run}}
+function portal(title,then){const run=()=>{film.textContent='';film.style.display='flex';setTimeout(()=>{then();setTimeout(()=>{film.style.display='none';warp=null},120)},120)};warp={t:0,run}}
 const endP=endPossession;
 endPossession=(...a)=>{if(!on)return endP(...a);const d=window.mcDef;window.mcDef=false;try{endP(...a)}finally{window.mcDef=d}};
 const places=()=>[[13.3,window.shopFront-.5]];
@@ -51,8 +51,7 @@ const tile=document.createElement('button');tile.type='button';tile.innerHTML='<
 document.head.insertAdjacentHTML('beforeend','<style>body.mycourt .tag{display:none!important}#pname{position:fixed;z-index:15;transform:translate(-50%,0);color:#fff;font:700 13px sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}</style>');
 const set=(e,o)=>{for(const k in o)e.style.setProperty(k,o[k],'important')};
 setInterval(()=>{for(const e of document.querySelectorAll('#pad button')){const t=e.textContent.trim(),i=G.indexOf(t);
- if(t=='Edit'||t=='Swipe')set(e,{display:'none'});
- else if(i>=0)set(e,{position:'fixed',left:'auto',top:'auto',margin:'0',width:'66px',height:'50px',right:8+(1-i%2)*74+'px',bottom:'calc(env(safe-area-inset-bottom, 0px) + '+(306-(i>>1)*56)+'px)'})}},300);
+ if(i>=0)set(e,{position:'fixed',left:'auto',top:'auto',margin:'0',width:'66px',height:'50px',right:8+(1-i%2)*74+'px',bottom:'calc(env(safe-area-inset-bottom, 0px) + '+(306-(i>>1)*56)+'px)'})}},300);
 const tag=document.body.appendChild(document.createElement('div'));tag.id='pname';
 const oCam=makeCamera;let cam;makeCamera=(...a)=>cam=oCam(...a);
 const oR=render;render=dt=>{oR(dt);const p=document.body.classList.contains('mycourt')&&cam&&cam.project([me.x,0,me.z]);tag.hidden=!p;if(!p)return;

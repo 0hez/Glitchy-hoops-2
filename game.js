@@ -114,7 +114,7 @@ function startFall(d){
  rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z);rival.vx=rival.vz=0;lastFall=1-lastFall;
  // land a little behind the hoop, off to the side the dunk came from
  rival.rag={t:0,clip:FALLS[lastFall],dir:norm([f[2]*s,0,-f[0]*s]),y:rival.air||0,from:rival.J&&rival.J.bones.slice(),rate:lastFall?.9:1,
-  land:[clamp(hoop[0]+f[0]*.7+f[2]*s*.85,-7,7),clamp(hoop[2]+f[2]*.7-f[0]*s*.85,-5,5.2)]};rival.air=0;
+  land:[clamp(hoop[0]+f[0]*1.7+f[2]*s*1.1,-7,7),clamp(hoop[2]+f[2]*1.7-f[0]*s*1.1,-5,5.2)]};rival.air=0;
  if(lastFall){const r=rival.rag;r.yaw0=rival.yaw;r.yaw1=Math.atan2(f[0],f[2]);r.dir=f}}
 // in the air together: chest to chest, both arms up for the ball
 function hangStep(dt,D){
@@ -130,7 +130,7 @@ function hangStep(dt,D){
 function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
  const r=rival.rag;r.t+=dt;
  if(r.yaw1!=null){const a=r.yaw1-r.yaw0;rival.yaw=r.yaw0+Math.atan2(sin(a),cos(a))*smooth(r.t/.35)}
- const FALL=r.clip,n=FALL.f.length-1,u=min(n,r.t*r.rate/FALL.dur*n),i=u|0,a=FALL.f[i],b=FALL.f[min(n,i+1)],v=a.map((x,j)=>mix(x,b[j],u-i));
+ const FALL=r.clip,n=FALL.f.length-1,u=min(n,(r.t<.45?r.t*2.3:r.t+.585)*r.rate/FALL.dur*n),i=u|0,a=FALL.f[i],b=FALL.f[min(n,i+1)],v=a.map((x,j)=>mix(x,b[j],u-i));
  const{limbs}=D.parts||(D.parts=bodyParts(D)),A=limbs[1],C=limbs[-1],P=D.pelvis,L=D.legU+D.legL,Y=basis(rival.yaw);
  const bind=[[0,P,0],[0,P+D.waist,0],[0,D.top+.06,0],A.sh,A.el,A.wr,C.sh,C.el,C.wr,A.hip,A.kn,A.an,C.hip,C.kn,C.an];
  const R=bind.map((_,q)=>{let[x,y,z,w]=v.slice(3+q*4,7+q*4);const l=hypot(x,y,z,w);x/=l;y/=l;z/=l;w/=l;
@@ -142,7 +142,7 @@ function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
  const w=smooth(r.t);if(r.t<1||!r.off)r.off=[(r.land[0]-pos[0][0])*w,(r.land[1]-pos[0][2])*w];let[ox,oz]=r.off;const dv=game.drive;
  if(dv&&dv.u<1&&r.t<.7){const f=norm([hoop[0]-dv.start[0],0,hoop[2]-dv.start[1]]),a=(pos[0][0]+ox-me.x)*f[0]+(pos[0][2]+oz-me.z)*f[2];if(a<.6){ox+=f[0]*(.6-a);oz+=f[2]*(.6-a)}}for(const p of pos){p[0]+=ox;p[2]+=oz}
  const lift=max(0,.1-Math.min(...pos.map(p=>p[1])))+r.y*max(0,1-(r.t/.4)**2);for(const p of pos)p[1]+=lift;
- const up=smooth(clamp((r.t-FALL.dur/r.rate+.1)/.35,0,1)),enter=r.from?1-smooth(r.t/.18):0;
+ const up=smooth(clamp((r.t+.4-FALL.dur/r.rate+.1)/.35,0,1)),enter=r.from?1-smooth(r.t/.18):0;
  // stand up where the body came to rest
  if(up>0&&!r.end){r.from=null;r.end=[clamp(pos[0][0],-7,7),clamp(pos[0][2],-5,5.2)]}
  const keep=[rival.x,rival.z];if(r.end){rival.x=r.end[0];rival.z=r.end[1]}
@@ -213,7 +213,7 @@ function updatePlayer(dt){me.cap=null;
  if(input.shoot&&game.phase=='dribble'&&!game.over)startAttack();
  const busy=game.phase=='shot'||driving()||(game.shot&&game.shot.u<1);
  if(!driving()&&!(game.shot&&game.shot.u>.36&&game.shot.u<.88))movePlayer(dt,busy);
- if(driving()){const d=game.drive,dunk=d.kind=='dunk';const T=dunk?DUNK_T:LAYUP_T,o=dunk?.34:.42;d.t+=dt;const air=max(.34,d.air),R=dunk?max(0,d.g-DG):0,u0=R?.08:0,running=d.t<R;
+ if(driving()){const d=game.drive,dunk=d.kind=='dunk';const T=dunk?DUNK_T:LAYUP_T,o=dunk?.34:.42;d.t+=dt*(dunk?1.5:1);const air=max(.34,d.air),R=dunk?max(0,d.g-DG):0,u0=R?.08:0,running=d.t<R;
   const span=(t0,len,a,b)=>a+(b-a)*clamp((d.t-t0)/len,0,1),F=d.air,G=.22;
   d.u=min(1,dunk?(running?u0*d.t/R:d.t<d.g?u0+(.34-u0)*(d.t-R)/(d.g-R):d.t<d.g+d.da?.34+(SLAM+.001-.34)*(d.t-d.g)/d.da:SLAM+(1-SLAM)*(d.t-d.g-d.da)/(DUNK_T-DG-DA)):d.t<d.run?.42*d.t/d.run:d.u<LAYUP_RELEASE?.42+(LAYUP_RELEASE-.42)*min(1,(d.t-d.run)/air):d.u+dt/T);
   const off=dunk?.34:.42,top=dunk?.62:1,w=clamp((d.u-off)/(top-off),0,1),q=!dunk?mix3([d.start[0],0,d.start[1]],[d.end[0],0,d.end[1]],min(1,d.t/(d.run+max(.34,d.air)))):d.u<off?mix3([d.start[0],0,d.start[1]],[d.takeoff[0],0,d.takeoff[1]],min(1,d.t/d.g)):mix3([d.takeoff[0],0,d.takeoff[1]],[d.end[0],0,d.end[1]],w);

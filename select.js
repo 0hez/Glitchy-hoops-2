@@ -52,7 +52,18 @@ window.vsCut=them=>{const d=el('div',{id:'cut'},el('b',{textContent:me.profile.n
 
 document.head.appendChild(document.createElement('style')).textContent=`@media(orientation:portrait){#mk h1{font-size:22px;margin:0 0 4px}#mk h1 i{display:none}.mkh img{height:20vh}.mkh b{font-size:18px;padding:3px}.mkg img{height:7vh}.mkg button{font-size:11px}.mkf{position:sticky;bottom:0;margin-top:4px;background:#000d;padding:6px 0}}`;
 // randomize look and owned clothes; body, height and attributes stay
-addEventListener('DOMContentLoaded',()=>{const any=a=>a[Math.random()*a.length|0],b=el('button',{type:'button',textContent:'🎲 Random',style:'margin-left:auto;min-height:40px;padding:0 14px;font-weight:800',onclick:()=>{const p=me.profile;
- p.look.hair=Math.random()*DATA.hair.length|0;p.look.hairColor=any(['#17110e','#3b2416','#8a5a2b','#c9a24a','#7a1f1f']);
- for(const s in DATA.clothing){const own=Object.entries(DATA.clothing[s]).filter(([i,t])=>!t.price||p.owned.includes(i)).map(e=>e[0]);if(own.length)p.equipped[s]=any(own)}
- saveProfile();me.character.build(p)}});document.querySelector('#panel .bar')?.append(b)});
+addEventListener('DOMContentLoaded',()=>{const any=a=>a[Math.random()*a.length|0];
+const box=el('div',{style:'position:fixed;z-index:60;left:8px;top:calc(env(safe-area-inset-top,0px) + 56px);display:none;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:#10162aee;color:#fff;font:700 14px system-ui'});
+const tag=el('div'),go=(body,fit)=>{const p=me.profile;
+ if(body){p.look.hair=Math.random()*DATA.hair.length|0;p.look.hairColor=any(['#17110e','#3b2416','#8a5a2b','#c9a24a','#7a1f1f']);p.look.skin=any(['#f1c7a5','#d9a074','#b5784f','#8a5433','#5c3a28','#3f2719'])}
+ const old=p.equipped;let pick=null;
+ if(fit){pick={};for(const s of['top','bottom','shoes']){const id=any(Object.keys(DATA.clothing[s]).filter(k=>k!='none'));if(id)pick[s]=id}p.equipped={...old,...pick}}
+ me.character.build(p);p.equipped=old;saveProfile();
+ if(!pick){tag.replaceChildren();return}
+ const cost=s=>p.owned.includes(pick[s])?0:DATA.clothing[s][pick[s]].price||0,total=Object.keys(pick).reduce((n,s)=>n+cost(s),0);
+ tag.replaceChildren(...Object.keys(pick).map(s=>el('div',{textContent:DATA.clothing[s][pick[s]].name+': '+(cost(s)||'owned')})),el('div',{textContent:'Outfit total: '+total+' VC',style:'color:#ffe81a;font-size:17px'}),
+  el('button',{type:'button',textContent:'Buy outfit',onclick:()=>{if(p.vc<total){flash('Not enough VC');return}p.vc-=total;for(const s in pick){if(!p.owned.includes(pick[s]))p.owned.push(pick[s]);p.equipped[s]=pick[s]}saveProfile();me.character.build(p);tag.replaceChildren();box.style.display='none'}}))};
+box.append(el('button',{type:'button',textContent:'Random body',onclick:()=>go(1,0)}),el('button',{type:'button',textContent:'Random outfit',onclick:()=>go(0,1)}),el('button',{type:'button',textContent:'Both',onclick:()=>go(1,1)}),tag,el('button',{type:'button',textContent:'Close',onclick:()=>{box.style.display='none';me.character.build(me.profile)}}));
+document.body.append(box);
+const b=el('button',{type:'button',textContent:'🎲 Random',style:'margin-left:auto;min-height:40px;padding:0 14px;font-weight:800',onclick:()=>box.style.display='flex'});
+document.querySelector('#panel .bar')?.append(b);document.getElementById('back')?.addEventListener('click',()=>box.style.display='none')});
