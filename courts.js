@@ -17,35 +17,60 @@ window.courtView=view;
 function actor(x,z){const prof=window.randomFit(true),character=createCharacter();character.build(prof);
  return{x,z,vx:0,vz:0,yaw:PI,stanceW:0,stanceF:0,character,handler:createHandler(),feet:createFeet(x,z),blender:createBlender(),J:null}}
 const spot=()=>[Math.random()*8-4,Math.random()*3+.2];
-function newGame(){return{p:[actor(0,1.5),actor(0,-.3)],o:Math.random()<.5?0:1,state:'dribble',t:0,go:2+Math.random()*4,next:.7,to:spot(),ball:[0,1,0],from:null,clock:Math.random()*9}}
+const rnd=(a,b)=>a+Math.random()*(b-a),rimD=a=>Math.hypot(a.x-hoop[0],a.z-hoop[2]);
+function plan(g){const r=Math.random();g.kind=r<.4?'dunk':r<.75?'three':'mid';g.state='dribble';g.t=0;g.next=.4;g.go=rnd(3,6);
+ g.to=g.kind=='three'?[rnd(-4,4),rnd(1.4,3.2)]:g.kind=='dunk'?[rnd(-2,2),rnd(-1,.5)]:spot()}
+function newGame(){const g={p:[actor(0,1.5),actor(0,-.3)],o:Math.random()<.5?0:1,ball:[0,1,0],clock:Math.random()*9,swish:0};plan(g);return g}
 function move(a,x,z,top,dt){const dx=x-a.x,dz=z-a.z,d=Math.hypot(dx,dz)||1,s=Math.min(top,d*3),k=Math.min(1,dt*8);
  a.vx+=(dx/d*s-a.vx)*k;a.vz+=(dz/d*s-a.vz)*k;a.x+=a.vx*dt;a.z+=a.vz*dt}
 function solve(a,pose,jump,dt,events,air,legs){const D=a.character.dims;stepFeet(a.feet,a,D,dt,events,air);if(legs)placeLegs(a,D,legs,jump);a.J=solveSkeleton(D,toRigPose(a,pose,jump,0,a.feet))}
+const local=(a,p)=>{const d=sub(p,[a.x,0,a.z]);return[dot(d,actorRight(a.yaw)),p[1],dot(d,actorFwd(a.yaw))]};
 function step(g,dt){
- const A=g.p[g.o],B=g.p[1-g.o],k=A.character.dims.k;g.t+=dt;g.clock+=dt;
- const faceRim=Math.atan2(hoop[0]-A.x,hoop[2]-A.z);
+ const A=g.p[g.o],B=g.p[1-g.o],D=A.character.dims;g.t+=dt;g.clock+=dt;g.swish=Math.max(0,g.swish-dt);
+ const face=Math.atan2(hoop[0]-A.x,hoop[2]-A.z);
  if(g.state=='dribble'){
-  A.yaw=faceRim;move(A,g.to[0],g.to[1],2.6,dt);
-  if(g.t>g.next){g.next=g.t+.6+Math.random();A.handler.queue=[['cross','between','behind','hesi'][Math.random()*4|0]];if(Math.random()<.5)g.to=spot()}
-  const r=A.handler.step(dt,A,k,DATA.anims.dribbleStyle.basic);g.ball=[...A.handler.world];
+  A.yaw=face;move(A,g.to[0],g.to[1],3,dt);
+  if(g.t>g.next){g.next=g.t+rnd(.3,.7);A.handler.queue=[['cross','between','behind','hesi','snatch'][Math.random()*5|0]];if(g.kind=='mid'&&Math.random()<.3)g.to=spot()}
+  const r=A.handler.step(dt,A,D.k,DATA.anims.dribbleStyle.basic);g.ball=[...A.handler.world];
   solve(A,A.blender.apply('dribble'+A.handler.count,r.pose,dt),0,dt,r.events,null);
-  if(g.t>g.go&&A.handler.name=='cycle'){const d=sub(g.ball,[A.x,0,A.z]);g.from=[dot(d,actorRight(A.yaw)),g.ball[1],dot(d,actorFwd(A.yaw))];g.state='shot';g.t=0;g.st=shotStyle(ANIM());g.rel=null}
+  if(g.t>g.go&&A.handler.name=='cycle'){g.from=local(A,g.ball);g.t=0;g.rel=null;
+   if(g.kind=='dunk'){g.state='dunk';g.start=[A.x,A.z];g.contact=Math.random()<.5;const n=Object.keys(DUNKS);g.dunk=n[Math.random()*n.length|0]}
+   else{g.state='shot';g.st=shotStyle(ANIM())}}
+ }else if(g.state=='dunk'){
+  const u=Math.min(1,g.t/1.5),m=smooth(u/SLAM);A.yaw=face;A.vx=A.vz=0;A.x=mix(g.start[0],hoop[0],m);A.z=mix(g.start[1],hoop[2]+.5,m);
+  const keep=dunkYaw,f=dunkFrame(g.dunk,D,u,g.from,false);A.yaw+=dunkYaw;dunkYaw=keep;
+  solve(A,A.blender.apply('dunk',f.pose,dt),f.jump,dt,[],f.jump>.03?f.jump:null,f.legs);
+  if(u<SLAM+.03)g.ball=toWorld(A,f.ball);
+  else{if(!g.rel){g.rel=1;g.swish=.6}g.ball=[hoop[0],Math.max(BR,g.ball[1]-6*dt),hoop[2]]}
+  if(g.contact&&!B.ankle&&!g.hit&&u>SLAM-.12){g.hit=1;startAnkle(B,B.character.dims)}
+  if(g.t>2.3)next(g)
+ }else if(g.state=='flip'){
+  const limbs=(D.parts||(D.parts=bodyParts(D))).limbs;A.J={bones:poseFbx(D,limbs,A.yaw,A.x,A.z,g.t).out};
+  g.ball=[hoop[0],BR,hoop[2]+.6];if(g.t>=FLIP.dur){A.feet=createFeet(A.x,A.z);next(g)}
  }else{
-  A.vx*=.8;A.vz*=.8;A.yaw=faceRim;
-  const u=Math.min(1,g.t/g.st.len),f=shotFrame(g.st,A.character.dims,u,g.from);
+  A.vx*=.8;A.vz*=.8;A.yaw=face;
+  const u=Math.min(1,g.t/g.st.len),f=shotFrame(g.st,D,u,g.from);
   solve(A,A.blender.apply('shot',f.pose,dt),f.jump,dt,[],u>.36&&u<.88?f.jump:null,f.legs);
   if(u<.66)g.ball=toWorld(A,f.ball);
-  else{if(!g.rel){g.made=Math.random()<.55;g.rel={p:g.ball,at:g.t,to:g.made?hoop:[hoop[0]+(Math.random()<.5?-.3:.3),hoop[1],hoop[2]+.2]}}
+  else{if(!g.rel){g.made=Math.random()<.55;g.three=rimD(A)>6.6;g.rel={p:g.ball,at:g.t,to:g.made?hoop:[hoop[0]+(Math.random()<.5?-.3:.3),hoop[1],hoop[2]+.2]}}
    const s=(g.t-g.rel.at)/1.1,R=g.rel;
-   if(s<1){g.ball=mix3(R.p,R.to,s);g.ball[1]+=5*s*(1-s)}
-   else{const v=s-1,side=g.made?0:(R.to[0]-hoop[0])*5;g.ball=[R.to[0]+side*v,Math.max(BR,R.to[1]-5*v*v*4),R.to[2]+(g.made?0:2*v)]}
-   // next possession: the other CPU brings it up
-   if(s>2){g.o=1-g.o;g.state='dribble';g.t=0;g.next=.7;g.go=2+Math.random()*4;g.to=spot();g.p[g.o].handler.reset(1)}}}
- // defender stays between the ball handler and the rim, and jumps at the shot
- const dx=hoop[0]-A.x,dz=hoop[2]-A.z,l=Math.hypot(dx,dz)||1,gap=Math.min(1,l*.5);
- move(B,A.x+dx/l*gap,A.z+dz/l*gap,2.8,dt);B.yaw=Math.atan2(A.x-B.x,A.z-B.z);
- const up=g.state=='shot'?Math.max(0,Math.sin(Math.min(1,g.t/g.st.len)*PI)):0,jump=up>.6?(up-.6)*.8:0;
+   if(s<1){g.ball=mix3(R.p,R.to,s);g.ball[1]+=6*s*(1-s)}
+   else{const v=s-1;g.ball=[R.to[0],Math.max(BR,R.to[1]-20*v*v),R.to[2]+(g.made?0:2*v)];if(g.made&&!R.in){R.in=1;g.swish=.6}
+    if(v>.3&&g.made&&g.three){g.state='flip';g.t=0}else if(v>.9)next(g)}}}
+ // defender stays between the ball and the rim; on a contact dunk he meets it and goes down
+ if(B.ankle){stepAnkle(B,B.character.dims,dt);return}
+ const dx=hoop[0]-A.x,dz=hoop[2]-A.z,l=Math.hypot(dx,dz)||1,gap=Math.min(1,l*.5),meet=g.state=='dunk'&&g.contact;
+ move(B,meet?hoop[0]:A.x+dx/l*gap,meet?hoop[2]+.9:A.z+dz/l*gap,g.state=='flip'?0:2.8,dt);B.yaw=Math.atan2(A.x-B.x,A.z-B.z);
+ const up=g.state=='shot'?Math.sin(Math.min(1,g.t/g.st.len)*PI):meet?Math.sin(Math.min(1,g.t/1.5)*PI):0,jump=up>.6?(up-.6)*.9:0;
  solve(B,B.blender.apply('guard',defensePose(B.character.dims.k,g.clock,up),dt),jump,dt,[],jump>.03?jump:null)}
+function next(g){const A=g.p[g.o];g.o=1-g.o;g.hit=0;g.p[g.o].handler.reset(1);A.handler.reset(1);plan(g)}
+// a net under every rim, batched into one draw; it flares when a basket drops
+const rest=(()=>{const n=createNet();return n.lines.flat().map(i=>Array.from(n.pts[i].p))})();
+function drawNets(cam,map,off){const out=[],walking=game.mode=='mypark';
+ for(const c of window.parkApi.C){if(!walking&&c[1]==off[0]&&c[2]==off[1])continue;
+  const V=view([c[1],c[2]]),w=games.get(map+':'+c[0])?.swish||0,f=Math.sin(w*20)*w*.35;
+  for(const p of rest){const low=(hoop[1]-p[1])/.44;out.push(...V.point([hoop[0]+(p[0]-hoop[0])*(1+f*low),p[1]-Math.abs(f)*.15*low,hoop[2]+(p[2]-hoop[2])*(1+f*low)]),.96,.96,.98,.9)}}
+ drawStrips(cam,out,gl.LINES,false)}
 // someone standing around
 function stand(x,z,yaw){const a=actor(x,z);return Object.assign(a,{yaw,phase:Math.random(),since:1})}
 // idle breathing, refreshed 10 times a second to stay cheap
@@ -71,11 +96,11 @@ const MAX=16,walkers=[];let want=6,walkMap='';try{const n=localStorage.getItem('
 const onCourt=(x,z)=>window.parkApi.C.find(c=>Math.abs(x-c[1])<8.3&&Math.abs(z-c[2])<8.8);
 function free(){const[x0,x1,z0,z1]=window.parkApi.B;for(let i=0;i<60;i++){const x=x0+1+Math.random()*(x1-x0-2),z=z0+1+Math.random()*(z1-z0-2);if(!onCourt(x,z))return[x,z]}return[x0+1,z0+1]}
 let anchors=[];
-function place(i){const g=i/3|0,turn=i%3*2.1+g;
- for(let n=0;n<40;n++){const c=anchors[g]||=free(),x=c[0]+Math.sin(turn)*1.1,z=c[1]+Math.cos(turn)*1.1;
-  if(!onCourt(x,z))return[x,z,Math.atan2(c[0]-x,c[1]-z)];
-  if(i%3)break;anchors[g]=null}
- const[x,z]=free();return[x,z,turn]}
+const home=()=>window.parkApi.map=='city'?[10.5,42]:[-7.5,16];
+function place(i){const g=i/3|0,turn=i%3*2.1+g,[hx,hz]=home();
+ if(!anchors[g])for(let n=0;n<200;n++){const r=3+n*.06,x=hx+rnd(-r,r),z=hz+rnd(-r,r);
+  if(!onCourt(x-1.2,z)&&!onCourt(x+1.2,z)&&Math.hypot(x-hx,z-hz)>2.5&&anchors.every(a=>!a||Math.hypot(a[0]-x,a[1]-z)>2.6)){anchors[g]=[x,z];break}}
+ const c=anchors[g]||[hx,hz];return[c[0]+Math.sin(turn)*1.1,c[1]+Math.cos(turn)*1.1,turn+PI]}
 function walker(i){const[x,z,yaw]=place(i);return stand(x,z,yaw)}
 function drawWalkers(cam,dt,now){
  const{map,off}=window.parkInfo(),courts=window.parkApi.C;
@@ -101,7 +126,7 @@ drawWorld=(cam,shadow)=>{oldWorld(cam,shadow);
  const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
  const inPark=!document.body.classList.contains('mycourt')&&(game.mode=='mypark'||document.body.classList.contains('inpark'));
  if(!inPark||!window.randomFit)return;
- const{map}=window.parkInfo(),used=taken(),keep=tintFor;tintFor={};
+ const{map,off}=window.parkInfo(),used=taken(),keep=tintFor;tintFor={};
  // every open court plays and is always drawn; the moves are worked out less often (30 a second close up, 12 far away)
  for(const c of window.parkApi.C){const id=map+':'+c[0];if(cleared[id]||used.has(c[1]+','+c[2]))continue;
   let g=games.get(id);if(!g){if(now-built<150)continue;built=now;games.set(id,g=newGame());step(g,.03);g.acc=Math.random()*.03}
@@ -109,5 +134,5 @@ drawWorld=(cam,shadow)=>{oldWorld(cam,shadow);
   g.acc+=dt;if(g.acc>=every){step(g,Math.min(g.acc,.1));g.acc=0}
   for(const a of g.p)a.character.draw(cam,V.bones(a.J.bones));
   obj.use({VP:cam.VP,eye:cam.eye,style:0});drawObj(sphere,V.point(g.ball),[BR,BR,BR],2,identity3)}
- drawWalkers(cam,dt,now);tintFor=keep};
+ drawWalkers(cam,dt,now);drawNets(cam,map,off);tintFor=keep};
 })();

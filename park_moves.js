@@ -35,6 +35,7 @@ function poseFbx(D,limbs,yaw,x,z,t){
 window.crawling=()=>false;
 let on=get('ghh-flip',true),flip=null;
 window.flipping=()=>!!flip;
+window.startFlip=()=>{flip={t:0,shot:null,wait:0}};
 window.backflipMove={on:()=>on,set:v=>put('ghh-flip',on=v),label:()=>'Backflip'};
 addEventListener('load',()=>{
  if(window.CFG)CFG.chargeClothes=true;

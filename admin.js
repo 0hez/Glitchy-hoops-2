@@ -115,7 +115,17 @@ const send=patch=>cmd('world',{...world,...patch});
 const clearBtn=btn('',()=>{const i=window.nearCourt?.()??-1;if(i>=0){window.clearCourt(i);clearLabel()}});
 const clearLabel=()=>{const i=window.nearCourt?.()??-1;clearBtn.disabled=i<0;clearBtn.textContent=i<0?'Clear court (walk up to one)':(window.courtCleared(i)?'Bring NPCs back: ':'Clear NPCs: ')+window.parkApi.C[i][0]};
 setInterval(clearLabel,300);
-const panel=el('div',{hidden:true},clearBtn,...['clear','sunset','night','rain','snow'].map(w=>btn(w,()=>send({weather:w}))),el('label',{},'Court color ',tint),btn('Set court color',()=>send({court:tint.value})),btn('Default court',()=>send({court:''})),
+let fly=null,rise=0;
+const hold=(t,v)=>{const b=btn(t,()=>{});b.style.cssText='width:64px;height:48px;touch-action:none';b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);rise=v};b.onpointerup=b.onpointercancel=()=>rise=0;return b};
+const lift=document.body.appendChild(el('div',{hidden:true},hold('▲',1),hold('▼',-1),btn('Land',()=>land())));lift.style.cssText='position:fixed;right:10px;bottom:260px;z-index:40;display:flex;flex-direction:column;gap:8px';
+const land=()=>{fly=null;rise=0;lift.hidden=true;lift.style.display='none'};land();
+const flyBtn=btn('Fly around',()=>{if(game.mode!='mypark')return flash('Fly works in My Park');fly=[me.x,6,me.z+6];lift.hidden=false;lift.style.display='flex';panel.hidden=true;panel.style.display='none'});
+let aim=[0,0,-1];const flyCam=cameraGoal;cameraGoal=()=>{const g=flyCam();if(!fly||game.mode!='mypark')return g;aim=norm(sub(g.look,g.eye));return{eye:[...fly],look:add(fly,aim,6),shift:[0,0],stiff:14}};
+const walk=update;update=dt=>{if(!fly)return walk(dt);if(game.mode!='mypark'){land();return walk(dt)}
+ const l=hypot(aim[0],aim[2])||1,fx_=aim[0]/l,fz=aim[2]/l,v=14*dt,x=input.x,y=input.y;
+ fly=[clamp(fly[0]+(-y*fx_-x*fz)*v,-60,60),clamp(fly[1]+rise*9*dt,1,50),clamp(fly[2]+(-y*fz+x*fx_)*v,-40,80)];
+ input.x=input.y=0;walk(dt);input.x=x;input.y=y};
+const panel=el('div',{hidden:true},flyBtn,clearBtn,...['clear','sunset','night','rain','snow'].map(w=>btn(w,()=>send({weather:w}))),el('label',{},'Court color ',tint),btn('Set court color',()=>send({court:tint.value})),btn('Default court',()=>send({court:''})),
  text,btn('Send banner',()=>cmd('banner',{text:text.value.trim()})),btn('Lock game',()=>cmd('lock',{text:text.value.trim()})),btn('Unlock',()=>cmd('unlock')));
 panel.style.cssText='display:flex;flex-direction:column;gap:6px;background:#111e;color:#fff;padding:10px;border-radius:10px;max-height:60vh;overflow:auto;width:200px';
 const mod=btn('MOD',()=>{if(!key){const k=prompt('Admin key');if(!k)return;key=k;pending=true;cmd('check');return}panel.hidden=!panel.hidden;panel.style.display=panel.hidden?'none':'flex'});

@@ -68,16 +68,19 @@ let cpu=false,ai={},selecting=false;
 const pad=()=>({x:0,y:0,shoot:false,dunk:false,queue:null,sizeUp:false});
 function swapRoles(){[me,rival]=[rival,me];cpu=!cpu}
 function newPlay(){ai={in:pad(),t:0,next:.6,go:1.8+random()*3,spot:[random()*7-3.5,0,random()*3-1],rel:METER_T*(.8+random()*.26),jump:1}}
+const oldNew=newPlay;newPlay=()=>{oldNew();const r=random();ai.kind=r<.45?'dunk':r<.8?'three':'mid';ai.go=3+random()*3;
+ if(ai.kind=='three')ai.spot=[random()*6-3,0,1.5+random()*1.5]};
 function moveToward(a,dir){const back=norm([a.x,0,a.z-hoop[2]]),side=[back[2],0,-back[0]];return{x:dot(dir,side),y:dot(dir,back)}}
 function think(dt){const I=ai.in=pad();if(game.over)return;
  if(game.shot){I.shoot=!game.shot.released&&(game.shot.mt||0)<ai.rel;return}
  if(game.phase!='dribble')return;
  ai.t+=dt;const d=hypot(me.x-hoop[0],me.z-hoop[2]),attack=ai.t>ai.go;
+ if(attack&&ai.kind=='three'){const far=sub(ai.spot,[me.x,0,me.z]);if(len(far)>.4&&ai.t<ai.go+2)Object.assign(I,moveToward(me,norm(far)));else I.shoot=true;return}
  const goal=attack&&d>2.4?[hoop[0],0,hoop[2]+1.6]:ai.spot,to=sub(goal,[me.x,0,me.z]);
  if(len(to)>.3)Object.assign(I,moveToward(me,norm(to)));else ai.spot=[random()*7-3.5,0,random()*3-1];
- if(ai.t>ai.next&&!attack){ai.next=ai.t+.5+random()*.8;
+ if(ai.t>ai.next&&!attack){ai.next=ai.t+.3+random()*.5;
   if(random()<.15)I.sizeUp=true;else I.queue=['cross','between','behind','hesi','snatch'][random()*5|0]}
- if(attack&&(d<3.2||ai.t>ai.go+1.5)){if(d<3.6&&random()<.4&&!ai.tried){I.dunk=true;ai.tried=true}else I.shoot=true}}
+ if(attack&&(d<3.2||ai.t>ai.go+1.5)){if(d<4&&ai.kind=='dunk'&&!ai.tried){I.dunk=true;ai.tried=true}else I.shoot=true}}
 const basePlayer=updatePlayer,baseRival=updateRival,baseBall=onBallEvents,basePoss=endPossession,baseEnd=endGame,baseStart=startMode,baseMenu=enterMenu,baseUpdate=update;
 updatePlayer=dt=>{if(!cpu)return basePlayer(dt);const user={...input};think(dt);Object.assign(input,ai.in);basePlayer(dt);Object.assign(input,user,{queue:null,sizeUp:false,dunk:false})};
 // you on defence: joystick moves, Shoot jumps to contest
@@ -91,7 +94,7 @@ updateRival=dt=>{if(!cpu||rival.rag||rival.ankle||(game.drive?.hit&&!game.drive.
  if(input.shoot&&ai.jump>=1)ai.jump=0;ai.jump=min(1,ai.jump+dt/.65);const up=sin(PI*ai.jump),jump=up*.5;
  const pose=a.blender.apply('guard',defensePose(D.k,game.clock,ai.jump<1?up:0),dt);
  if(window.DEF?.stance(a)){}else if(ai.jump>=1&&g<2.4){a.stanceW=.4;a.stanceF=.12}stepFeet(a.feet,a,D,dt,[],jump>.03?jump:null);a.J=solveSkeleton(D,toRigPose(a,pose,jump,0,a.feet))};
-onBallEvents=events=>{const s=game.score;baseBall(events);if(cpu){game.oppScore+=game.score-s;game.score=s}};
+onBallEvents=events=>{const s=game.score;baseBall(events);if(cpu&&game.score-s==3)window.startFlip?.();else if(cpu&&game.score>s&&hypot(me.x,me.z-hoop[2])>6.6)window.startFlip?.();if(cpu){game.oppScore+=game.score-s;game.score=s}};
 endPossession=()=>{if(!hasDefender())return basePoss();
  if(game.score>=capOf())return endGame(true,'You win');
  if(game.oppScore>=capOf())return endGame(false,'CPU wins');
