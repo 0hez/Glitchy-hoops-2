@@ -64,10 +64,10 @@ function stepLoose(dt){const b=game.ball;loose.t+=dt;const ev=[];stepBall(b,dt,e
  if(min(t,m)<.7||loose.t>6)takeBall(t<m)}
 // bodies are solid, and the CPU defender works to stay between you and the rim
 function solid(dt){if(rival.ankle||rival.rag)return;
- if(!cpu&&!(rival.stun>0)&&game.phase=='dribble'){const dx=hoop[0]-me.x,dz=hoop[2]-me.z,d=hypot(dx,dz)||1,tx=me.x+dx/d-rival.x,tz=me.z+dz/d-rival.z,g=hypot(tx,tz);
+ if(!cpu&&!(rival.stun>0)&&!(rival.lag>0)&&game.phase=='dribble'){const dx=hoop[0]-me.x,dz=hoop[2]-me.z,d=hypot(dx,dz)||1,tx=me.x+dx/d-rival.x,tz=me.z+dz/d-rival.z,g=hypot(tx,tz);
   if(g>.15){const s=min(g,(rival.recover>0?3.6:2.8)*dt)/g;rival.x+=tx*s;rival.z+=tz*s}}
  const x=rival.x-me.x,z=rival.z-me.z,g=hypot(x,z),gap=.7;if(g>=gap||g<.001||game.phase!='dribble')return;
- const p=(gap-g)/g;me.x-=x*p*.65;me.z-=z*p*.65;rival.x+=x*p*.35;rival.z+=z*p*.35}
+ const p=(gap-g)/g;if(!me.burst){me.x-=x*p*.65;me.z-=z*p*.65}rival.x+=x*p*.35;rival.z+=z*p*.35}
 // the CPU presses the same buttons you do, after a human reaction delay
 function cpuDefence(dt){if(rival.stun>0||rival.ankle||rival.rag)return;const s=game.shot,d=game.drive;
  const live=s&&!s.released?s:d&&!d.done?d:null;

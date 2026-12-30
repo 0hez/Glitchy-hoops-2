@@ -125,9 +125,8 @@ h.step=function(dt,A,k,style){
  if(want){const m=isNew()?MOVES[want]||MOVES['n_'+want]||MOVES[is3()?NEW3[0][0]:'n_cross']:MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
   if(!m||m.id==='idle')this.queue.shift();
   // tapping the move that is playing again keeps it waiting, so spamming chains one after another
-  else if(idle||((S.f-S.m.a)/(FPS*SPEED)>=.1&&(m!==S.m||(S.f-m.a)/(m.b-m.a)>=.6))){const b=ballAt(S.m,S.f,S.mir,D),past=b.hit===undefined||S.f>=b.hit;
-   // wait for the bounce so the ball never jumps from mid air to the other hand
-   if(idle||past){this.queue.shift();
+  else if(idle||(S.f-S.m.a)/FPS>=.05){const b=ballAt(S.m,S.f,S.mir,D);
+   {this.queue.shift();
     this.hand=b.held||!S.last||!idle?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m)}}}
  const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*SPEED*(m.id==='turn'?.85:1));this.t+=dt;
  const c=clipRow(m,S.f,S.mir),b=build(c.r,D),ball=ballAt(m,S.f,S.mir,D);

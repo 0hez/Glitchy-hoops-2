@@ -110,7 +110,7 @@ function posterize(){
  const f=norm([hoop[0]-me.x,0,hoop[2]-me.z]),s=(rival.x-me.x)*f[2]-(rival.z-me.z)*f[0]<0?-1:1;
  d.poster=true;rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z);rival.vx=rival.vz=0;game.hitstop=.05;sfx.floor(9);
  lastFall=1-lastFall;
- rival.rag={t:0,clip:FALLS[lastFall],dir:norm([f[2]*s,0,-f[0]*s]),y:rival.air||0,from:rival.J&&rival.J.bones.slice(),rate:lastFall?.9:1};rival.air=0;
+ rival.rag={t:0,clip:FALLS[lastFall],dir:norm([f[2]*s,0,-f[0]*s]),y:rival.air||0,from:rival.J&&rival.J.bones.slice(),rate:lastFall?.9:1,land:[hoop[0]+(rival.x<hoop[0]?-.85:.85),hoop[2]+.3]};rival.air=0;d.cine=false;
  if(lastFall){const r=rival.rag,to=norm([hoop[0]-d.start[0],0,hoop[2]-d.start[1]]);r.yaw0=rival.yaw;r.yaw1=Math.atan2(to[0],to[2]);r.dir=to}}
 function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
  const r=rival.rag;r.t+=dt;
@@ -124,6 +124,7 @@ function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
  const slide=.7*(1-Math.exp(-3*r.t)),base=[rival.x+r.dir[0]*slide,0,rival.z+r.dir[2]*slide],pos=[add(base,rot(Y,[v[0]*L,v[1]*P,v[2]*L]))];
  const from=(q,p)=>pos[q]=add(pos[p],rot(R[p],sub(bind[q],bind[p])));
  from(1,0);from(2,1);for(const q of[3,6]){from(q,1);from(q+1,q);from(q+2,q+1)}for(const q of[9,12]){from(q,0);from(q+1,q);from(q+2,q+1)}
+ const w=smooth(r.t/(FALL.dur/r.rate*.6)),ox=(r.land[0]-pos[0][0])*w,oz=(r.land[1]-pos[0][2])*w;for(const p of pos){p[0]+=ox;p[2]+=oz}
  const lift=max(0,.1-Math.min(...pos.map(p=>p[1])))+r.y*max(0,1-(r.t/.4)**2);for(const p of pos)p[1]+=lift;
  const up=smooth(clamp((r.t-FALL.dur/r.rate-.4)/.9,0,1)),enter=r.from?1-smooth(r.t/.18):0;
  // stand up where the body came to rest
@@ -137,12 +138,20 @@ function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
  J.pelvis=mix3(pos[0],J.pelvis,up);J.head=mix3(pos[2],J.head,up);rival.J=J;
  if(up>=1)rival.rag=null;else{rival.x=keep[0];rival.z=keep[1]}}
 // ---------- Player update
+const burstPower=b=>b.t<.08||b.t>.58?0:sin(PI*(b.t-.08)/.5);
+function startBurst(name,hand){
+ const cross=/cross|between|behind|wrap|wide|crouch|double/.test(name),stepBack=/snatch|drop/.test(name);
+ const back=norm([me.x,0,me.z-hoop[2]]),stick=abs(input.x)>.2,dir=stick?mul([back[2],0,-back[0]],Math.sign(input.x)):mul(actorRight(me.yaw),cross?-hand:hand);
+ me.burst=stepBack?null:{t:0,dir,v:cross?5.8:3};
+ // the defender reads it late, then sprints to recover; better handles freeze him longer
+ if(!cpuBall()&&hasDefender()){rival.lag=(cross?.42:.25)+random()*.15+max(0,attr('speed')-75)/400;rival.recover=1.6}}
 function movePlayer(dt,locked){
  const back=norm([me.x,0,me.z-hoop[2]]),side=[back[2],0,-back[0]];
  const top=(2.7+attr('speed')/99*1.7)*(.7+.3*me.stamina)*(window.cpuSkill!=null&&cpu?.84+.2*window.cpuSkill:1),move=game.handler.name;
  const slow=locked?0:move=='hesi'&&game.handler.t<.3?.55:1;
- const gx=(side[0]*input.x+back[0]*input.y)*top*slow,gz=(side[2]*input.x+back[2]*input.y)*top*slow;
- const a=locked?2.5:move!='cycle'?7:9;me.vx+=clamp((gx-me.vx)*a,-18,18)*dt;me.vz+=clamp((gz-me.vz)*a,-18,18)*dt;
+ let gx=(side[0]*input.x+back[0]*input.y)*top*slow,gz=(side[2]*input.x+back[2]*input.y)*top*slow;
+ const B=me.burst;if(B){B.t+=dt;const e=burstPower(B);if(game.phase!='dribble'||B.t>.58)me.burst=null;else if(e){gx=gx*.35+B.dir[0]*B.v*e;gz=gz*.35+B.dir[2]*B.v*e}}
+ const a=locked?2.5:me.burst?16:move!='cycle'?7:9;me.vx+=clamp((gx-me.vx)*a,-18,18)*dt;me.vz+=clamp((gz-me.vz)*a,-18,18)*dt;
  me.x=clamp(me.x+me.vx*dt,-7,7);me.z=clamp(me.z+me.vz*dt,-5,5.2);
  const sp=hypot(me.vx,me.vz),drain=1-(badge(me.profile,'tireless')+1)*.1;
  me.stamina=1;
@@ -204,7 +213,10 @@ function updatePlayer(dt){me.cap=null;
   const f=shotFrame(s.st,D,s.u,s.from);pose=f.pose;jump=f.jump;legs=f.legs;key='shot';if(s.u>.36&&s.u<.88)air=jump;
   if(!s.released){game.ball.p=toWorld(me,f.ball);if((!input.shoot&&s.mt>.12)||s.mt>METER_T*2)release()}}
  else if(game.celebrate){const c=game.celebrate;c.t+=dt;const[p,turn]=celebratePose(c.kind,D,c.t,relaxedPose(k,hypot(me.vx,me.vz),game.clock));pose=p;yawAdd=turn;key='celebrate';if(c.t>=CELEBRATE_T)game.celebrate=null}
- else if(game.phase=='dribble'){const r=dribbleStep(dt,me.profile);pose=r.pose;events=r.events;key='dribble'+game.handler.count;
+ else if(game.phase=='dribble'){const h0=game.handler.hand||1,n0=game.handler.name,t0=game.handler.t;
+  const r=dribbleStep(dt,me.profile);pose=r.pose;events=r.events;key='dribble'+game.handler.count;
+  const nm=game.handler.name;if(nm!='cycle'&&(nm!==n0||game.handler.t<t0))startBurst(nm,h0);
+  if(me.burst){const e=burstPower(me.burst);pose={b:pose.b.map((v,i)=>i==0?v+.07*e:i==3?v+.14*e:v),h:pose.h}}
   if(r.finished&&!game.handler.queue.length&&!game.sizeQueue.length&&game.loop)startMove(game.loop);
   if(r.push&&game.handler.name=='snatch')game.sb=.4;
   if(game.sb>0){const F=actorFwd(me.yaw),v=9.5*game.sb/.4*dt;game.sb-=dt;me.x=clamp(me.x-F[0]*v,-7,7);me.z=clamp(me.z-F[2]*v,-5,5.2)}
@@ -258,7 +270,7 @@ function updateRival(dt){
  rival.air=0;
  const to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),gap=min(1,hypot(me.x,me.z-hoop[2])*.6),goal=[clamp(me.x+to[0]*gap,-7,7),0,clamp(me.z+to[2]*gap,-5.3,5.2)];
  const contesting=(game.shot&&game.shot.u<1)||(game.drive&&game.drive.u<1),u=game.shot?game.shot.u:game.drive?game.drive.u:0;
- const speed=game.freeze>0||contesting?0:(2.7+attr('speed')/99*1.7)*(game.mode=='park'?1.02:.96)*(window.cpuSkill==null?1:.86+.18*window.cpuSkill)*(rival.recover>0?1.35:1),d=sub(goal,[rival.x,0,rival.z]),l=len(d),want=l>.05?mul(d,min(speed,l*3.5)/l):[0,0,0];
+ const speed=game.freeze>0||contesting?0:(2.7+attr('speed')/99*1.7)*(game.mode=='park'?1.02:.96)*(window.cpuSkill==null?1:.86+.18*window.cpuSkill)*(rival.recover>0?1.35:1),d=sub(goal,[rival.x,0,rival.z]),beaten=rival.lag>0?(rival.lag-=dt,.2):1,l=len(d),want=l>.05?mul(d,min(speed*beaten,l*3.5)/l):[0,0,0];
  rival.vx+=clamp((want[0]-rival.vx)*5,-10,10)*dt;rival.vz+=clamp((want[2]-rival.vz)*5,-10,10)*dt;rival.x+=rival.vx*dt;rival.z+=rival.vz*dt;
  // bodies do not overlap
  const gx=rival.x-me.x,gz=rival.z-me.z,g=hypot(gx,gz);if(g<.62&&g>.001){rival.x=me.x+gx/g*.62;rival.z=me.z+gz/g*.62}
