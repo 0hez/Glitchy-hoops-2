@@ -236,7 +236,8 @@ function updatePlayer(dt){me.cap=null;
   game.ball.p=mix3(game.ball.p,add(add(me.J.arms[0][2],f,.07),p,BR+.018),smooth((dd.u-.2)/.16))}
  // crouch cross: the ball sits in the palm whenever that hand has it
  const gr=game.handler.grab;if(game.phase=='dribble'&&gr){const h=rq.arms[gr.i],f=norm(h.finger),p=norm(sub(h.palm,mul(f,dot(f,h.palm)))),at=add(add(me.J.arms[gr.i][2],f,.07),p,BR+.018);
-  game.ball.p=mix3(game.ball.p,at,gr.held?1:clamp((.4-len(sub(at,game.ball.p)))/.25,0,1))}
+  if(gr.held){game.grabOff=sub(at,game.ball.p);game.ball.p=at}else if(game.grabOff)game.ball.p=add(game.ball.p,game.grabOff,1-smooth(gr.k));
+  game.ball.p[1]=max(BR,game.ball.p[1])}
  if(me.J.ball&&me.cap&&game.drive&&!game.drive.done)game.ball.p=mix3(game.ball.p,me.J.ball,me.cap.w);
  // HUD meter
  const s=game.shot;game.meter=s&&(s.u<1)?{u:s.released?s.releaseU:meterAt(s.mt||0),style:me.profile.animations.meter,window:s.window,result:s.result,contest:game.contest}:null}
@@ -246,7 +247,7 @@ function updateRival(dt){
  if(rival.ankle){stepAnkle(rival,D,dt);return}
  const dk=game.drive;
  if(!cpuBall()&&dk&&dk.kind=='dunk'&&dk.u<1&&!dk.hit&&hasDefender()){
-  if(!dk.meet){const [tx,tz]=[dk.takeoff[0],dk.takeoff[2]],ex=dk.end[0]-tx,ez=dk.end[2]-tz,L=hypot(ex,ez)||1,fx=ex/L,fz=ez/L;
+  if(!dk.meet){const [tx,tz]=dk.takeoff,ex=dk.end[0]-tx,ez=dk.end[1]-tz,L=hypot(ex,ez)||1,fx=ex/L,fz=ez/L;
    const along=(rival.x-tx)*fx+(rival.z-tz)*fz,m=clamp(along,L*.35,max(L*.35,L-.5)),side=(rival.x-tx)*fz-(rival.z-tz)*fx<0?-1:1;
    dk.meet=[clamp(tx+fx*m+fz*side*.3,-7,7),clamp(tz+fz*m-fx*side*.3,-5.3,5.2)];dk.uMeet=.34+(SLAM-.34)*m/L;dk.rivalFrom=[rival.x,rival.z]}
   const p=clamp((dk.u-.28)/max(.08,dk.uMeet-.31),0,1),[ax,az]=dk.rivalFrom;

@@ -96,7 +96,7 @@ const unflat=v=>({pose:{b:v.slice(0,8),h:[0,1].map(i=>{const o=8+i*12;return{w:v
 const local=(A,p)=>{const d=[p[0]-A.x,0,p[2]-A.z];return[dot(d,actorRight(A.yaw)),p[1],dot(d,actorFwd(A.yaw))]};
 const S={A:null,m:null,mir:false,f:0,done:0,on:false,freshF:false,freshR:false,feet:null,yaw:0,off:null,ft:1,last:null,w:0,ph:0,join:0};
 const h=game.handler,baseStep=h.step,baseReset=h.reset;
-h.reset=function(...a){S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
+h.reset=function(...a){h.grab=null;S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
 const start=(self,m)=>{const hand=self.hand===1?0:1;S.stepped=0;S.lead=null;S.m=m;S.mir=hand!==m.from;S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
  self.lastSeg=-1;self.t=0;self.name=m.id==='idle'?'cycle':'mc_'+m.id;
  const side=(m.to===m.from?0:m.to===1?-2:2)*(S.mir?-1:1)*self.hand;
@@ -143,6 +143,9 @@ h.step=function(dt,A,k,style){
   const R=actorRight(A.yaw),Fw=actorFwd(A.yaw);A.x=clamp(A.x+(R[0]*x+Fw[0]*z)*d,-7,7);A.z=clamp(A.z+(R[2]*x+Fw[2]*z)*d,-5,5.2);
   if(S.lead===null)S.lead=z<0?(feet[0].p[2]<=feet[1].p[2]?0:1):(x>0?0:1);
   const plant=1-S.w;feet=feet.map((ft,i)=>{const c=i===S.lead?lead:trail;return{p:[ft.p[0]+x*(c-body)*plant,ft.p[1]+.09*sin(PI*c)*plant,ft.p[2]+z*(c-body)*plant],pitch:ft.pitch}})}
+ h.grab=null;
+ if(m.id==='crouch'){feet=feet.map(f=>({p:[f.p[0],D.ankle+max(0,f.p[1]-D.ankle)*.3,f.p[2]],pitch:f.pitch}));
+  const t=S.f-m.a;if(t<14)h.grab={i:S.mir?0:1,held:t<=6,k:clamp((t-6)/5,0,1)}}
  // one single blend for body, ball, turn and feet, so nothing snaps apart
  if(S.off&&S.ft<1){S.ft=min(1,S.ft+dt/FADE);const w=smooth(S.ft),v=pack(pose,bl,yaw,feet),x=unpack(v.map((n,i)=>i===35?S.off[i]+wrap(n-S.off[i])*w:mix(S.off[i],n,w)));pose=x.pose;bl=x.ball;yaw=x.yaw;feet=x.feet}
  S.last=pack(pose,bl,yaw,feet);this.world=toWorld(A,bl);this.release=this.floor=null;this.hand=ball.hand===0?1:-1;
