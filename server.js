@@ -9,6 +9,24 @@ const server=http.createServer((req,res)=>{let f;try{f=path.join(__dirname,path.
   head['Content-Length']=end-start+1;res.writeHead(code,head);fs.createReadStream(f,{start,end}).pipe(res)})});
 // rev stays 0 until the admin changes something, so the admin's device can restore settings after a restart
 const state={t:'state',rev:0,lock:false,msg:'',banner:'',cfg:{},gift:null};
+// ---------- permanent storage: Upstash Redis if its two variables are set, otherwise files in DATA_DIR
+const crypto=require('crypto'),URL_=process.env.UPSTASH_REDIS_REST_URL,TOKEN=process.env.UPSTASH_REDIS_REST_TOKEN,DIR=process.env.DATA_DIR||path.join(__dirname,'.data');
+const redis=async cmd=>{const r=await fetch(URL_,{method:'POST',headers:{Authorization:'Bearer '+TOKEN},body:JSON.stringify(cmd),signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('storage '+r.status);return(await r.json()).result};
+const read=async k=>{if(URL_)return JSON.parse(await redis(['GET','ghh:'+k]));try{return JSON.parse(await fs.promises.readFile(path.join(DIR,k+'.json'),'utf8'))}catch(e){if(e.code=='ENOENT')return null;throw e}};
+const write=async(k,v)=>{if(URL_)return redis(['SET','ghh:'+k,JSON.stringify(v)]);await fs.promises.mkdir(DIR,{recursive:true});const f=path.join(DIR,k+'.json');await fs.promises.writeFile(f+'.tmp',JSON.stringify(v));await fs.promises.rename(f+'.tmp',f)};
+let loaded=false,timer=null;
+const flush=async()=>{clearTimeout(timer);timer=null;if(!loaded)return;try{await write('state',state)}catch(e){console.error(e.message);keep()}};
+const keep=()=>{if(!timer)timer=setTimeout(flush,2000)};
+const load=async()=>{try{const s=await read('state');if(s)Object.assign(state,s);loaded=true;state.durable=!!(URL_||process.env.DATA_DIR);
+  if(!state.durable)console.warn('No permanent storage set up: saves can be lost on restart');for(const p of players.values())send(p,state)}
+ catch(e){console.error('Could not load saves:',e.message);setTimeout(load,15000)}};
+// each player's own save, filed under a hash of their private save code
+const playerSave=async(p,d)=>{const code=String(d.code||'');if(!loaded||!/^[A-Z0-9]{16}$/.test(code))return send(p,{t:'saved',ok:false,cmd:d.t});
+ const k='save_'+crypto.createHash('sha256').update(code).digest('hex');
+ try{if(d.t=='load')return send(p,{t:'saved',ok:true,cmd:'load',code,data:await read(k)});
+  const e=Object.entries(d.data||{});if(!e.length||e.length>40||JSON.stringify(d.data).length>60000||!e.every(([n,v])=>/^ghh[.-][\w.-]{1,30}$/.test(n)&&typeof v=='string'))throw Error('bad save');
+  if(Date.now()-(p.savedAt||0)<3000)return;p.savedAt=Date.now();await write(k,d.data);send(p,{t:'saved',ok:true,cmd:'save'})}
+ catch(err){console.error(err.message);send(p,{t:'saved',ok:false,cmd:d.t})}};
 const text=v=>String(v||'').slice(0,120);
 const apply=(cmd,d)=>{
  if(cmd=='lock'){state.lock=true;state.msg=text(d.text)}else if(cmd=='unlock')state.lock=false;else if(cmd=='banner')state.banner=text(d.text);
@@ -17,10 +35,13 @@ const apply=(cmd,d)=>{
  else if(cmd=='body'&&/^([a-z0-9]{8,32}|\*)$/.test(d.uid)){const all={...state.bodies},b=d.body&&Object.fromEntries(['heightCm','weightKg','wingspanCm','shoulder'].map(k=>[k,+d.body[k]]));
   if(b&&!Object.values(b).every(Number.isFinite))return false;
   if(d.uid=='*')state.bodies=b?{'*':b}:{};else{if(b)all[d.uid]=b;else delete all[d.uid];if(Object.keys(all).length>300)return false;state.bodies=all}}
+ else if(cmd=='props'&&/^[a-z0-9_]{1,16}$/i.test(d.map)&&Array.isArray(d.list)&&d.list.length<=150){
+  const list=d.list.filter(o=>o&&/^[A-Za-z ]{1,20}$/.test(o.t)&&[o.x,o.z,o.s,o.r].every(Number.isFinite)&&/^#[0-9a-f]{6}$/i.test(o.c)).map(({t,x,z,r,s,c})=>({t,x:Math.round(x*100)/100,z:Math.round(z*100)/100,r:(r|0)&3,s:Math.min(4,Math.max(.3,s)),c}));
+  const all={...state.props,[d.map]:list};if(Object.keys(all).length>12||JSON.stringify(all).length>60000)return false;state.props=all}
  else if(cmd=='cfg'&&d.cfg&&typeof d.cfg=='object')state.cfg=d.cfg;
  else if(cmd=='gift'&&d.amount>0)state.gift={id:Date.now(),amount:Math.min(100000,Math.round(d.amount))};
- else if(cmd=='restore'&&!state.rev&&d.saved){const s=d.saved;Object.assign(state,{lock:!!s.lock,msg:text(s.msg),banner:text(s.banner),cfg:s.cfg||{},world:s.world,ui:s.ui,bodies:s.bodies,gift:s.gift||null})}
- else return false;state.rev++;return true};
+ else if(cmd=='restore'&&!state.rev&&d.saved){const s=d.saved;Object.assign(state,{lock:!!s.lock,msg:text(s.msg),banner:text(s.banner),cfg:s.cfg||{},world:s.world,ui:s.ui,bodies:s.bodies,props:s.props,gift:s.gift||null})}
+ else return false;state.rev++;keep();return true};
 const roster=()=>[...players.values()].filter(p=>p.hello).map(p=>({name:String(p.hello.p?.name||'Player').slice(0,14),at:p.opp?'in a match':p.s?'on '+String(p.s.map).slice(0,12):'in menus'}));
 const MAX=200,players=new Map();let next=1;
 const send=(p,d)=>{if(p&&p.ws.readyState==1&&p.ws.bufferedAmount<1e6)p.ws.send(JSON.stringify(d))};
@@ -44,6 +65,7 @@ new WebSocketServer({server,maxPayload:100000}).on('connection',ws=>{if(players.
    if(changed&&d.cmd=='body'){for(const o of players.values()){if(d.body)send(o,{t:'body',uid:d.uid,body:(state.bodies[d.uid])});if(d.body&&o.hello&&(d.uid=='*'||o.hello.uid==d.uid))o.hello.p={...o.hello.p,body:{...o.hello.p?.body,...d.body}}}send(p,state)}
    else if(changed)for(const o of players.values())send(o,state);
    send(p,{t:'admin',ok,cmd:d.cmd,changed,online:players.size,players:roster()})}
+  else if(d.t=='save'||d.t=='load')playerSave(p,d);
   else if(d.t=='s')p.s=d.s;
   else if(d.t=='queue'){if(state.lock&&!p.admin)return;const spot=String(d.spot);if(p.spot!==spot){p.spot=spot;p.qt=++seq}pair(spot)}
   else if(d.t=='r')send(players.get(p.opp),{t:'r',d:d.d});
@@ -54,4 +76,5 @@ new WebSocketServer({server,maxPayload:100000}).on('connection',ws=>{if(players.
  ws.on('close',()=>{endMatch(p);unhold(p);players.delete(p.id);for(const o of players.values())send(o,{t:'bye',id:p.id})})});
 setInterval(()=>{const all=[...players.values()],list=all.filter(p=>p.s).map(p=>[p.id,p.s]),busy=[...new Set(all.filter(p=>p.opp).map(p=>p.court).concat([...held].filter(([,h])=>h.until>Date.now()).map(([s])=>s)))];
  for(const p of all)send(p,{t:'all',list:list.filter(([id])=>id!=p.id),busy,pos:p.spot?line(p.spot).indexOf(p)+1:0})},100);
-server.listen(process.env.PORT||8000);
+process.on('SIGTERM',()=>flush().finally(()=>process.exit(0)));
+load().finally(()=>server.listen(process.env.PORT||8000));
