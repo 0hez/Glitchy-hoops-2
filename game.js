@@ -118,7 +118,7 @@ function startFall(d){
  if(lastFall){const r=rival.rag;r.yaw0=rival.yaw;r.yaw1=Math.atan2(f[0],f[2]);r.dir=f}}
 // in the air together: chest to chest, both arms up for the ball
 function hangStep(dt,D){
- const d=game.drive,f=norm([hoop[0]-d.start[0],0,hoop[2]-d.start[1]]),k=min(1,dt*18),GAP=.56;
+ const d=game.drive,f=norm([hoop[0]-d.start[0],0,hoop[2]-d.start[1]]),k=min(1,dt*18),GAP=.56,K=D.k;
  d.stick=min(1,(d.stick||0)+dt/.08);
  rival.x+=(me.x+f[0]*GAP-rival.x)*d.stick;rival.z+=(me.z+f[2]*GAP-rival.z)*d.stick;rival.vx=rival.vz=0;
  const ahead=(rival.x-me.x)*f[0]+(rival.z-me.z)*f[2];if(ahead<GAP){rival.x+=f[0]*(GAP-ahead);rival.z+=f[2]*(GAP-ahead)}
