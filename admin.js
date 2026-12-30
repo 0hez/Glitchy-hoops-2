@@ -112,7 +112,10 @@ const drops=Array.from({length:160},()=>[Math.random(),Math.random(),.5+Math.ran
  for(const[a,b,s]of drops){const y=(b+t/1000*s*(w=='rain'?1.4:.12))%1*H,px=a*W+(w=='snow'?Math.sin(t/700+b*9)*12:0);x.beginPath();if(w=='rain'){x.moveTo(px,y);x.lineTo(px-3,y+16*s);x.stroke()}else{x.arc(px,y,2*s,0,7);x.fill()}}})(0);
 const tint=el('input',{type:'color',value:'#b83a2e'}),text=el('input',{placeholder:'Banner message',maxLength:120});
 const send=patch=>cmd('world',{...world,...patch});
-const panel=el('div',{hidden:true},...['clear','sunset','night','rain','snow'].map(w=>btn(w,()=>send({weather:w}))),el('label',{},'Court color ',tint),btn('Set court color',()=>send({court:tint.value})),btn('Default court',()=>send({court:''})),
+const clearBtn=btn('',()=>{const i=window.nearCourt?.()??-1;if(i>=0){window.clearCourt(i);clearLabel()}});
+const clearLabel=()=>{const i=window.nearCourt?.()??-1;clearBtn.disabled=i<0;clearBtn.textContent=i<0?'Clear court (walk up to one)':(window.courtCleared(i)?'Bring NPCs back: ':'Clear NPCs: ')+window.parkApi.C[i][0]};
+setInterval(clearLabel,300);
+const panel=el('div',{hidden:true},clearBtn,...['clear','sunset','night','rain','snow'].map(w=>btn(w,()=>send({weather:w}))),el('label',{},'Court color ',tint),btn('Set court color',()=>send({court:tint.value})),btn('Default court',()=>send({court:''})),
  text,btn('Send banner',()=>cmd('banner',{text:text.value.trim()})),btn('Lock game',()=>cmd('lock',{text:text.value.trim()})),btn('Unlock',()=>cmd('unlock')));
 panel.style.cssText='display:flex;flex-direction:column;gap:6px;background:#111e;color:#fff;padding:10px;border-radius:10px;max-height:60vh;overflow:auto;width:200px';
 const mod=btn('MOD',()=>{if(!key){const k=prompt('Admin key');if(!k)return;key=k;pending=true;cmd('check');return}panel.hidden=!panel.hidden;panel.style.display=panel.hidden?'none':'flex'});

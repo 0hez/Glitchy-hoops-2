@@ -18,10 +18,11 @@ const pickOne=a=>a[Math.random()*a.length|0];
 const COLORS=['#f4f4f4','#15151a','#c4122f','#1c2a6b','#ff7a2f','#0b5d4a','#ffd23f','#5b2a86','#23b5d3','#e85d9e','#7a7f87','#8b5a2b'];
 const NAMES=['DEUCE','KILO','TRE','BUCKETS','SKIP','SMOKE','ACE','DIME','CHEF','JET','MOOSE','ICE','BLOCK','ZAY','NIKO','REESE'];
 // a new coded player every time: never the same skin or hair twice in a row
-function randomFit(){
+function randomFit(plain){
  const equipped={socks:'crew',sleeve:'none',head:'none',extra:'none'},colors={};
  for(const slot of Object.keys(DATA.clothing)){ // the whole store, drip included, nothing to pay
   let ids=Object.keys(DATA.clothing[slot]).filter(id=>id!='none'||!['top','bottom','shoes'].includes(slot));
+  if(plain)ids=ids.filter(id=>!DATA.clothing[slot][id]?.drip); // crowd NPCs skip printed clothes: each needs its own texture
   if(!ids.length)continue;if(['head','sleeve','extra'].includes(slot)&&Math.random()<.4)ids=['none'];
   const id=equipped[slot]=pickOne(ids);const it=DATA.clothing[slot][id];if(it?.colors&&!it.drip)colors[id]=[pickOne(COLORS),pickOne(COLORS),pickOne(COLORS)]}
  lastSkin=pickOne(DATA.skins.filter(s=>s!=lastSkin));lastHair=pickOne(DATA.hair.map((_,i)=>i).filter(i=>i!=lastHair));lastName=pickOne(NAMES.filter(n=>n!=lastName));
@@ -62,7 +63,7 @@ function place(){
  const list=!walking?[]:mine?[{where:'mine',court:0,x:0,z:1}]:window.parkApi.C.map((c,i)=>({where:'park',court:i,x:c[1],z:c[2],busy:window.gnState?.busy.includes(window.parkApi.map+':'+c[0])}));
  for(let i=0;i<Math.max(list.length,tags.length);i++){const t=tag(i),c=list[i];
   const p=c&&!c.busy&&Math.hypot(me.x-c.x,me.z-c.z)<26&&cam.project([c.x,2.7,c.z]);t.hidden=!p;if(!p)continue;
-  t.where=c.where;t.court=c.court;const x=t.lastChild;x.hidden=c.where!='park';if(!x.hidden){const label=window.courtCleared?.(c.court)?'Bring CPUs back':'Clear court';if(x.textContent!=label)x.textContent=label}t.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`}}
+  t.where=c.where;t.court=c.court;const x=t.lastChild;x.hidden=c.where!='park'||window.nearCourt()!==c.court;if(!x.hidden){const label=window.courtCleared?.(c.court)?'Bring CPUs back':'Clear court';if(x.textContent!=label)x.textContent=label}t.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`}}
 const oldCamera=makeCamera;makeCamera=(...a)=>cam=oldCamera(...a);
 const oldRender=render;render=dt=>{oldRender(dt);place()};
 // ---------- any change of mode ends the CPU game and gives the rival their own look back

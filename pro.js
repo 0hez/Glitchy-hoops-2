@@ -29,10 +29,10 @@ defensePose=(k,t,contest)=>{const p=oldDef(k,t,contest),a=rival;if(game.mode=='m
 // ---------- Block and steal
 let auto=false,cool=0,clock=24,why='';
 const near=()=>hypot(rival.x-me.x,rival.z-me.z);
-function doBlock(){if(!cpu||cool>0||rival.ankle)return;cool=.8;ai.jump=0;rival.act={type:'block',t:0};const d=game.drive;
+function doBlock(){if(window.DEF?.locked()||!cpu||cool>0||rival.ankle)return;cool=.8;ai.jump=0;rival.act={type:'block',t:0};const d=game.drive;
  if(d&&d.kind=='dunk'&&!d.done&&!d.poster&&d.u>=.28&&near()<2.4)d.swat=true}
 function doSteal(){if(!cpu||cool>0||rival.ankle||rival.stun>0)return;cool=1.1;rival.act={type:'steal',t:0,tried:false}}
-window.doBlock=doBlock;window.doSteal=doSteal; // the controller presses these
+window.doBlock=doBlock;window.doSteal=doSteal;window.knockLoose=()=>knockLoose(); // the controller presses these
 const timed=()=>{const a=rival.act;return a&&a.type=='block'&&a.t>.06&&a.t<.6&&clearBlock()&&!rival.ankle&&!(rival.stun>0)};
 function swat(){rival.act={type:'block',t:.24};Object.assign(game.ball,{blocked:true,lucky:false,age:0,stage:0,grazed:0,scored:false,locked:false,v:add(mul(actorFwd(rival.yaw),4.5),actorRight(rival.yaw),(random()<.5?-1:1)*2.5)});game.ball.v[1]=-.8;game.phase='flight';game.celebrate=null;flash('BLOCKED!','#ff5d4a');sfx.floor(8)}
 // while you defend, shots are only blocked by your timing, never by chance
@@ -74,7 +74,8 @@ function cpuDefence(dt){if(rival.stun>0||rival.ankle||rival.rag)return;const s=g
  if(!live){plan=null;if(game.phase=='dribble'&&!rival.act&&near()<1.15&&random()<dt*(game.handler.name=='cycle'?.3:.8))rival.act={type:'steal',t:0,tried:false};return}
  if(!plan||plan.live!==live){plan={live,t:0,at:(s?METER_T-.3:.3)+(random()-.5)*.4,go:random()<.93};if(d&&d.kind=='dunk'&&random()<.35)d.swat=random()<.5}
  plan.t+=dt;if(plan.go&&plan.t>=plan.at){plan.go=false;if(near()<2.6)rival.act={type:'block',t:0}}}
-function bump(dt){bumpCool=max(0,bumpCool-dt);if(game.phase!='dribble'||rival.ankle||rival.rag||rival.stun>0)return;
+function bump(dt){if(window.DEF?.intense())return; // clamps take over
+ bumpCool=max(0,bumpCool-dt);if(game.phase!='dribble'||rival.ankle||rival.rag||rival.stun>0)return;
  const gx=rival.x-me.x,gz=rival.z-me.z,g=hypot(gx,gz);if(g>.7||g<.001)return;const into=(me.vx*gx+me.vz*gz)/g;if(into<1||bumpCool>0)return;
  bumpCool=.9;rival.act={type:'bump',t:0};
  if(random()<.3+(hypot(me.vx,me.vz)-2.5)*.12){rival.stun=.35;flash('Blow by','#ffd23f')}else{me.vx*=.1;me.vz*=.1;sfx.squeak()}}

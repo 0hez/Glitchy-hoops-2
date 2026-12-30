@@ -47,7 +47,7 @@ function decorate(){const slot=$('sellevels');if(!sel||sel.hidden||!slot||slot.f
  if(big){big.dataset.look=show;big.setAttribute('src',id+'_card.png')}
  if(id!='custom')slot.append(el('div',{className:'repcard'},el('b',{textContent:`${CHARS[id]} · ${l.name}`}),G.bar(l.frac),el('small',{textContent:l.text})));
  slot.append(G.levelGrid(id,show,(i,open)=>{seen={id,side,look:i};if(open){if(mine){G.store[id].look=i;G.persist()}else rivalC.pickLook=i;user.devLook=rivalC.devLook=null}drawSelect()},cur))}
-new MutationObserver(()=>{decorate();thumbs()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+let due=0;new MutationObserver(()=>{due||=setTimeout(()=>{due=0;decorate();thumbs()},120)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
 // ---------- lock beside a locked player on the court
 const lock=el('div',{id:'courtlock',textContent:'🔒 Locked',hidden:true});document.body.append(lock);
 let view=null;const oCam=makeCamera;makeCamera=(...a)=>view=oCam(...a);

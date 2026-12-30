@@ -85,12 +85,12 @@ updateRival=dt=>{if(!cpu||rival.rag||rival.ankle||(game.drive?.hit&&!game.drive.
  const back=norm([a.x,0,a.z-hoop[2]]),side=[back[2],0,-back[0]],top=(2.7+attr('speed')/99*1.7)*1.07*(a.recover>0?1.3:1),idle=hypot(input.x,input.y)<.12,
   to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),spot=sub(add([me.x,0,me.z],to,.75),[a.x,0,a.z]),far=len(spot),
   want=idle?(far>.08?mul(spot,min(top,far*4)/far):[0,0,0]):mul(add(mul(side,input.x),back,input.y),top);
- a.vx+=(want[0]-a.vx)*min(1,dt*9);a.vz+=(want[2]-a.vz)*min(1,dt*9);a.x=clamp(a.x+a.vx*dt,-7,7);a.z=clamp(a.z+a.vz*dt,-5,5.2);
+ if(!window.DEF?.move(a,dt,want)){a.vx+=(want[0]-a.vx)*min(1,dt*9);a.vz+=(want[2]-a.vz)*min(1,dt*9);a.x=clamp(a.x+a.vx*dt,-7,7);a.z=clamp(a.z+a.vz*dt,-5,5.2)}
  const gx=a.x-me.x,gz=a.z-me.z,g=hypot(gx,gz);if(g<.7&&g>.001){a.x=me.x+gx/g*.7;a.z=me.z+gz/g*.7}
  a.yaw=Math.atan2(me.x-a.x,me.z-a.z);
  if(input.shoot&&ai.jump>=1)ai.jump=0;ai.jump=min(1,ai.jump+dt/.65);const up=sin(PI*ai.jump),jump=up*.5;
  const pose=a.blender.apply('guard',defensePose(D.k,game.clock,ai.jump<1?up:0),dt);
- if(ai.jump>=1&&g<2.4){a.stanceW=.4;a.stanceF=.12}stepFeet(a.feet,a,D,dt,[],jump>.03?jump:null);a.J=solveSkeleton(D,toRigPose(a,pose,jump,0,a.feet))};
+ if(window.DEF?.stance(a)){}else if(ai.jump>=1&&g<2.4){a.stanceW=.4;a.stanceF=.12}stepFeet(a.feet,a,D,dt,[],jump>.03?jump:null);a.J=solveSkeleton(D,toRigPose(a,pose,jump,0,a.feet))};
 onBallEvents=events=>{const s=game.score;baseBall(events);if(cpu){game.oppScore+=game.score-s;game.score=s}};
 endPossession=()=>{if(!hasDefender())return basePoss();
  if(game.score>=capOf())return endGame(true,'You win');

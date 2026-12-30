@@ -386,6 +386,7 @@ function createCharacter(){
    for(const slot of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p.equipped[slot];if(!id||id=='none')continue;const g=garment(D,slot,id,p.equipped);hide|=g.hide;if(slot=='shoes'&&g.mesh&&!g.mesh.fit){g.mesh.fit=1;const v=g.mesh.v,L=bodyParts(D).limbs;for(let i=0;i<v.length;i+=32)if(v[i+1]<.14*D.k){const a=L[v[i]*L[1].an[0]>0?1:-1].an;v[i]=a[0]+(v[i]-a[0])*.88;v[i+1]*=.9;v[i+2]=a[2]+(v[i+2]-a[2])*.82}}
 if(slot!='shoes'&&g.mesh&&!g.mesh.puffed){g.mesh.puffed=1;const v=g.mesh.v;for(let i=0;i<v.length;i+=32)for(let k=0;k<3;k++)v[i+k]+=v[i+3+k]*.004}const art=DATA.clothing[slot][id]?.drip?(slot=='shoes'?3:slot=='bottom'?2:1):0;if(DATA.clothing[slot][id]?.colors){p.colors[id]||=[...DATA.clothing[slot][id].colors];p.fabrics[id]??=DATA.clothing[slot][id].fabric}push(g.mesh,{kind:1,id,art,pat:art?-1:g.pat,decal:slot=='top'&&TOPS[id]?.num?1:0})}
    this.paintNames()},
+  dispose(){for(const q of parts)q.gpu.free();parts=[];gl.deleteTexture(nameTex)},
   paintNames(){const x=nameCanvas.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';const f=s=>`900 ${s}px "Big Shoulders Display",Impact,sans-serif`;
    x.font=f(46);x.fillText(P.name,128,42,236);x.font=f(150);x.fillText(P.number,128,156);x.font=f(120);x.fillText(P.number,384,120);
    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,nameTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,nameCanvas);gl.activeTexture(gl.TEXTURE0)},

@@ -24,7 +24,8 @@ let ws=null,match=null,others=new Map(),waiting=null;
 const send=d=>{if(ws?.readyState==1)ws.send(JSON.stringify(d))};
 const human=()=>typeof cpu!='undefined'&&cpu?rival:me;
 const vs=el('div',{id:'vs'});document.body.append(vs);
-function connect(){if(ws&&ws.readyState<2)return;ws=new WebSocket(location.origin.replace(/^http/,'ws'));
+let tried=0;
+function connect(){if(ws&&ws.readyState<2||Date.now()-tried<5000)return;tried=Date.now();ws=new WebSocket(location.origin.replace(/^http/,'ws'));
  ws.onopen=()=>send({t:'hello',uid:UID,p:{...human().profile,owned:[]},m:human().character.model});
  ws.onclose=()=>{for(const id of[...others.keys()])drop(id);if(match){match=null;shut();flash('Connection lost')}if(game.mode!='menu')setTimeout(connect,3000)};
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='saved')return window.onSaved?.(d);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
@@ -36,7 +37,7 @@ function connect(){if(ws&&ws.readyState<2)return;ws=new WebSocket(location.origi
   else if(d.t=='won'&&match&&!match.done){match=null;streak=0;flash('You lost');window.walkOff()}}}
 function add(d){drop(d.id);const p=sanitize(d.p),c=createCharacter();c.model=Object.hasOwn(CHARS,d.m)?d.m:'custom';skinModel(c);c.build(p);loadModel(c.model);
  const tag=el('div',{className:'ntag',hidden:true});document.body.append(tag);others.set(d.id,{uid:d.uid,p,name:p.name,character:c,tag,x:0,z:0,vx:0,vz:0,yaw:0,phase:0,feet:createFeet(0,0),blender:createBlender(),s:null})}
-function drop(id){others.get(id)?.tag.remove();others.delete(id)}
+function drop(id){const o=others.get(id);o?.tag.remove();o?.character.dispose();o?.cpu?.dispose();others.delete(id)}
 // got next: wait in line for a court, or call with null to hop off
 window.netWait=(spot,go)=>{if(spot){waiting={spot,go};connect();send({t:'queue',spot})}else if(waiting){waiting=null;send({t:'unqueue'})}};
 function quit(){shut();send({t:'leave'});match=waiting=null;for(const o of others.values())o.tag.hidden=true;$('leave').click();if(game.mode!='menu')$('leave').click()}

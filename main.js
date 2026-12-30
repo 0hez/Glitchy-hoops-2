@@ -33,6 +33,7 @@ function render(dt){
  const at=!menu&&game.meter&&me.J?view.project(me.J.chest):null;drawMeter(at?{...game.meter,at}:null)}
 let last=0,acc=0,failed=false;
 function frame(t){
+ requestAnimationFrame(frame); // booked first, so one error can't freeze the game for good
  const dt=clamp((t-last)/1000,0,.05);last=t;
  // green-release hitstop slows the simulation, not the UI
  game.hitstop=max(0,game.hitstop-dt);game.pulse=max(0,game.pulse-dt*2.6);
@@ -43,7 +44,8 @@ function frame(t){
   $('info').textContent=game.mode=='career'?'To 21':game.mode=='park'?`Rival ${game.oppScore}\nTo ${capOf()}`:`Streak ${game.streak}`;
   $('stam').firstElementChild.style.width=me.stamina*100+'%'}
  for(const b of document.querySelectorAll('#pad button'))b.classList.toggle('loop',b.dataset.a===game.loop);
- render(dt);requestAnimationFrame(frame)}
+ render(dt)}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();flash('Graphics reset, reloading…');setTimeout(()=>location.reload(),1200)});
 // ---------- Input: joystick in game, inertial turntable and pinch zoom in menus
 const pointers=new Map();let pinch=0;
 canvas.onpointerdown=e=>{unlockAudio();canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now()});game.turnV=0;pinch=0};

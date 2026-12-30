@@ -14,7 +14,7 @@ function view(at){
   bones(b){const m=Float32Array.from(b);for(let i=0;i<240;i+=4){const x=m[i],z=m[i+2],[u,v]=spin(x,z,a);m[i]=u;m[i+2]=v;if(i%16==12){m[i]+=tx;m[i+2]+=tz}}return m}}}
 window.courtView=view;
 // ---------- the CPU games
-function actor(x,z){const prof=window.randomFit(),character=createCharacter();character.build(prof);
+function actor(x,z){const prof=window.randomFit(true),character=createCharacter();character.build(prof);
  return{x,z,vx:0,vz:0,yaw:PI,stanceW:0,stanceF:0,character,handler:createHandler(),feet:createFeet(x,z),blender:createBlender(),J:null}}
 const spot=()=>[Math.random()*8-4,Math.random()*3+.2];
 function newGame(){return{p:[actor(0,1.5),actor(0,-.3)],o:Math.random()<.5?0:1,state:'dribble',t:0,go:2+Math.random()*4,next:.7,to:spot(),ball:[0,1,0],from:null,clock:Math.random()*9}}
@@ -59,9 +59,11 @@ window.courtTaken=taken;
 let cleared={};try{cleared=JSON.parse(localStorage.getItem('ghh-clear'))||{}}catch{}
 const courtId=i=>window.parkApi.map+':'+window.parkApi.C[i]?.[0];
 window.courtCleared=i=>!!cleared[courtId(i)];
-window.clearCourt=i=>{const id=courtId(i);if(cleared[id])delete cleared[id];else{cleared[id]=1;games.delete(id)}try{localStorage.setItem('ghh-clear',JSON.stringify(cleared))}catch{}};
+window.nearCourt=()=>{if(game.mode!='mypark'||selecting||document.body.classList.contains('mycourt'))return -1;
+ let best=-1,d=13;window.parkApi.C.forEach((c,i)=>{const q=Math.hypot(me.x-c[1],me.z-c[2]);if(q<d){d=q;best=i}});return best};
+window.clearCourt=i=>{if(i!==window.nearCourt()){flash('Walk closer to that court first');return}const id=courtId(i);if(cleared[id])delete cleared[id];else{cleared[id]=1}try{localStorage.setItem('ghh-clear',JSON.stringify(cleared))}catch{}};
 // ---------- people hanging around and strolling the park
-const MAX=30,walkers=[];let want=8,walkMap='';try{const n=localStorage.getItem('ghh-npcs');if(n!=null)want=Math.min(MAX,Math.max(0,+n||0))}catch{}
+const MAX=16,MAX_COURTS=matchMedia('(pointer:coarse)').matches?2:3,walkers=[];let want=6,walkMap='';try{const n=localStorage.getItem('ghh-npcs');if(n!=null)want=Math.min(MAX,Math.max(0,+n||0))}catch{}
 const onCourt=(x,z)=>window.parkApi.C.find(c=>Math.abs(x-c[1])<8.3&&Math.abs(z-c[2])<8.8);
 function free(){const[x0,x1,z0,z1]=window.parkApi.B;for(let i=0;i<60;i++){const x=x0+1+Math.random()*(x1-x0-2),z=z0+1+Math.random()*(z1-z0-2);if(!onCourt(x,z))return[x,z]}return[x0+1,z0+1]}
 function walker(){const[x,z]=free(),a=actor(x,z);return Object.assign(a,{yaw:Math.random()*2*PI,phase:Math.random(),wait:Math.random()*5,to:free(),stuck:0})}
@@ -78,8 +80,8 @@ function stroll(a,dt){
 function drawWalkers(cam,dt,now){
  const{map,off}=window.parkInfo(),courts=window.parkApi.C;
  if(walkMap!=map){walkMap=map;for(const a of walkers){const[x,z]=free();Object.assign(a,{x,z,to:free(),feet:createFeet(x,z)})}}
- walkers.length=Math.min(walkers.length,want);
- if(walkers.length<want&&now-built>=100){built=now;walkers.push(walker())}
+ while(walkers.length>want)walkers.pop().character.dispose();
+ if(walkers.length<want&&now-built>=250){built=now;walkers.push(walker())}
  const i=courts.findIndex(q=>q[1]==off[0]&&q[2]==off[1]),th=game.mode=='mypark'?0:window.parkAngle(Math.max(0,i));
  const world=(x,z)=>{const[u,v]=spin(x-off[0],z-off[1],-th);return[u,v]};
  for(const a of walkers){stroll(a,dt);const bones=window.parkPose(a,dt),[mx,mz]=world(a.x,a.z);
@@ -100,9 +102,18 @@ drawWorld=(cam,shadow)=>{oldWorld(cam,shadow);
  const inPark=!document.body.classList.contains('mycourt')&&(game.mode=='mypark'||document.body.classList.contains('inpark'));
  if(!inPark||!window.randomFit)return;
  const{map}=window.parkInfo(),used=taken(),keep=tintFor;tintFor={};
+ // only the nearest few courts you can see get players; a court that drops out hands its pair on (no rebuild, no leak)
+ const near=[];
  for(const c of window.parkApi.C){const id=map+':'+c[0];if(cleared[id]||used.has(c[1]+','+c[2]))continue;
-  let g=games.get(id);if(!g){if(now-built<150)continue;built=now;games.set(id,g=newGame())} // build one court at a time
-  const V=view([c[1],c[2]]),mid=V.point([0,1,0]);if(Math.hypot(mid[0]-cam.eye[0],mid[2]-cam.eye[2])>75)continue;
+  const V=view([c[1],c[2]]),mid=V.point([0,1,0]),d=Math.hypot(mid[0]-cam.eye[0],mid[2]-cam.eye[2]);
+  if(d<60&&(d<20||cam.project(mid)))near.push({id,V,d})}
+ near.sort((a,b)=>a.d-b.d).length=Math.min(near.length,MAX_COURTS);
+ const keepIds=new Set(near.map(n=>n.id));
+ for(const{id,V}of near){let g=games.get(id);
+  if(!g){const spare=[...games.keys()].find(k=>!keepIds.has(k));
+   if(spare){g=games.get(spare);games.delete(spare)}
+   else{if(now-built<250)continue;built=now;g=newGame()}
+   games.set(id,g)}
   step(g,dt);
   for(const a of g.p)a.character.draw(cam,V.bones(a.J.bones));
   obj.use({VP:cam.VP,eye:cam.eye,style:0});drawObj(sphere,V.point(g.ball),[BR,BR,BR],2,identity3)}

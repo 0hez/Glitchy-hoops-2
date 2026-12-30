@@ -157,9 +157,9 @@ function paintItem(it,cols,size){const cv=document.createElement('canvas');cv.wi
 // GPU textures, a small cache so only worn items stay in memory
 const cache=new Map();
 function texture(id,cols){const key=id+cols.join();let t=cache.get(key);if(t){cache.delete(key);cache.set(key,t);return t}
- const art=paintItem(DRIP.items[id],cols,1024);gl.activeTexture(gl.TEXTURE7);t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,art);gl.generateMipmap(gl.TEXTURE_2D);
+ const art=paintItem(DRIP.items[id],cols,512);gl.activeTexture(gl.TEXTURE7);t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,art);gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
- cache.set(key,t);if(cache.size>32){const[k,old]=cache.entries().next().value;gl.deleteTexture(old);cache.delete(k)}return t}
+ cache.set(key,t);if(cache.size>24){const[k,old]=cache.entries().next().value;gl.deleteTexture(old);cache.delete(k)}return t}
 // flat product shot for the store cards
 const SHAPES={
  tee:'M82 30 Q120 52 158 30 L208 52 L228 98 L192 112 L182 92 L182 214 Q120 222 58 214 L58 92 L48 112 L12 98 L32 52Z',
