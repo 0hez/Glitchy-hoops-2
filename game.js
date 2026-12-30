@@ -39,10 +39,10 @@ const DRIVE_RANGE=4.8; // about the free throw line
 function approachSpeed(){const to=norm([-me.x,0,hoop[2]-me.z]);return me.vx*to[0]+me.vz*to[2]}
 function startDrive(kind){
  const away=norm([me.x-hoop[0],0,max(.35,me.z-hoop[2])]),dist=hypot(me.x-hoop[0],me.z-hoop[2]),at=d=>[hoop[0]+away[0]*d,hoop[2]+away[2]*d];
- const dunk=kind=='dunk',far=false,end=at(dunk?RR+.2:.45),td=dunk?(dist>2.4?2.3:max(min(dist,1.2),dist-.9)):dist,takeoff=at(td);
+ const dunk=kind=='dunk',far=false,end=at(dunk?RR+.2:.45),td=dunk?(dist>2.4?dist-.5:max(min(dist,1.2),dist-.9)):dist,takeoff=at(td);
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.slide=null;game.shot=null;game.phase=kind;me.spin=0;me.back=0;
  const own=!(typeof cpu!='undefined'&&cpu),picks=own?myDunks():[];
- game.drive={da:DA,g:max(DG,(dist-td)/clamp(approachSpeed(),4.5,6)),style:picks.length?picks[random()*picks.length|0]:own&&DUNKS[me.profile.animations.dunk]?me.profile.animations.dunk:((l)=>l[random()*l.length|0])(Object.keys(DUNKS)),far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):far?.14:max(.14,(dist-3)/5.5),air:dunk?.5+.075*td:far?.2:max(0,min(dist,3)-.8)/5.5,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
+ game.drive={da:DA+.09*max(0,dist-2.4),g:.14,style:picks.length?picks[random()*picks.length|0]:own&&DUNKS[me.profile.animations.dunk]?me.profile.animations.dunk:((l)=>l[random()*l.length|0])(Object.keys(DUNKS)),far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-.4?-1:1,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):far?.14:max(.14,(dist-3)/5.5),air:dunk?.5+.075*td:far?.2:max(0,min(dist,3)-.8)/5.5,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
 function tryDunk(){const d=hypot(me.x-hoop[0],me.z-hoop[2]);
  if(d>DUNK_RANGE)flash('Get closer to dunk');else if(attr('dunk')<70)flash('Needs 70 Driving Dunk');else if(me.stamina<.15)flash('Too tired to dunk');else startDrive('dunk')}
 function startAttack(){
@@ -224,7 +224,10 @@ function updatePlayer(dt){me.cap=null;
  pose=me.blender.apply(key,pose,dt);
  stepFeet(me.feet,me,D,dt,events,air);
  if(legs)placeLegs(me,D,legs,jump);
- me.J=solveSkeleton(D,toRigPose(me,pose,jump,yawAdd,me.feet));
+ const rq=toRigPose(me,pose,jump,yawAdd,me.feet);me.J=solveSkeleton(D,rq);
+ // dunks: the ball rides in the palm of the dunking hand
+ const dd=game.drive;if(dd&&dd.kind=='dunk'&&!dd.done){const h=rq.arms[0],f=norm(h.finger),p=norm(sub(h.palm,mul(f,dot(f,h.palm))));
+  game.ball.p=mix3(game.ball.p,add(add(me.J.arms[0][2],f,.07),p,BR+.018),smooth((dd.u-.2)/.16))}
  if(me.J.ball&&me.cap&&game.drive&&!game.drive.done)game.ball.p=mix3(game.ball.p,me.J.ball,me.cap.w);
  // HUD meter
  const s=game.shot;game.meter=s&&(s.u<1)?{u:s.released?s.releaseU:meterAt(s.mt||0),style:me.profile.animations.meter,window:s.window,result:s.result,contest:game.contest}:null}
