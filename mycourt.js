@@ -55,6 +55,20 @@ drawWorld=(cam,sh)=>{if(!on){world(cam,sh);if(game.mode=='mypark'){obj.use({VP:c
  box(4.6,1.6,-10,4.6,3.2,.5,DARK);box(4.6,1.6,-9.7,3.4,1.7,.1,WOOD);for(let i=0;i<8;i++){box(3.4+i*.35,3.1-(i%2)*.2,-9.4,.07,.14,.07,[1,.8,.5],7)}
  box(-4.6,.6,-10.4,6,1.2,.4,DARK);for(const x of[-4,-2.4])box(x,.75,-10,.7,1.5,.5,DARK);
  sofa(4.6,-9);sofa(-5.6,-9);box(-4,.42,-8.5,.8,.12,1.3,SOFA);box(-5.8,.3,-7.8,1.6,.4,.7,SOFA);for(const x of[3.7,5.5])box(x,.35,-7.8,.8,.45,.7,[.02,.025,.06]);
+ // big MY COURT sign: dark plaque, gold frame, glowing block letters
+ const F={M:'10001110111010110001',Y:'10001010100010000100',C:'11111100001000011111',O:'11111100011000111111',U:'10001100011000111111',R:'11110111101010010010',T:'11111001000010000100'};
+ const GOLD=[.75,.48,.08];box(0,4.75,-10.66,7.3,1.15,.12,[.012,.014,.02]);for(const y of[4.14,5.36])box(0,y,-10.57,7.45,.07,.08,GOLD,7);for(const x of[-3.7,3.7])box(x,4.75,-10.57,.07,1.29,.08,GOLD,7);
+ [...'MY COURT'].forEach((ch,n)=>{const g=F[ch];if(g)for(let i=0;i<20;i++)if(g[i]=='1')box((n-3.5)*.84+(i%5-2)*.13,5.02-(i/5|0)*.18,-10.55,.13,.18,.1,[1,.93,.75],7)});
+ // fancy lounge: wood slat walls, marble decks, cushions, gold legs, plants, lamps, trophies
+ const LEA=[.42,.4,.36],LEAF=[.02,.16,.05];
+ for(const x of[-5.6,4.6]){box(x,.036,-8.7,5,.02,3.2,[.3,.29,.28]);box(x,.05,-7.12,5,.03,.06,GOLD,7);
+  for(let i=-8;i<=8;i++)box(x+i*.3,2.55,-10.62,.14,2.3,.1,i%2?[.2,.085,.025]:[.27,.12,.035]);
+  for(let i=-1;i<=1;i++){box(x+i*.82,.52,-8.95,.78,.17,.66,LEA);box(x+i*.82,.82,-9.17,.76,.46,.17,LEA)}
+  for(const k of[-1,1]){for(const z of[-9.3,-8.65])box(x+k*1.25,.09,z,.08,.18,.08,GOLD);
+   const px=x+k*2.55;drawObj(cyl,[px,.3,-9.6],[.55,.6,.55],6,identity3,[.6,.58,.54]);for(const[a,b,c,r]of[[0,1,0,.75],[-.2,1.3,.1,.5],[.22,1.45,-.05,.45],[0,1.75,0,.38]])drawObj(sphere,[px+a,b,-9.6+c],[r,r,r],6,identity3,LEAF)}
+  box(x,.47,-7.75,1.7,.07,.75,[.7,.68,.66]);box(x,.24,-7.75,1.4,.4,.08,GOLD);box(x-.4,.56,-7.75,.35,.1,.26,TEAL);drawObj(sphere,[x+.35,.62,-7.75],[.24,.24,.24],6,identity3,GOLD);
+  box(x,2.65,-10.45,3,.07,.35,DARK);for(let i=-2;i<=2;i++){box(x+i*.6,2.76,-10.4,.2,.14,.2,DARK);drawObj(cyl,[x+i*.6,3,-10.4],[.07,.34,.07],6,identity3,GOLD);drawObj(sphere,[x+i*.6,3.25,-10.4],[.24,.24,.24],7,identity3,GOLD)}
+  for(const k of[-1,1]){drawObj(cyl,[x+k*.9,6.4,-8.6],[.02,4.4,.02],6,identity3,DARK);drawObj(sphere,[x+k*.9,4.15,-8.6],[.3,.3,.3],7,identity3,[1,.8,.45])}}
  // depth: plank shades, padded walls, pilasters, ceiling beams, bleachers, soft shadows
  for(let i=0;i<22;i++)box(-10.5+i,-.035,11.9,.98,.02,12.2,i%2?[.16,.075,.025]:[.2,.1,.033]);line(0,6,17,.12);
  for(let i=0;i<17;i++)if(i%2)box(-8+i,.0115,-.4,1,.002,12.4,[.017,.074,.046]);
