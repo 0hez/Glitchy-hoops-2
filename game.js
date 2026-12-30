@@ -118,13 +118,15 @@ function startFall(d){
  if(lastFall){const r=rival.rag;r.yaw0=rival.yaw;r.yaw1=Math.atan2(f[0],f[2]);r.dir=f}}
 // in the air together: chest to chest, both arms up for the ball
 function hangStep(dt,D){
- const d=game.drive,f=norm([hoop[0]-me.x,0,hoop[2]-me.z]),k=min(1,dt*18),K=D.k;
- rival.x+=(me.x+f[0]*.48+f[2]*d.side3*.18-rival.x)*k;rival.z+=(me.z+f[2]*.48-f[0]*d.side3*.18-rival.z)*k;rival.vx=rival.vz=0;
- rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z);if(d.fallIn==null)rival.air+=(max(.35,(d.jump||0)*.8)-rival.air)*k;
+ const d=game.drive,f=norm([hoop[0]-d.start[0],0,hoop[2]-d.start[1]]),k=min(1,dt*18),GAP=.56;
+ d.stick=min(1,(d.stick||0)+dt/.08);
+ rival.x+=(me.x+f[0]*GAP-rival.x)*d.stick;rival.z+=(me.z+f[2]*GAP-rival.z)*d.stick;rival.vx=rival.vz=0;
+ const ahead=(rival.x-me.x)*f[0]+(rival.z-me.z)*f[2];if(ahead<GAP){rival.x+=f[0]*(GAP-ahead);rival.z+=f[2]*(GAP-ahead)}
+ rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z);if(d.fallIn==null)rival.air+=(max(.35,d.jump||0)-rival.air)*k;
  const reach={b:[.02,0,0,-.08,0,0,0,-.35],h:[1,-1].map(s=>({w:[s*.22*K,2.22*K,.35],f:[0,1,.2],n:[0,0,1],pole:[s,0,.3]}))};
  stepFeet(rival.feet,rival,D,dt,[],rival.air);
  rival.J=solveSkeleton(D,toRigPose(rival,rival.blender.apply('meet',reach,dt),rival.air,0,rival.feet));
- if((d.u>.45&&len(sub(game.ball.p,[hoop[0],hoop[1]+.09,hoop[2]]))<.45)||(d.fallIn!=null&&(d.fallIn-=dt)<=0))startFall(d)}
+ if((d.u>.42&&len(sub(game.ball.p,[hoop[0],hoop[1]+.09,hoop[2]]))<.95)||(d.fallIn!=null&&(d.fallIn-=dt)<=0))startFall(d)}
 function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
  const r=rival.rag;r.t+=dt;
  if(r.yaw1!=null){const a=r.yaw1-r.yaw0;rival.yaw=r.yaw0+Math.atan2(sin(a),cos(a))*smooth(r.t/.35)}
@@ -137,7 +139,8 @@ function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
  const slide=.7*(1-Math.exp(-3*r.t)),base=[rival.x+r.dir[0]*slide,0,rival.z+r.dir[2]*slide],pos=[add(base,rot(Y,[v[0]*L,v[1]*P,v[2]*L]))];
  const from=(q,p)=>pos[q]=add(pos[p],rot(R[p],sub(bind[q],bind[p])));
  from(1,0);from(2,1);for(const q of[3,6]){from(q,1);from(q+1,q);from(q+2,q+1)}for(const q of[9,12]){from(q,0);from(q+1,q);from(q+2,q+1)}
- const w=smooth(r.t);if(r.t<1||!r.off)r.off=[(r.land[0]-pos[0][0])*w,(r.land[1]-pos[0][2])*w];const[ox,oz]=r.off;for(const p of pos){p[0]+=ox;p[2]+=oz}
+ const w=smooth(r.t);if(r.t<1||!r.off)r.off=[(r.land[0]-pos[0][0])*w,(r.land[1]-pos[0][2])*w];let[ox,oz]=r.off;const dv=game.drive;
+ if(dv&&dv.u<1&&r.t<.7){const f=norm([hoop[0]-dv.start[0],0,hoop[2]-dv.start[1]]),a=(pos[0][0]+ox-me.x)*f[0]+(pos[0][2]+oz-me.z)*f[2];if(a<.6){ox+=f[0]*(.6-a);oz+=f[2]*(.6-a)}}for(const p of pos){p[0]+=ox;p[2]+=oz}
  const lift=max(0,.1-Math.min(...pos.map(p=>p[1])))+r.y*max(0,1-(r.t/.4)**2);for(const p of pos)p[1]+=lift;
  const up=smooth(clamp((r.t-FALL.dur/r.rate+.1)/.35,0,1)),enter=r.from?1-smooth(r.t/.18):0;
  // stand up where the body came to rest
@@ -154,8 +157,8 @@ function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
 const burstPower=b=>b.t<.08||b.t>.58?0:sin(PI*(b.t-.08)/.5);
 function startBurst(name,hand){
  // side drive: only a crossover out of a standstill, never while running or chaining moves
- const still=hypot(me.vx,me.vz)<.8&&game.clock-(me.movedAt??-9)>.9;me.movedAt=game.clock;
- me.chain=still&&/cross/.test(name)?.75:0;
+ const still=hypot(me.vx,me.vz)<.8&&game.clock-(me.movedAt??-9)>.6;me.movedAt=game.clock;me.burst=me.sideRun=null;
+ me.chain=still&&/cross|crouch/.test(name)?1.5:0;
  // the defender reads it late, then sprints to recover
  if(!cpuBall()&&hasDefender()){rival.lag=(/cross|between|behind|wrap|wide/.test(name)?.42:.25)+random()*.15+max(0,attr('speed')-75)/400;rival.recover=1.6}}
 // 3.8 m/s over half a second carries about 4 feet
