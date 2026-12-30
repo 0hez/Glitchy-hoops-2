@@ -38,17 +38,22 @@ function ballLocal(){const d=sub(game.ball.p,[me.x,0,me.z]);return[dot(d,actorRi
 const DUNK_RANGE=7.4; // the 3-point line
 const DRIVE_RANGE=4.8; // about the free throw line
 function approachSpeed(){const to=norm([-me.x,0,hoop[2]-me.z]);return me.vx*to[0]+me.vz*to[2]}
+// the stick is read relative to the rim, so "up" means toward the basket from any angle
+const STICK_RANGE=6.5; // just inside the 3-point line, so threes stay jump shots
+const aimingRim=()=>{const n=hypot(input.x,input.y);return!(typeof cpu!='undefined'&&cpu)&&n>.35&&-input.y/n>.55};
 function startDrive(kind){
  const away=norm([me.x-hoop[0],0,max(.35,me.z-hoop[2])]),dist=hypot(me.x-hoop[0],me.z-hoop[2]),at=d=>[hoop[0]+away[0]*d,hoop[2]+away[2]*d];
  const dunk=kind=='dunk',far=false,end=at(dunk?RR+.2:.45),td=dunk?(dist>2.4?dist-.5:max(min(dist,1.2),dist-.9)):dist,takeoff=at(td);
+ // lean the stick left or right and the finish goes to that side of the rim
+ const lean=aimingRim()?clamp(input.x,-1,1):0,shift=lean*(dunk?.22:.55);end[0]+=away[2]*shift;end[1]-=away[0]*shift;
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.slide=null;game.shot=null;game.phase=kind;me.spin=0;me.back=0;
  const own=!(typeof cpu!='undefined'&&cpu),picks=own?myDunks():[];
- game.drive={da:DA+.09*max(0,dist-2.4),g:.14,style:picks.length?picks[random()*picks.length|0]:own&&DUNKS[me.profile.animations.dunk]?me.profile.animations.dunk:((l)=>l[random()*l.length|0])(Object.keys(DUNKS)),far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:dunk?(me.x<-1.2?-1:1):me.x<-.25?-1:me.x>.25?1:me.vx>0?-1:1,two:!dunk&&random()<.4,lane:me.x<-1.2?-1:me.x>1.2?1:0,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):.13,air:dunk?.5+.075*td:.36+.075*dist,cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
+ game.drive={da:DA+.09*max(0,dist-2.4),g:.14,style:picks.length?picks[random()*picks.length|0]:own&&DUNKS[me.profile.animations.dunk]?me.profile.animations.dunk:((l)=>l[random()*l.length|0])(Object.keys(DUNKS)),far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-1.2?-1:me.x>1.2?1:abs(lean)>.25?Math.sign(lean):dunk?1:me.x<-.25?-1:me.x>.25?1:me.vx>0?-1:1,two:!dunk&&random()<.4,lane:me.x<-1.2?-1:me.x>1.2?1:0,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):max(.13,(dist-4.2)/6),air:dunk?.5+.075*td:.36+.075*min(dist,4.2),cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
 function tryDunk(){const d=hypot(me.x-hoop[0],me.z-hoop[2]);
  if(d>DUNK_RANGE)flash('Get closer to dunk');else if(attr('dunk')<70)flash('Needs 70 Driving Dunk');else if(me.stamina<.15)flash('Too tired to dunk');else startDrive('dunk')}
 function startAttack(){
  const dist=hypot(me.x,me.z-hoop[2]);
- if(dist<(window.sprint?DRIVE_RANGE:5)&&dist>.6&&approachSpeed()>1){startDrive('layup');return}
+ if(dist>.6&&(aimingRim()?dist<STICK_RANGE:dist<(window.sprint?DRIVE_RANGE:5)&&approachSpeed()>1)){startDrive('layup');return}
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.slide=null;
  game.contest=contestAmount();const st=shotStyle(me.profile.animations);
  game.phase='shot';game.shot={u:0,st,from:ballLocal(),released:false,window:greenWindow(),result:null};me.stamina=max(0,me.stamina-.07)}

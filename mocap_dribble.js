@@ -97,7 +97,7 @@ const local=(A,p)=>{const d=[p[0]-A.x,0,p[2]-A.z];return[dot(d,actorRight(A.yaw)
 const S={A:null,m:null,mir:false,f:0,done:0,on:false,freshF:false,freshR:false,feet:null,yaw:0,off:null,ft:1,last:null,w:0,ph:0,join:0};
 const h=game.handler,baseStep=h.step,baseReset=h.reset;
 h.reset=function(...a){h.grab=null;S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
-const start=(self,m)=>{const hand=self.hand===1?0:1;S.stepped=0;S.lead=null;S.m=m;S.mir=hand!==m.from;S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
+const start=(self,m)=>{S.fade=FADE;const hand=self.hand===1?0:1;S.stepped=0;S.lead=null;S.m=m;S.mir=hand!==m.from;S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
  self.lastSeg=-1;self.t=0;self.name=m.id==='idle'?'cycle':'mc_'+m.id;
  const side=(m.to===m.from?0:m.to===1?-2:2)*(S.mir?-1:1)*self.hand;
  self.move=m.id==='idle'?null:{push:{side,fwd:.5},pushed:false}};
@@ -124,10 +124,10 @@ h.step=function(dt,A,k,style){
  const want=this.queue[0];
  if(want){const m=isNew()?MOVES[want]||MOVES['n_'+want]||MOVES[is3()?NEW3[0][0]:'n_cross']:MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
   if(!m||m.id==='idle')this.queue.shift();
-  // tapping the move that is playing again keeps it waiting, so spamming chains one after another
-  else if(idle||(S.f-S.m.a)/FPS>=.05){const b=ballAt(S.m,S.f,S.mir,D);
-   {this.queue.shift();
-    this.hand=b.held||!S.last||!idle?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m)}}}
+  // the same move again waits until this one finishes; a different move cancels it, once the ball is back in a hand
+  else if(idle||m.id!==S.m.id){const t=(S.f-S.m.a)/FPS,b=ballAt(S.m,S.f,S.mir,D);
+   if(idle||(t>=.1&&(b.held||t>=.35))){this.queue.shift();
+    this.hand=b.held||!S.last||!idle?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m);if(!idle)S.fade=.28}}}
  const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*SPEED*(m.id==='turn'?.85:1));this.t+=dt;
  const c=clipRow(m,S.f,S.mir),b=build(c.r,D),ball=ballAt(m,S.f,S.mir,D);
  const frame={x:A.x,z:A.z,yaw:A.yaw+b.yaw},rel=p=>local(A,toWorld(frame,p));
@@ -146,7 +146,7 @@ h.step=function(dt,A,k,style){
  if(m.id==='crouch'){feet=feet.map(f=>({p:[f.p[0],D.ankle+max(0,f.p[1]-D.ankle)*.3,f.p[2]],pitch:f.pitch}));
   const t=S.f-m.a;if(t<14)h.grab={i:S.mir?0:1,held:t<=6,k:clamp((t-6)/5,0,1)}}
  // one single blend for body, ball, turn and feet, so nothing snaps apart
- if(S.off&&S.ft<1){S.ft=min(1,S.ft+dt/FADE);const w=smooth(S.ft),v=pack(pose,bl,yaw,feet),x=unpack(v.map((n,i)=>i===35?S.off[i]+wrap(n-S.off[i])*w:mix(S.off[i],n,w)));pose=x.pose;bl=x.ball;yaw=x.yaw;feet=x.feet}
+ if(S.off&&S.ft<1){S.ft=min(1,S.ft+dt/(S.fade||FADE));const w=smooth(S.ft),v=pack(pose,bl,yaw,feet),x=unpack(v.map((n,i)=>i===35?S.off[i]+wrap(n-S.off[i])*w:mix(S.off[i],n,w)));pose=x.pose;bl=x.ball;yaw=x.yaw;feet=x.feet}
  S.last=pack(pose,bl,yaw,feet);this.world=toWorld(A,bl);this.release=this.floor=null;this.hand=ball.hand===0?1:-1;
  S.feet=feet;S.yaw=yaw;S.freshF=S.freshR=true;
  const events=ball.hit!==undefined&&ball.hit>before&&ball.hit<=S.f?['bounce']:[],out={E:null,events,push:null,pose,holdGlide:false,finished:null};
