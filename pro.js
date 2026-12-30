@@ -64,7 +64,7 @@ function stepLoose(dt){const b=game.ball;loose.t+=dt;const ev=[];stepBall(b,dt,e
  if(min(t,m)<.7||loose.t>6)takeBall(t<m)}
 // bodies are solid, and the CPU defender works to stay between you and the rim
 function solid(dt){if(rival.ankle||rival.rag)return;
- if(!cpu&&!(rival.stun>0)&&game.phase=='dribble'){const dx=hoop[0]-me.x,dz=hoop[2]-me.z,d=hypot(dx,dz)||1,tx=me.x+dx/d*.75-rival.x,tz=me.z+dz/d*.75-rival.z,g=hypot(tx,tz);
+ if(!cpu&&!(rival.stun>0)&&game.phase=='dribble'){const dx=hoop[0]-me.x,dz=hoop[2]-me.z,d=hypot(dx,dz)||1,tx=me.x+dx/d-rival.x,tz=me.z+dz/d-rival.z,g=hypot(tx,tz);
   if(g>.15){const s=min(g,(rival.recover>0?3.6:2.8)*dt)/g;rival.x+=tx*s;rival.z+=tz*s}}
  const x=rival.x-me.x,z=rival.z-me.z,g=hypot(x,z),gap=.7;if(g>=gap||g<.001||game.phase!='dribble')return;
  const p=(gap-g)/g;me.x-=x*p*.65;me.z-=z*p*.65;rival.x+=x*p*.35;rival.z+=z*p*.35}
@@ -84,7 +84,6 @@ updateRival=dt=>{if(rival.stun>0||rival.ankle||rival.rag)rival.beat=true;else if
  const act=rival.act;
  if(act&&act.type=='steal'&&!act.tried&&act.t>.16){act.tried=true;const exposed=game.handler.name!='cycle';
   if(game.phase=='dribble'&&near()<1.15&&game.ball.p[1]<(exposed?.55:.42))knockLoose();else{rival.stun=.6;if(cpu)flash('Reached!','#ff5d4a')}}
- bump(dt);
  if(loose&&!cpu){const x=rival.x,z=rival.z,to=norm([game.ball.p[0]-x,0,game.ball.p[2]-z]),v=rival.stun>0?0:3.1;oldRival(dt);rival.x=x+to[0]*v*dt;rival.z=z+to[2]*v*dt;rival.vx=to[0]*v;rival.vz=to[2]*v;return}
  if(rival.stun>0){rival.stun-=dt;if(!cpu){game.freeze=max(game.freeze,rival.stun);return oldRival(dt)}
   const k=[input.x,input.y,input.shoot];input.x=input.y=0;input.shoot=false;oldRival(dt);[input.x,input.y,input.shoot]=k;return}
@@ -143,7 +142,7 @@ update=dt=>{const live=game.mode!='menu';sb.style.display=live&&!selecting?'flex
  if(live&&!selecting&&!game.over){ankles();
   if(loose){if(loose.t<.7&&!cpu){me.vx*=.8;me.vz*=.8}stepLoose(dt)}
   else if(game.phase=='flight'){if(game.ball.age>.3&&game.ball.p[1]<=BR+.06)landed=true;
-   if((landed||game.ball.age>5)&&!(game.drive&&game.drive.u<1))endPossession()}}
+   if((landed||game.ball.age>5)&&!(game.drive&&game.drive.u<1)&&!rival.rag)endPossession()}}
  if(live&&!selecting&&!game.over&&hasDefender()&&game.phase=='dribble'){clock=max(0,clock-(window.DEV?.on('freezeClock')?0:dt));if(!clock){why='SHOT CLOCK';game.ball.scored=false;endPossession()}}};
 // ---------- the main menu always shows the player you selected
 const showPicked=()=>{const id=pick.p1;if(window.usePlayer)usePlayer(id);else{me.character.model=id;loadModel(id)}header()};
