@@ -10,7 +10,7 @@ const tell=d=>window.net.send({t:'r',d});
 window.start1v1=(host,opp)=>{
  const model=opp?.character.model||'ch01';
  starting=true;window.parkJoin('park');starting=false;
- v={host,mine:me,theirs:rival,pad:blank(),snap:null,sent:0,flags:{},off:null};
+ greens=0;greenBy='';v={host,mine:me,theirs:rival,pad:blank(),snap:null,sent:0,flags:{},off:null};
  rival.character.model=model;loadModel(model);flash(host?'Your ball':'Defense!','#ffd23f')};
 window.on1v1=d=>{if(!v)return;
  if(v.host){const q=v.pad,once={dunk:q.dunk,sizeUp:q.sizeUp,block:q.block,steal:q.steal,queue:q.queue};v.pad=d;for(const k in once)v.pad[k]=d[k]||once[k]}
@@ -24,18 +24,21 @@ const oldRival=updateRival;updateRival=dt=>{if(!v?.host||cpu)return oldRival(dt)
  const mine={...input};Object.assign(input,v.pad,{dunk:false,queue:null,sizeUp:false});cpu=true;
  try{if(v.pad.block)window.doBlock();if(v.pad.steal)window.doSteal();oldRival(dt)}finally{cpu=false;Object.assign(input,mine);used()}};
 const pack=a=>({b:Array.from(a.J.bones,n=>+n.toFixed(2)),x:+a.x.toFixed(2),z:+a.z.toFixed(2)});
+let greenAt=-99,greens=0,greenBy='';
+const seeGreen=onGreen;onGreen=()=>{greenAt=game.clock;if(v?.host){greens++;greenBy=cpu?'G':'H'}seeGreen()};
+window.greenBusy=()=>game.clock-greenAt<5&&!!(window.flipping?.()||game.celebrate||window.greenLive?.());
 const oldUpdate=update;update=dt=>{
  if(!v)return oldUpdate(dt);
  $('hud').hidden=false; // the shoot and dribble buttons
  const now=performance.now(),send=now-v.sent>45;
- if(v.host){oldUpdate(dt);if(v&&send&&v.mine.J&&v.theirs.J){v.sent=now;tell({H:pack(v.mine),G:pack(v.theirs),ball:game.ball.p.map(n=>+n.toFixed(2)),s:[game.score,game.oppScore],off:cpu?'G':'H'})}return}
+ if(v.host){oldUpdate(dt);if(v&&send&&v.mine.J&&v.theirs.J){v.sent=now;tell({H:pack(v.mine),G:pack(v.theirs),ball:game.ball.p.map(n=>+n.toFixed(2)),s:[game.score,game.oppScore],off:cpu?'G':'H',g:greens,gby:greenBy})}return}
  if(!me.J||!rival.J)oldUpdate(dt);
  game.clock+=dt;
  if(send){v.sent=now;tell({...blank(),...v.flags,x:input.x,y:input.y,shoot:input.shoot,dunk:!!input.dunk,queue:input.queue||null,sizeUp:!!input.sizeUp});v.flags={};input.dunk=input.sizeUp=false;input.queue=null}
  const s=v.snap;if(!s||s.over||!me.J||!rival.J)return;
  const def=s.off!='G';if(cpu!==def)swapRoles(); // same roles as the host, so the camera follows the ball handler
  for(const[a,p]of[[v.mine,s.G],[v.theirs,s.H]]){a.x=p.x;a.z=p.z;a.J.bones=Float32Array.from(p.b)}
- game.ball.p=s.ball;if(s.s[1]>game.score&&s.s[1]-game.score<=3){profile.vc+=window.CFG?.earn?.basket??10;saveProfile()}
+ game.ball.p=s.ball;if(s.g>(v.g||0)){v.g=s.g;if(s.gby=='G')fx.burst('smoke')}if(s.s[1]>game.score&&s.s[1]-game.score<=3){profile.vc+=window.CFG?.earn?.basket??10;saveProfile()}
  game.score=s.s[1];game.oppScore=s.s[0];
  if(v.off!==null&&v.off!==def)flash(def?'Defense!':'Your ball','#ffd23f');v.off=def;
  $('hud').classList.toggle('def',def);$('dpad').style.display=def?'':'none';

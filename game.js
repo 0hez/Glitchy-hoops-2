@@ -31,7 +31,8 @@ function greenWindow(){const dist=hypot(me.x,me.z-hoop[2]),rating=dist>6.6?attr(
  w*=1-game.contest*max(.3,.72-(badge(p,'deadeye')+1)*.07);
  w*=.62+.38*me.stamina;w*=1-min(.3,hypot(me.vx,me.vz)*.065);
  if(dist<=6.6&&badge(p,'midrange')>=0)w+=.0022*(badge(p,'midrange')+1);
- return clamp(w,.045,.22)}
+ const gap=hypot(rival.x-me.x,rival.z-me.z),guarded=dist>6.6&&hasDefender()&&!rival.ankle&&!(rival.stun>0)?clamp((2-gap)/1.2,0,1):0;
+ return clamp(w,.045,.22)*(1-.4*guarded)}
 const METER_T=.48,meterAt=t=>clamp(t<METER_T?t/METER_T:2-t/METER_T,0,1);
 function ballLocal(){const d=sub(game.ball.p,[me.x,0,me.z]);return[dot(d,actorRight(me.yaw)),game.ball.p[1],dot(d,actorFwd(me.yaw))]}
 const DUNK_RANGE=7.4; // the 3-point line
@@ -237,9 +238,9 @@ function updateRival(dt){
  const D=rival.character.dims;game.freeze=max(0,game.freeze-dt);
  if(rival.rag){ragdollStep(dt,D);return}
  if(rival.ankle){stepAnkle(rival,D,dt);return}
- const to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),gap=min(1.15,hypot(me.x,me.z-hoop[2])*.6),goal=[clamp(me.x+to[0]*gap,-7,7),0,clamp(me.z+to[2]*gap,-5.3,5.2)];
+ const to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),gap=min(.75,hypot(me.x,me.z-hoop[2])*.6),goal=[clamp(me.x+to[0]*gap,-7,7),0,clamp(me.z+to[2]*gap,-5.3,5.2)];
  const contesting=(game.shot&&game.shot.u<1)||(game.drive&&game.drive.u<1),u=game.shot?game.shot.u:game.drive?game.drive.u:0;
- const speed=game.freeze>0||contesting?0:(2.7+attr('speed')/99*1.7)*(game.mode=='park'?1.02:.96)*(window.cpuSkill==null?1:.86+.18*window.cpuSkill),d=sub(goal,[rival.x,0,rival.z]),l=len(d),want=l>.05?mul(d,min(speed,l*3.5)/l):[0,0,0];
+ const speed=game.freeze>0||contesting?0:(2.7+attr('speed')/99*1.7)*(game.mode=='park'?1.02:.96)*(window.cpuSkill==null?1:.86+.18*window.cpuSkill)*(rival.recover>0?1.35:1),d=sub(goal,[rival.x,0,rival.z]),l=len(d),want=l>.05?mul(d,min(speed,l*3.5)/l):[0,0,0];
  rival.vx+=clamp((want[0]-rival.vx)*5,-10,10)*dt;rival.vz+=clamp((want[2]-rival.vz)*5,-10,10)*dt;rival.x+=rival.vx*dt;rival.z+=rival.vz*dt;
  // bodies do not overlap
  const gx=rival.x-me.x,gz=rival.z-me.z,g=hypot(gx,gz);if(g<.62&&g>.001){rival.x=me.x+gx/g*.62;rival.z=me.z+gz/g*.62}

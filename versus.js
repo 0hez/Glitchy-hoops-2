@@ -82,7 +82,9 @@ const basePlayer=updatePlayer,baseRival=updateRival,baseBall=onBallEvents,basePo
 updatePlayer=dt=>{if(!cpu)return basePlayer(dt);const user={...input};think(dt);Object.assign(input,ai.in);basePlayer(dt);Object.assign(input,user,{queue:null,sizeUp:false,dunk:false})};
 // you on defence: joystick moves, Shoot jumps to contest
 updateRival=dt=>{if(!cpu||rival.rag||rival.ankle)return baseRival(dt);const a=rival,D=a.character.dims;
- const back=norm([a.x,0,a.z-hoop[2]]),side=[back[2],0,-back[0]],want=mul(add(mul(side,input.x),back,input.y),(2.7+attr('speed')/99*1.7)*1.07);
+ const back=norm([a.x,0,a.z-hoop[2]]),side=[back[2],0,-back[0]],top=(2.7+attr('speed')/99*1.7)*1.07*(a.recover>0?1.3:1),idle=hypot(input.x,input.y)<.12,
+  to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),spot=sub(add([me.x,0,me.z],to,.75),[a.x,0,a.z]),far=len(spot),
+  want=idle?(far>.08?mul(spot,min(top,far*4)/far):[0,0,0]):mul(add(mul(side,input.x),back,input.y),top);
  a.vx+=(want[0]-a.vx)*min(1,dt*9);a.vz+=(want[2]-a.vz)*min(1,dt*9);a.x=clamp(a.x+a.vx*dt,-7,7);a.z=clamp(a.z+a.vz*dt,-5,5.2);
  const gx=a.x-me.x,gz=a.z-me.z,g=hypot(gx,gz);if(g<.7&&g>.001){a.x=me.x+gx/g*.7;a.z=me.z+gz/g*.7}
  a.yaw=Math.atan2(me.x-a.x,me.z-a.z);

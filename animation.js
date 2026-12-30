@@ -128,7 +128,7 @@ function idlePose(k,t){const br=sin(t*1.9),hip=.012+br*.004;
  return{b:[hip,.025*sin(t*.55),0,.015+br*.008,.02*sin(t*.55),.05*sin(t*.4),-.12*sin(t*.4)-.06,-.03],
   h:[{w:spinW,f:norm([0,1,.12]),n:[-.15,-.1,1],pole:[-.6,-1,.1]},restHand(-1,k,hip,sin(t*.9)*.05)],
   ballLocal:[spinW[0],spinW[1]+.19+BR,spinW[2]+.02]}}
-function defensePose(k,t,contest){const low={b:[.3*k,.02*sin(t*5),0,.3,0,0,0,-.24],h:[{w:[.6*k,1.5*k,.34],f:norm([.2,1,.2]),n:[0,0,1]},{w:[-.7*k,.92*k,.3],f:norm([-1,-.2,.3]),n:[0,0,1]}]};
+function defensePose(k,t,contest){const up=n=>smooth(clamp((sin(t*1.7+n*PI)-.55)/.35,0,1)),low={b:[.3*k,.02*sin(t*5),0,.3,0,0,0,-.24],h:[1,-1].map((s,n)=>({w:[s*(.66-.14*up(n))*k,mix(1.0,1.75,up(n))*k,.32],f:norm([s*.4,mix(.1,1,up(n)),.3]),n:[0,0,1]}))};
  if(contest<=0)return low;const hi={b:[.02,0,0,.04,0,0,0,-.18],h:[{w:[.2*k,2.22*k,.3],f:[0,1,.2],n:[0,0,1],pole:[-1,0,.3]},{w:[-.38*k,1.3*k,.3],f:norm([0,.5,1]),n:[1,0,0]}]};return mixPose(low,hi,contest)}
 const mixPose=(a,b,t)=>({b:a.b.map((v,i)=>mix(v,b.b[i],t)),h:[mixHand(a.h[0],b.h[0],t),mixHand(a.h[1],b.h[1],t)]});
 // ---------- Jump shot

@@ -63,8 +63,8 @@ function stepLoose(dt){const b=game.ball;loose.t+=dt;const ev=[];stepBall(b,dt,e
  if(min(t,m)<.7||loose.t>6)takeBall(t<m)}
 // bodies are solid, and the CPU defender works to stay between you and the rim
 function solid(dt){if(rival.ankle||rival.rag)return;
- if(!cpu&&!(rival.stun>0)&&game.phase=='dribble'){const dx=hoop[0]-me.x,dz=hoop[2]-me.z,d=hypot(dx,dz)||1,tx=me.x+dx/d-rival.x,tz=me.z+dz/d-rival.z,g=hypot(tx,tz);
-  if(g>.15){const s=min(g,2.4*dt)/g;rival.x+=tx*s;rival.z+=tz*s}}
+ if(!cpu&&!(rival.stun>0)&&game.phase=='dribble'){const dx=hoop[0]-me.x,dz=hoop[2]-me.z,d=hypot(dx,dz)||1,tx=me.x+dx/d*.75-rival.x,tz=me.z+dz/d*.75-rival.z,g=hypot(tx,tz);
+  if(g>.15){const s=min(g,(rival.recover>0?3.6:2.8)*dt)/g;rival.x+=tx*s;rival.z+=tz*s}}
  const x=rival.x-me.x,z=rival.z-me.z,g=hypot(x,z),gap=.7;if(g>=gap||g<.001||game.phase!='dribble')return;
  const p=(gap-g)/g;me.x-=x*p*.65;me.z-=z*p*.65;rival.x+=x*p*.35;rival.z+=z*p*.35}
 // the CPU presses the same buttons you do, after a human reaction delay
@@ -77,7 +77,8 @@ function bump(dt){bumpCool=max(0,bumpCool-dt);if(game.phase!='dribble'||rival.an
  const gx=rival.x-me.x,gz=rival.z-me.z,g=hypot(gx,gz);if(g>.7||g<.001)return;const into=(me.vx*gx+me.vz*gz)/g;if(into<1||bumpCool>0)return;
  bumpCool=.9;rival.act={type:'bump',t:0};
  if(random()<.3+(hypot(me.vx,me.vz)-2.5)*.12){rival.stun=.35;flash('Blow by','#ffd23f')}else{me.vx*=.1;me.vz*=.1;sfx.squeak()}}
-updateRival=dt=>{solid(dt);const a=rival.act;if(a){a.t+=dt;if(a.t>.7)rival.act=null}
+updateRival=dt=>{if(rival.stun>0||rival.ankle||rival.rag)rival.beat=true;else if(rival.beat){rival.beat=false;rival.recover=1.6}
+ rival.recover=max(0,(rival.recover||0)-dt);solid(dt);const a=rival.act;if(a){a.t+=dt;if(a.t>.7)rival.act=null}
  if(!cpu)cpuDefence(dt);else{if(input.shoot&&!shootHeld&&(game.shot||game.drive))doBlock();shootHeld=input.shoot}
  const act=rival.act;
  if(act&&act.type=='steal'&&!act.tried&&act.t>.16){act.tried=true;const exposed=game.handler.name!='cycle';
@@ -99,8 +100,9 @@ function ankles(){const toward=norm([hoop[0]-me.x,0,hoop[2]-me.z]);if(me.vx*towa
  const crouch=game.handler.name==='mc_crouch',drove=performance.now()-droveAt<900;
  if(near()>(crouch?3.2:2.1))return;
  if(game.slide&&dot([rival.vx,0,rival.vz],actorRight(me.yaw))*game.slide.side<-.8){rival.stun=.45;flash('Juked','#ffd23f')}
- const r=random(),fall=crouch?(drove?.85:.25):.04;
- if(r<fall){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}else if(crouch&&r<fall+.1){rival.stun=1;flash('Stumble','#ffd23f')}}
+ const all=Object.values(me.profile.attributes),ovr=TEST_MAX?99:all.reduce((a,b)=>a+b,0)/all.length,skill=clamp((ovr-70)/25,.08,1);
+ const r=random(),fall=(crouch?(drove?.85:.25):.04)*skill;
+ if(r<fall){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}else if(crouch&&r<fall+.1*skill){rival.stun=1;flash('Stumble','#ffd23f')}}
 // ---------- CPU offence: more threes, longer combos
 think=dt=>{const I=ai.in=pad();if(game.over)return;
  if(loose){if(loose.t>.7)Object.assign(I,moveToward(me,norm([game.ball.p[0]-me.x,0,game.ball.p[2]-me.z])));return}
@@ -127,7 +129,7 @@ const sb=el('sb','<div>OPPONENT<b></b></div><div class="me">YOUR TEAM<b></b></di
 const dpad=el('dpad','<button data-d="auto">AUTO D</button><button data-d="steal">STEAL</button><button data-d="block">BLOCK</button>',$('hud'));
 dpad.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const d=e.target.dataset.d;if(d=='block')doBlock();if(d=='steal')doSteal();if(d=='auto'){auto=!auto;e.target.classList.toggle('on',auto)}});
 const oldPoss=endPossession;
-endPossession=()=>{if(game.phase=='flight'&&!landed&&game.ball.age<5)return;landed=false;if(!hasDefender())return oldPoss();const made=game.ball.scored,cap=capOf();
+endPossession=()=>{if(hasDefender()&&window.greenBusy?.())return;if(game.phase=='flight'&&!landed&&game.ball.age<5)return;landed=false;if(!hasDefender())return oldPoss();const made=game.ball.scored,cap=capOf();
  why='';loose=null;plan=null;clock=24;rival.act=me.act=null;rival.stun=me.stun=0;
  const over=game.score>=cap||game.oppScore>=cap;
  if(made&&!over&&!game.over)swapRoles();oldPoss();
