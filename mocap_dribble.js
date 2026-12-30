@@ -12,7 +12,7 @@ try{if(!localStorage.getItem('ghh.mocapDefault')){
  set('ghh-chars',s=>{for(const c of Object.values(s))if(c&&c.animations)c.animations.dribbleStyle='mocap'});
  localStorage.setItem('ghh.mocapDefault','1')}}catch{}
 addEventListener('DOMContentLoaded',()=>{
-const F=DATA_MC.f,H=DATA_MC.holds,B=DATA_MC.bounces,FPS=DATA_MC.fps,SPEED=1.15,FADE=.2;
+const F=DATA_MC.f,H=DATA_MC.holds,B=DATA_MC.bounces,FPS=DATA_MC.fps,SPEED=1.55,FADE=.16;
 // clean up capture jitter (the two crosses stay exactly as captured)
 {const raw=F.map(r=>[...r]),W=[1,2,3,2,1],keep=f=>(f>=132&&f<=143)||(f>=411&&f<=425),turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
  F.forEach((r,f)=>{if(keep(f))return;r.forEach((v,k)=>{let sum=0,n=0;for(let d=-2;d<=2;d++){const o=raw[f+d];if(!o)continue;let x=o[k]-raw[f][k];if(k===6)x=turn(x);sum+=x*W[d+2];n+=W[d+2]}r[k]=v+sum/n})})

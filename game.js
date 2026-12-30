@@ -66,8 +66,10 @@ function release(){
  const blocked=!green&&clearBlock()&&contest>.72&&random()<(contest-.6)*(1.05-attr('close')/200);
  if(blocked){b.v=[(random()-.5)*3,-1.5,3.2];s.result='miss';flash('Blocked','#ff5d4a');sfx.floor(6);return}
  if(green){makeShot(b,T,true);s.result='green';me.profile.stats.greens++;onGreen();return}
- // mistimed: it can never drop
- const err=abs(e)-s.window;b.dud=true;
+ // not green: the closer the release, the better the odds it still drops
+ const err=abs(e)-s.window,odds=clamp(.55-err*2,0,.55)*(.5+attr(dist>6.6?'three':'mid')/200)*(1-contest*.7);
+ if(random()<odds){makeShot(b,T,false);s.result='make';game.messageT=0;$('msg').textContent='';return}
+ b.dud=true;
  const k=1+(e<0?-1:1)*clamp(.05+err*.7,.05,.14),v=solveShot(b.p,hoop,T,b.w),side=(random()-.5)*(err*.35+.012);
  b.v=[v[0]*k-v[2]*side,v[1],v[2]*k+v[0]*side];s.result='miss';game.messageT=0;$('msg').textContent=''}
 function onGreen(){

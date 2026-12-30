@@ -57,7 +57,7 @@ function ballHit(v){const p=.94+random()*.12;
 const sfx={
  dribble(){ballHit(.8)},
  bounce(v){ballHit(clamp(v/10,.2,1))},
- swish(clean){clean?playClip('swish'):netSwoosh()},
+ swish(){playClip('swish')},
  floor:quiet,rim(v){const a=clamp((v||3)/8,.25,1);tone(640,610,.22,.16*a,'triangle');tone(1470,1430,.12,.06*a);noise(.05,.25*a,2400,2)},board:quiet,green:quiet,slam:quiet,squeak:quiet,
  ui(){tone(520,780,.07,.08,'triangle')}};
 // ---------- Curved shot meter drawn beside the shooter
