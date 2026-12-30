@@ -176,7 +176,7 @@ cameraGoal=()=>{if(game.mode!='mypark'){const g=oldCam();if(!fromPark)return g;c
 let camYaw=0,camPitch=.36,looker=null;
 window.parkLook=(yaw,pitch)=>{camYaw+=yaw;camPitch=clamp(camPitch+pitch,.1,1.1)};
 const down=canvas.onpointerdown,move=canvas.onpointermove,up=canvas.onpointerup;
-canvas.onpointerdown=e=>{if((game.mode=='mypark'||fromPark)&&!selecting&&e.clientX>innerWidth/2){if(!looker){looker={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}return}down(e)};
+canvas.onpointerdown=e=>{if(game.mode=='mypark'&&!selecting&&e.clientX>innerWidth/2){if(!looker){looker={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}return}down(e)};
 canvas.onpointermove=e=>{if(!looker||e.pointerId!==looker.id)return move(e);
  camYaw-=(e.clientX-looker.x)*.009;camPitch=clamp(camPitch+(e.clientY-looker.y)*.005,.1,1.1);looker.x=e.clientX;looker.y=e.clientY};
 canvas.onpointerup=canvas.onpointercancel=e=>{if(looker&&e.pointerId===looker.id){looker=null;return}up(e)};

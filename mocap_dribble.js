@@ -220,27 +220,33 @@ function openBox(){document.getElementById('movebox')?.remove();const box=el('di
  draw();document.body.append(box)}
 const mine=()=>game.mode!=='menu'&&DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc';
 const play=id=>{if(id)input.queue=id};
+const BASIC={lr:'cross',d:'behind',u:'hesi',ud:'between',dd:'behind',circle:'snatch',tap:'cross'};
+const act=slot=>play(mine()?moveFor(slot):BASIC[slot]);
 // ---------- swipes: right half of the screen dribbles, left half still moves you
 const court=document.getElementById('c'),touches=new Map();let lastTap=0;
-const flick=(dx,dy)=>{const a=Math.round(Math.atan2(dy,dx)/(PI/4));play(moveFor(a===0||Math.abs(a)===4?'lr':a===2?'d':a===-2?'u':a>0?'dd':'ud'))};
+const flick=(dx,dy)=>{const a=Math.round(Math.atan2(dy,dx)/(PI/4));act(a===0||Math.abs(a)===4?'lr':a===2?'d':a===-2?'u':a>0?'dd':'ud')};
 const fresh=(p,x,y)=>Object.assign(p,{x,y,lx:x,ly:y,h:null,turn:0,len:0,done:false});
 // end the current stroke: a loop is a circle, anything else goes by where it pointed
 const finish=p=>{if(p.done)return;const dx=p.lx-p.x,dy=p.ly-p.y;
- if(Math.abs(p.turn)>=PI*1.35&&p.len>90){play(moveFor('circle'));p.done=true}else if(hypot(dx,dy)>=28&&Math.abs(p.turn)<PI*.8){flick(dx,dy);p.done=true}};
-document.addEventListener('pointerdown',e=>{if(game.mode==='mypark'||e.target!==court||!swipe||!mine()||e.clientX<innerWidth*.5)return;
+ if(Math.abs(p.turn)>=PI*1.35&&p.len>90){act('circle');p.done=true}else if(hypot(dx,dy)>=28&&Math.abs(p.turn)<PI*.8){flick(dx,dy);p.done=true}};
+document.addEventListener('pointerdown',e=>{if(game.mode==='mypark'||game.mode==='menu'||e.target!==court||e.clientX<innerWidth*.5)return;
  e.stopPropagation();e.preventDefault();unlockAudio();court.setPointerCapture(e.pointerId);
- const p=fresh({},e.clientX,e.clientY);p.t=performance.now();p.used=false;touches.set(e.pointerId,p)},true);
+ const p=fresh({},e.clientX,e.clientY);p.t=performance.now();p.used=false;touches.set(e.pointerId,p);
+ // holding still on the right side still charges a shot
+ p.holdTimer=setTimeout(()=>{if(!p.used&&!p.done&&localStorage.getItem('ghh-hold')!=='off'){p.shooting=true;input.shoot=true}},180)},true);
 document.addEventListener('pointermove',e=>{const p=touches.get(e.pointerId);if(!p)return;e.stopPropagation();
  const dx=e.clientX-p.lx,dy=e.clientY-p.ly,d=hypot(dx,dy);if(d<10)return;
  const h=Math.atan2(dy,dx),turn=p.h===null?0:Math.atan2(sin(h-p.h),cos(h-p.h));
  // a sharp corner starts a new stroke, so you can zigzag without lifting
  if(Math.abs(turn)>PI*.42){finish(p);p.used=true;fresh(p,p.lx,p.ly)}else p.turn+=turn;
+ if(p.len+d>12)clearTimeout(p.holdTimer);
  p.h=h;p.len+=d;p.lx=e.clientX;p.ly=e.clientY;p.used=p.used||p.len>24;
  clearTimeout(p.wait);p.wait=setTimeout(()=>finish(p),120);
  if(Math.abs(p.turn)>=PI*1.6)finish(p)},true);
-for(const type of['pointerup','pointercancel'])document.addEventListener(type,e=>{const p=touches.get(e.pointerId);if(!p)return;e.stopPropagation();touches.delete(e.pointerId);clearTimeout(p.wait);
+for(const type of['pointerup','pointercancel'])document.addEventListener(type,e=>{const p=touches.get(e.pointerId);if(!p)return;e.stopPropagation();touches.delete(e.pointerId);clearTimeout(p.wait);clearTimeout(p.holdTimer);
+ if(p.shooting){input.shoot=false;return}
  if(type!=='pointerup')return;finish(p);
- if(!p.used&&!p.done&&performance.now()-p.t<260){const now=performance.now();if(now-lastTap<320){play(moveFor('tap'));lastTap=0}else lastTap=now}},true);
+ if(!p.used&&!p.done&&performance.now()-p.t<260){const now=performance.now();if(now-lastTap<320){act('tap');lastTap=0}else lastTap=now}},true);
 // ---------- controller (PS5 and other standard gamepads), laid out like NBA 2K
 const was=[],rs={on:false,fired:false,a:0,turn:0,x:0,y:0,t:0};let stick=false,boost=false;
 // 2K reads the right stick by which hand has the ball; these are written for the right hand and mirrored for the left

@@ -46,11 +46,16 @@ const card=(title,sub,...kids)=>el('div',{className:'col'},el('h3',{textContent:
 function chooser(title,options,current,choose){closePick();
  const list=el('div',{className:'list'}),draw=()=>list.replaceChildren(...options().map(([id,name])=>el('button',{type:'button',className:'slot'+(id===current()?' on':''),onclick:()=>{choose(id);draw()}},el('b',{textContent:name}))));
  draw();panel.append(el('div',{id:'pick'},el('h3',{textContent:title,style:'margin:0 0 6px'}),list,el('button',{type:'button',className:'done',textContent:'Done',onclick:()=>{closePick();renderTab()}})))}
+function dunkRow(){const names=()=>myDunks().map(i=>DUNKS[i].name);
+ return slot('Dunk packages',names().length>1?names().length+' selected':names()[0]??'Mix (all)',()=>{setPreview('dunk');closePick();
+  const list=el('div',{className:'list'}),draw=()=>list.replaceChildren(...Object.entries(DUNKS).map(([id,d])=>el('button',{type:'button',className:'slot'+(myDunks().includes(id)?' on':''),onclick:()=>{const s=myDunks(),n=s.includes(id)?s.filter(x=>x!==id):[...s,id];
+   try{localStorage.setItem('ghh.dunks',JSON.stringify(n))}catch{}profile.animations.dunk='mix';changed();setPreview('dunk');draw()}},el('b',{textContent:(myDunks().includes(id)?'✓ ':'')+d.name}))));
+  draw();panel.append(el('div',{id:'pick'},el('h3',{textContent:'Dunk packages: tap as many as you want',style:'margin:0 0 6px'}),list,el('button',{type:'button',className:'done',textContent:'Done',onclick:()=>{closePick();renderTab()}})))})}
 function animations(body){const T=DATA.anims,an=()=>profile.animations;
  const row=(title,key,table,pv)=>slot(title,T[table][an()[key]]?.name??an()[key],()=>{setPreview(pv);chooser(title,()=>Object.entries(T[table]).map(([id,o])=>[id,o.name]),()=>an()[key],id=>{an()[key]=id;changed();setPreview(pv)})});
  const blend=slider('Release blend',an().releaseBlend,0,1,.05,v=>`${Math.round(v*100)}% #2`,v=>{an().releaseBlend=v;changed();if(game.preview.kind!='shot')setPreview('shot')});
  body.append(el('div',{className:'cols'},
-  card('Scoring Moves','Your jump shot and dunks.',row('Jumpshot base','jumpBase','jumpBase','shot'),row('Upper release 1','release1','release','shot'),row('Upper release 2','release2','release','shot'),blend,row('Dunk package','dunk','dunk','dunk')),
+  card('Scoring Moves','Your jump shot and dunks.',row('Jumpshot base','jumpBase','jumpBase','shot'),row('Upper release 1','release1','release','shot'),row('Upper release 2','release2','release','shot'),blend,dunkRow()),
   card('Playmaking Moves','Ball handling and size-ups.',row('Dribble style','dribbleStyle','dribbleStyle','dribble'),row('Signature size-up','sizeUp','sizeUp','sizeup')),
   card('In-Game Celebrations','What happens on a green.',slot('Green celebration',backflipMove.on()?'Backflip':T.celebration[an().celebration]?.name??an().celebration,()=>{setPreview('celebrate');chooser('Green celebration',()=>[...Object.entries(T.celebration).map(([id,o])=>[id,o.name]),['backflip',backflipMove.label()]],()=>backflipMove.on()?'backflip':an().celebration,id=>{
      if(id=='backflip')backflipMove.set(true);else{backflipMove.set(false);an().celebration=id;changed();setPreview('celebrate')}header()})}),row('Green effect','greenFx','greenFx','shot'),row('Shot meter','meter','meter','shot'))))}

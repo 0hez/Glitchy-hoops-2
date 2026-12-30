@@ -17,6 +17,10 @@ function poseFbx(D,limbs,yaw,x,z,t){
  const legA=[9,10].map(b=>{const g=sub(J[b+1],J[b]),h=sub(J[b+4],J[b+3]);return ang(add(dirOf(b,g),dirOf(b+3,h)))-ang(g)});
  for(const q of[9,12]){Rm[q]=pitch(legA[0]);Rm[q+1]=pitch(legA[1]);Rm[q+2]=pitch(legA[1])}
  const pos=[],bind=[pb,wb,hb];
+ // coming down: arms straight out to the sides instead of crossed
+ const open=smooth((t/FLIP.dur-.42)/.14);
+ if(open>0)for(const[s,q]of[[1,3],[-1,6]]){const l=limbs[s],gs=[sub(l.el,l.sh),sub(l.wr,l.el),sub(l.wr,l.el)],to=rot(Rm[1],norm([Math.sign(l.sh[0]),-.08,.06]));
+  gs.forEach((g,i)=>{const b=q+i,cur=norm(rot(Rm[b],g));Rm[b]=mmul(align(cur,norm(mix3(cur,to,open))),Rm[b])})}
  pos[0]=add([x,0,z],rot(Y,[0,P+r[0]*L,r[1]*L]));pos[1]=add(pos[0],rot(Rm[0],sub(wb,pb)));pos[2]=add(pos[1],rot(Rm[1],sub(hb,wb)));
  for(const[s,q]of[[1,3],[-1,6]]){const l=limbs[s];bind[q]=l.sh;bind[q+1]=l.el;bind[q+2]=l.wr;
   pos[q]=add(pos[1],rot(Rm[1],sub(l.sh,wb)));pos[q+1]=add(pos[q],rot(Rm[q],sub(l.el,l.sh)));pos[q+2]=add(pos[q+1],rot(Rm[q+1],sub(l.wr,l.el)))}

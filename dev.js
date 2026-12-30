@@ -70,7 +70,7 @@ function playerSec(){const c=me.character,an=me.profile.animations,T=DATA.anims,
  const ready=()=>{if(c.loaded!=c.model)usePlayer(c.model)},keep=()=>{keepPlayer();saveProfile()},set=(k,v)=>{ready();an[k]=v;keep()},body=(t,k)=>range(t,DATA.body[k][0],DATA.body[k][1],k=='shoulder'?.01:1,me.profile.body[k],v=>{ready();me.profile.body[k]=v;c.build(me.profile);keep()});
  return sec('Player: '+CHARS[c.model],pick('Model',Object.entries(CHARS),c.model,v=>{setPick(v);usePlayer(v);header()}),pick('Look',[['','Saved'],...[0,1,2,3,4,5,6].map(i=>[i,i+1])],c.devLook??'',v=>c.devLook=v===''?null:+v),
   body('Height','heightCm'),body('Weight','weightKg'),body('Wingspan','wingspanCm'),body('Shoulders','shoulder'),
-  pick('Dribble',names(T.dribbleStyle),an.dribbleStyle,v=>set('dribbleStyle',v)),pick('Jumper',names(T.jumpBase),an.jumpBase,v=>set('jumpBase',v)),pick('Celebration',names(T.celebration),an.celebration,v=>{set('celebration',v);if(game.mode=='menu')setPreview('celebrate');else if(v!='auto'&&v!='none')game.celebrate={kind:v,t:0}}),window.parkMoveGroup(group,chips))}
+  pick('Dribble',names(T.dribbleStyle),an.dribbleStyle,v=>set('dribbleStyle',v)),pick('Jumper',names(T.jumpBase),an.jumpBase,v=>set('jumpBase',v)),pick('Celebration',names(T.celebration),an.celebration,v=>{set('celebration',v);if(game.mode=='menu')setPreview('celebrate');else if(v!='auto'&&v!='none')game.celebrate={kind:v,t:0}}),...[window.parkMoveGroup?.(group,chips)].filter(Boolean))}
 // put a level version on the player display
 function view(id,i){if(cpu&&game.mode!='menu')return;usePlayer(id);me.character.previewLook=null;me.character.devLook=i;header()}
 function draw(){if(pane.hidden)return;if(!open_())return loginForm();

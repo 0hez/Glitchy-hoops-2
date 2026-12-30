@@ -189,7 +189,7 @@ function boot950Mesh(D){
    for(let r=0;r<rings.length-1;r++)for(let i=0;i<n;i++){const a=r*n+i,b=r*n+(i+1)%n;T.push([a,b,a+n],[b,b+n,a+n])}
    for(const t of T){const f=cross(sub(P[t[1]],P[t[0]]),sub(P[t[2]],P[t[0]]));for(const i of t)for(let j=0;j<3;j++)N[i][j]+=f[j]}
    P.forEach((p,i)=>{const r=i/n|0,c=[0,1,2].map(j=>rings[r].reduce((s,q)=>s+q[j],0)/n);let m=norm(N[i]);if(m.reduce((s,x,j)=>s+x*(p[j]-c[j]),0)<0)m=m.map(x=>-x);
-    const bone=p[1]>.02?footBone-1:footBone;v.push(an[0]+p[0]*k,(p[1]+.108)*k,an[2]+p[2]*k,...m,bone,bone,1,11,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 1,...zone)});
+    const bone=p[1]>.02?footBone-1:footBone,py=p[1]>.02?.02+(p[1]-.02)*.5:p[1];v.push(an[0]+p[0]*k,(py+.108)*k,an[2]+p[2]*k,...m,bone,bone,1,11,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 1,...zone)});
    for(const t of T)ix.push(...t.map(i=>base+i))};
   const ring=fn=>Array.from({length:18},(_,i)=>fn(i/18*2*PI)),pw=(x,e)=>Math.sign(x)*Math.abs(x)**e;
   const foot=[[-.094,.004,-.04],[-.085,.042,-.015],[-.065,.062,.008],[-.01,.066,.016],[.05,.068,.008],[.1,.069,-.008],[.15,.066,-.022],[.185,.054,-.034],[.212,.028,-.052],[.219,.002,-.062]];
