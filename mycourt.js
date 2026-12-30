@@ -15,7 +15,7 @@ const off=()=>{restore();on=false;vsCpu=false;window.mcDef=false;document.body.c
 const begin=startMode;
 startMode=m=>{off();armed=false;begin(m)};
 function enter(m){show('play');startMode(m);selecting=false;sel.hidden=true;on=true;vsCpu=m=='park';window.ghOnline=null;document.body.classList.add('mycourt');$('msg').textContent=''}
-function gym(){shooting=false;enter('mypark');saved=[K.C,[...K.B],[...K.P]];K.C=[];K.B.splice(0,4,-12,12,-9,16);K.P.splice(0,3,999,0,999);me.place(0,9,Math.PI);K.camYaw=0;armed=true;$('msg').textContent=''}
+function gym(){shooting=false;enter('mypark');saved=[K.C,[...K.B],[...K.P]];K.C=[];K.B.splice(0,4,-12,12,-9,16);K.P.splice(0,3,999,0,999);me.place(0,13.5,Math.PI);K.camYaw=0;armed=true;$('msg').textContent=''}
 function shootaround(){shooting=true;enter('practice')}
 window.myCourtPlay=kind=>{if(kind=='shoot')return shootaround();shooting=true;enter('park')};
 function portal(title,then){const run=()=>{film.textContent='';film.style.display='flex';setTimeout(()=>{then();setTimeout(()=>{film.style.display='none';warp=null},120)},120)};warp={t:0,run}}
@@ -26,6 +26,8 @@ const upd=update;
 update=dt=>{if(on&&game.mode!=(vsCpu?'park':shooting?'practice':'mypark'))off();
  if(warp){input.x=input.y=0;input.shoot=false;if(warp.dir&&warp.t<.8){const a=K.camYaw,d=warp.dir*.7;input.x=-d*Math.sin(a);input.y=d*Math.cos(a)}if(warp.run&&(warp.t+=dt)>.8){warp.run();warp.run=null}}
  upd(dt);
+ // the floor is off limits on foot, same as the park courts
+ if(on&&game.mode=='mypark'&&!warp){const dx=7.7-Math.abs(me.x),dz=Math.min(me.z+8,11.7-me.z);if(dx>0&&dz>0){if(dx<dz)me.x=me.x<0?-7.7:7.7;else me.z=me.z<1.85?-8:11.7}}
  if(on&&shooting&&!vsCpu&&typeof cpu!='undefined'&&cpu){cpu=false;game.ball=createBall();game.phase='dribble';game.shot=null;game.handler.reset(1);rival.place(me.x*.5,me.z-1.6,0)}
  const walk=game.mode=='mypark';spots=walk&&!on?places():[];
  shoot.hidden=true;leave.hidden=!on||!shooting;vs.hidden=leave.hidden||vsCpu;

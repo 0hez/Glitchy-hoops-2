@@ -134,7 +134,8 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  else if(onSpot)spotStep(dt);
  else{const px=me.x,pz=me.z,n=max(1,hypot(input.x,input.y));const sx=input.x/n*(running?(window.crawling()?4.2:7.8):2.2),sy=input.y/n*(running?(window.crawling()?4.2:7.8):2.2);me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,BOUND[0],BOUND[1]);me.z=clamp(me.z+me.vz*dt,BOUND[2],BOUND[3]);
   // courts are sidelines only until you have next (walking off after a game is exempt)
-  if(!cut&&!inside(px,pz)&&inside(me.x,me.z)&&COURTS.some(c=>abs(me.x-c[1])<7.7&&abs(me.z-c[2])<8.2&&full(c))){if(!inside(px,me.z))me.x=px;else if(!inside(me.x,pz))me.z=pz;else{me.x=px;me.z=pz}}
+  // the courts are off limits on foot: only a label (or got next) puts you on one
+  if(!cut)for(const c of COURTS){const dx=7.7-abs(me.x-c[1]),dz=8.2-abs(me.z-c[2]);if(dx>0&&dz>0){if(dx<dz)me.x=c[1]+(me.x<c[1]?-7.7:7.7);else me.z=c[2]+(me.z<c[2]?-8.2:8.2)}}
   if(hypot(me.vx,me.vz)>.3)me.yaw=Math.atan2(me.vx,me.vz)}
  const sp=hypot(me.vx,me.vz),C=sp<.25?IDLE:window.crawling()?CRAWL:sp>3.4?RUN:WALK;
  phase=(phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
