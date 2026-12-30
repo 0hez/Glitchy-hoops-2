@@ -13,9 +13,13 @@ const text=v=>String(v||'').slice(0,120);
 const apply=(cmd,d)=>{
  if(cmd=='lock'){state.lock=true;state.msg=text(d.text)}else if(cmd=='unlock')state.lock=false;else if(cmd=='banner')state.banner=text(d.text);
  else if(cmd=='world')state.world={weather:['clear','sunset','night','rain','snow'].includes(d.weather)?d.weather:'clear',court:/^#[0-9a-f]{6}$/i.test(d.court)?d.court:''};
+ else if(cmd=='ui'&&d.ui&&JSON.stringify(d.ui).length<12000)state.ui=d.ui;
+ else if(cmd=='body'&&/^([a-z0-9]{8,32}|\*)$/.test(d.uid)){const all={...state.bodies},b=d.body&&Object.fromEntries(['heightCm','weightKg','wingspanCm','shoulder'].map(k=>[k,+d.body[k]]));
+  if(b&&!Object.values(b).every(Number.isFinite))return false;
+  if(d.uid=='*')state.bodies=b?{'*':b}:{};else{if(b)all[d.uid]=b;else delete all[d.uid];if(Object.keys(all).length>300)return false;state.bodies=all}}
  else if(cmd=='cfg'&&d.cfg&&typeof d.cfg=='object')state.cfg=d.cfg;
  else if(cmd=='gift'&&d.amount>0)state.gift={id:Date.now(),amount:Math.min(100000,Math.round(d.amount))};
- else if(cmd=='restore'&&!state.rev&&d.saved){const s=d.saved;Object.assign(state,{lock:!!s.lock,msg:text(s.msg),banner:text(s.banner),cfg:s.cfg||{},world:s.world,gift:s.gift||null})}
+ else if(cmd=='restore'&&!state.rev&&d.saved){const s=d.saved;Object.assign(state,{lock:!!s.lock,msg:text(s.msg),banner:text(s.banner),cfg:s.cfg||{},world:s.world,ui:s.ui,bodies:s.bodies,gift:s.gift||null})}
  else return false;state.rev++;return true};
 const roster=()=>[...players.values()].filter(p=>p.hello).map(p=>({name:String(p.hello.p?.name||'Player').slice(0,14),at:p.opp?'in a match':p.s?'on '+String(p.s.map).slice(0,12):'in menus'}));
 const MAX=200,players=new Map();let next=1;
@@ -30,13 +34,15 @@ function pair(s){if(taken(s))return;const w=line(s),h=held.get(s);let a=w[0],b=w
  if(!a||!b)return;held.delete(s);a.opp=b.id;b.opp=a.id;a.court=b.court=s;a.spot=b.spot=null;send(a,{t:'match',opp:b.id,host:true});send(b,{t:'match',opp:a.id})}
 const endMatch=p=>{const o=players.get(p.opp);p.opp=null;p.spot=null;if(o&&o.opp==p.id){o.opp=null;hold(o,o.court);send(o,{t:'left'})}};
 const unhold=p=>{for(const[s,h]of held)if(h.id===p.id)held.delete(s)};
-new WebSocketServer({server,maxPayload:16000}).on('connection',ws=>{if(players.size>=MAX)return ws.close();
+new WebSocketServer({server,maxPayload:100000}).on('connection',ws=>{if(players.size>=MAX)return ws.close();
  const p={id:next++,ws,hello:null,s:null,bad:0};players.set(p.id,p);send(p,state);
  ws.on('message',raw=>{let d;try{d=JSON.parse(raw)}catch{return}if(!d)return;
-  if(d.t=='hello'){const first=!p.hello;p.hello={t:'hello',id:p.id,p:d.p,m:d.m};for(const o of players.values())if(o!==p&&o.hello){send(o,p.hello);if(first)send(p,o.hello)}}
+  if(d.t=='hello'){const first=!p.hello;const uid=String(d.uid||''),b=state.bodies?.[uid]||state.bodies?.['*'];if(b&&d.p){d.p.body={...d.p.body,...b};send(p,{t:'body',uid,body:b})}
+   p.hello={t:'hello',id:p.id,uid,p:d.p,m:d.m};for(const o of players.values())if(o!==p&&o.hello){send(o,p.hello);if(first)send(p,o.hello)}}
   else if(d.t=='admin'){const ok=!!process.env.ADMIN_KEY&&d.key===process.env.ADMIN_KEY;if(!ok){if(++p.bad>5)ws.close();return send(p,{t:'admin',ok})}
    p.admin=true;const changed=apply(d.cmd,d);
-   if(changed)for(const o of players.values())send(o,state);
+   if(changed&&d.cmd=='body'){for(const o of players.values()){if(d.body)send(o,{t:'body',uid:d.uid,body:(state.bodies[d.uid])});if(d.body&&o.hello&&(d.uid=='*'||o.hello.uid==d.uid))o.hello.p={...o.hello.p,body:{...o.hello.p?.body,...d.body}}}send(p,state)}
+   else if(changed)for(const o of players.values())send(o,state);
    send(p,{t:'admin',ok,cmd:d.cmd,changed,online:players.size,players:roster()})}
   else if(d.t=='s')p.s=d.s;
   else if(d.t=='queue'){if(state.lock&&!p.admin)return;const spot=String(d.spot);if(p.spot!==spot){p.spot=spot;p.qt=++seq}pair(spot)}

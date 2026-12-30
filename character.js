@@ -272,7 +272,7 @@ function garment(D,slot,item,worn){const id=baseOf(slot,item);
    const rim=[];for(let j=0;j<=24;j++){const a=j/24*2*PI,z=.062+cos(a)*.158;rim.push(at(sin(a)*(.062+.007*cos(a))*f*(j%12?1:.3),.006+.016*smooth((z-.13)/.09),z))}
    tube(B,inside,rim,()=>.0065,w,{reg:11,z:2,n:48});
    for(let j=0;j<5;j++){const z=.035+j*.022,y=(.112-j*.0095)*f;for(const d of[1,-1])tube(B,inside,[at(-.03*d,y-.008,z),at(0,y+.006,z+.009),at(.03*d,y-.008,z+.018)],()=>.0032,w,{reg:11,z:2,n:8})}
-   tube(B,inside,[at(0,.08,-.09),at(0,.125,-.092),at(0,.12,-.072)],()=>.006,w,{reg:11,z:2,n:8});
+   tube(B,inside,[at(0,.075,-.088),at(0,.102,-.09),at(0,.098,-.074)],()=>.006,w,{reg:11,z:2,n:8});
    shell(L.leg,{s0:G.top*.94,s1:1,rings:12,seg:28,reg:legReg,zone:1,off:(u)=>.017*f+.006*sin(PI*min(1,u*5))*(u<.2),sv:a=>1,edge:(u)=>u*.08})}
   hide=maskOf('foot')}
  if(slot=='socks'){pat=17;const s0=id=='tall'?.68:id=='ankle'?.91:.8;for(const s of[1,-1])shell(limbs[s].leg,{s0,s1:1,rings:16,reg:legReg,off:u=>.0045,edge:(u,a,q)=>(q-s0)*(D.legU+D.legL)})}
@@ -383,9 +383,7 @@ function createCharacter(){
   build(p){P=p;D=dimensions(p.body);for(const q of parts)q.gpu.free();parts=[];hide=0;
    const push=(m,info)=>{const gpu=upload(m);if(gpu)parts.push({gpu,...info})};
    push(bodyMesh(D),{kind:0,body:true});push(headMesh(D),{kind:0});push(hairMesh(D,p.look.hair),{kind:2,hair:true});
-   for(const slot of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p.equipped[slot];if(!id||id=='none')continue;const g=garment(D,slot,id,p.equipped);hide|=g.hide;if(slot=='shoes'&&g.mesh&&!g.mesh.fit){g.mesh.fit=1;const v=g.mesh.v,L=bodyParts(D).limbs;for(let i=0;i<v.length;i+=32)if(v[i+1]<.14*D.k){const a=L[v[i]*L[1].an[0]>0?1:-1].an;v[i]=a[0]+(v[i]-a[0])*.86;v[i+1]*=.9;v[i+2]=a[2]+(v[i+2]-a[2])*.82}
-for(const s of[1,-1]){const a=L[s].an,I=[];for(let i=0;i<v.length;i+=32)if((v[i]*L[1].an[0]>0?1:-1)==s)I.push(i);if(!I.length)continue;let lo=9,hi=-9;for(const i of I){lo=Math.min(lo,v[i+1]);hi=Math.max(hi,v[i+1])}
-const T=I.filter(i=>v[i+1]>hi-(hi-lo)*.2),mid=k=>{const n=T.map(i=>v[i+k]);return(Math.min(...n)+Math.max(...n))/2};for(const k of[0,2]){const d=Math.max(-.09,Math.min(.09,a[k]-mid(k)));for(const i of I)v[i+k]+=d}}}
+   for(const slot of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p.equipped[slot];if(!id||id=='none')continue;const g=garment(D,slot,id,p.equipped);hide|=g.hide;if(slot=='shoes'&&g.mesh&&!g.mesh.fit){g.mesh.fit=1;const v=g.mesh.v,L=bodyParts(D).limbs;for(let i=0;i<v.length;i+=32)if(v[i+1]<.14*D.k){const a=L[v[i]*L[1].an[0]>0?1:-1].an;v[i]=a[0]+(v[i]-a[0])*.88;v[i+1]*=.9;v[i+2]=a[2]+(v[i+2]-a[2])*.82}}
 if(slot!='shoes'&&g.mesh&&!g.mesh.puffed){g.mesh.puffed=1;const v=g.mesh.v;for(let i=0;i<v.length;i+=32)for(let k=0;k<3;k++)v[i+k]+=v[i+3+k]*.004}const art=DATA.clothing[slot][id]?.drip?(slot=='shoes'?3:slot=='bottom'?2:1):0;if(DATA.clothing[slot][id]?.colors){p.colors[id]||=[...DATA.clothing[slot][id].colors];p.fabrics[id]??=DATA.clothing[slot][id].fabric}push(g.mesh,{kind:1,id,art,pat:art?-1:g.pat,decal:slot=='top'&&TOPS[id]?.num?1:0})}
    this.paintNames()},
   paintNames(){const x=nameCanvas.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';const f=s=>`900 ${s}px "Big Shoulders Display",Impact,sans-serif`;
