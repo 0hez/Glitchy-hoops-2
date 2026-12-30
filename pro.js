@@ -33,22 +33,23 @@ function doBlock(){if(!cpu||cool>0||rival.ankle)return;cool=.8;ai.jump=0;rival.a
  if(d&&d.kind=='dunk'&&!d.done&&!d.poster&&d.u>=.28&&near()<2.4)d.swat=true}
 function doSteal(){if(!cpu||cool>0||rival.ankle||rival.stun>0)return;cool=1.1;rival.act={type:'steal',t:0,tried:false}}
 window.doBlock=doBlock;window.doSteal=doSteal; // the controller presses these
-const timed=()=>{const a=rival.act;return a&&a.type=='block'&&a.t>.06&&a.t<.6&&near()<2&&!rival.ankle&&!(rival.stun>0)};
+const timed=()=>{const a=rival.act;return a&&a.type=='block'&&a.t>.06&&a.t<.6&&clearBlock()&&!rival.ankle&&!(rival.stun>0)};
 function swat(){rival.act={type:'block',t:.24};Object.assign(game.ball,{blocked:true,lucky:false,age:0,stage:0,grazed:0,scored:false,locked:false,v:add(mul(actorFwd(rival.yaw),4.5),actorRight(rival.yaw),(random()<.5?-1:1)*2.5)});game.ball.v[1]=-.8;game.phase='flight';game.celebrate=null;flash('BLOCKED!','#ff5d4a');sfx.floor(8)}
 // while you defend, shots are only blocked by your timing, never by chance
 function noAuto(fn){const c=contestAmount;contestAmount=()=>min(c(),.72);try{fn()}finally{contestAmount=c}}
 const oldRel=release,oldLay=layupRelease,oldSlam=slam,oldPost=posterize;
-release=()=>{if(timed()){const s=game.shot;s.released=true;s.releaseU=meterAt(s.mt);s.result='miss';return swat()}game.ball.blocked=false;noAuto(oldRel)};
+const isGreen=()=>{const s=game.shot,w=1-s.window;return meterAt(s.mt)>=w||meterAt(max(0,s.mt-.015))>=w};
+release=()=>{if(!isGreen()&&timed()){const s=game.shot;s.released=true;s.releaseU=meterAt(s.mt);s.result='miss';return swat()}game.ball.blocked=false;noAuto(oldRel)};
 layupRelease=()=>{if(timed()){game.drive.done=true;return swat()}game.ball.blocked=false;noAuto(oldLay)};
-slam=()=>{const d=game.drive;if(d.swat){d.done=true;d.blocked=true;return swat()}oldSlam()};
+slam=()=>{const d=game.drive;if(d.swat&&clearBlock()){d.done=true;d.blocked=true;return swat()}oldSlam()};
 posterize=()=>{const d=game.drive;if(d.swat)return;if(!cpu)return oldPost();
  if(d.swat===false&&!d.hit&&d.u>=.42&&d.u<=.57){rival.x=me.x+(hoop[0]-me.x)*.3;rival.z=me.z+(hoop[2]-me.z)*.3}oldPost()};
 const oldContest=contestAmount;contestAmount=()=>cpu&&ai.jump<1&&near()<1.8?max(oldContest(),.8):oldContest();
 let shootHeld=false;
 // late-but-fair blocks: swat a ball that has only just left the hand, and meet dunks before the rim
 function lateBlock(){const d=game.drive;
- if(d&&d.swat&&!d.done&&d.u>=.52){d.done=true;d.blocked=true;swat()}
- else if(game.phase=='flight'&&game.ball.age<.2&&!game.ball.blocked&&!game.ball.scored&&timed()){game.ball.blocked=true;swat()}}
+ if(d&&d.swat&&!d.done&&d.u>=.52&&clearBlock()){d.done=true;d.blocked=true;swat()}
+ else if(game.phase=='flight'&&game.ball.age<.2&&!game.ball.blocked&&!game.ball.scored&&game.shot?.result!='green'&&timed()){game.ball.blocked=true;swat()}}
 const oldRival=updateRival;
 let bumpCool=0,loose=null,landed=false,plan=null,pushed=null;
 function knockLoose(){const d=norm([rival.x-me.x,0,rival.z-me.z]);Object.assign(game.ball,{age:0,stage:0,grazed:0,scored:false,locked:false,v:[d[0]*2.2,1.6,d[2]*2.2]});
