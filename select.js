@@ -53,9 +53,16 @@ window.vsCut=them=>{const d=el('div',{id:'cut'},el('b',{textContent:me.profile.n
 document.head.appendChild(document.createElement('style')).textContent=`@media(orientation:portrait){#mk h1{font-size:22px;margin:0 0 4px}#mk h1 i{display:none}.mkh img{height:20vh}.mkh b{font-size:18px;padding:3px}.mkg img{height:7vh}.mkg button{font-size:11px}.mkf{position:sticky;bottom:0;margin-top:4px;background:#000d;padding:6px 0}}`;
 // randomize: small menu closes after a pick; outfits leave only a slim buy bar
 addEventListener('DOMContentLoaded',()=>{const any=a=>a[Math.random()*a.length|0],safe='env(safe-area-inset-bottom,0px)';
-const box=el('div',{style:'position:fixed;z-index:60;right:8px;top:calc(env(safe-area-inset-top,0px) + 56px);display:none;gap:6px;padding:6px;border-radius:12px;background:#10162aee'});
+const box=el('div',{id:'rollbox',style:'position:absolute;z-index:60;top:calc(100% + 8px);right:0;display:none;gap:6px;padding:6px;border-radius:12px;background:#10162af2;box-shadow:0 6px 20px #000a'});
 const bar=el('div',{style:`position:fixed;z-index:61;left:8px;bottom:calc(${safe} + 8px);display:none;gap:8px;align-items:center;padding:6px 8px;border-radius:24px;background:#10162af2;color:#ffe81a;font:800 15px system-ui`});
-const clear=()=>{bar.style.display='none'},menu=v=>box.style.display=v?'flex':'none';
+const clear=()=>{bar.style.display='none'},menu=v=>{box.style.display=v?'flex':'none'};
+// the choice stays locked (small button) until it is changed with the arrow
+const KINDS=[['Body',1,0],['Clothes',0,1],['Both',1,1]];let lock=null;try{lock=KINDS.find(k=>k[0]==localStorage.getItem('ghh-roll'))||null}catch{}
+const css='min-height:32px;padding:0 10px;font-weight:800;font-size:13px;white-space:nowrap';
+const roll=el('button',{type:'button',id:'roll',style:css+';margin-left:auto',onclick:()=>lock?go(lock[1],lock[2]):menu(box.style.display=='none')});
+const change=el('button',{type:'button',id:'rollpick',textContent:'▾','aria-label':'Change what gets randomized',style:css,onclick:()=>menu(box.style.display=='none')});
+const label=()=>{roll.textContent='🎲 '+(lock?lock[0]:'Random');change.hidden=!lock};
+const choose=k=>{lock=k;try{localStorage.setItem('ghh-roll',k[0])}catch{}label();go(k[1],k[2])};
 const go=(body,fit)=>{const p=me.profile,old=p.equipped;menu(0);clear();
  if(body){p.look.hair=Math.random()*DATA.hair.length|0;p.look.hairColor=any(['#17110e','#3b2416','#8a5a2b','#c9a24a','#7a1f1f']);p.look.skin=any(['#f1c7a5','#d9a074','#b5784f','#8a5433','#5c3a28','#3f2719'])}
  let pick=null;if(fit){pick={};for(const s of['top','bottom','shoes']){const id=any(Object.keys(DATA.clothing[s]).filter(k=>k!='none'));if(id)pick[s]=id}p.equipped={...old,...pick}}
@@ -63,7 +70,9 @@ const go=(body,fit)=>{const p=me.profile,old=p.equipped;menu(0);clear();
  const total=Object.values(pick).length&&Object.entries(pick).reduce((n,[s,id])=>n+(p.owned.includes(id)?0:DATA.clothing[s][id].price||0),0);
  bar.replaceChildren(el('button',{type:'button',textContent:total?'Buy '+total+' VC':'Wear it',onclick:()=>{if(p.vc<total){flash('Not enough VC');return}p.vc-=total;for(const s in pick){if(!p.owned.includes(pick[s]))p.owned.push(pick[s]);p.equipped[s]=pick[s]}saveProfile();me.character.build(p);clear()}}),
   el('button',{type:'button',textContent:'✕','aria-label':'Cancel',onclick:()=>{clear();me.character.build(p)}}));bar.style.display='flex'};
-box.append(...[['Body',1,0],['Clothes',0,1],['Both',1,1]].map(([t,a,b])=>el('button',{type:'button',textContent:t,onclick:()=>go(a,b)})));
-document.body.append(box,bar);
-document.querySelector('#panel .bar')?.append(el('button',{type:'button',textContent:'🎲 Random',style:'margin-left:auto;min-height:40px;padding:0 14px;font-weight:800',onclick:()=>menu(box.style.display=='none')}));
+box.append(...KINDS.map(k=>el('button',{type:'button',textContent:k[0],style:'min-height:40px;padding:0 14px;font-weight:800',onclick:()=>choose(k)})));
+document.body.append(bar);
+const head=document.querySelector('#panel .bar');if(head){head.style.position='relative';head.append(roll,change,box)}label();
+// leaving the screen closes the popup and drops an unbought preview
+const panel=$('panel');new MutationObserver(()=>{if(!panel.hidden)return;menu(0);if(bar.style.display!='none'){clear();me.character.build(me.profile)}}).observe(panel,{attributes:true,attributeFilter:['hidden']});
 document.getElementById('back')?.addEventListener('click',()=>{menu(0);if(bar.style.display!='none'){clear();me.character.build(me.profile)}})});
