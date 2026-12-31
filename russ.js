@@ -7,10 +7,11 @@ DUNKS.russ={name:'Westbrook Hammer',off:.42};
 DATA.anims.dunk.russ={name:DUNKS.russ.name};
 // first load: make it your dunk (add others any time in Animations)
 try{if(!localStorage.getItem('ghh.russ')){localStorage.setItem('ghh.dunks','["russ"]');localStorage.setItem('ghh.russ','1')}}catch{}
-let yawNow=0;
+let yawNow=0,mixPick=0,mixLast=1;
 const base=dunkFrame;
 dunkFrame=(kind,D,u,from,blocked,...rest)=>{
- if(!DUNKS[kind]){const m=myDunks();if(m.length===1)kind=m[0]}
+ // 'mix': settle on one dunk here, so this one is never handed to the path-based code (it has no path)
+ if(!DUNKS[kind]){if(u<mixLast-.3)mixPick++;mixLast=u;const m=myDunks(),all=m.length?m:Object.keys(DUNKS);kind=all[mixPick%all.length]}
  if(kind!=='russ')return base(kind,D,u,from,blocked,...rest);
  const k=D.k,J=clamp(3.27-(D.top-.055)-D.upper-D.fore,.75,1.35)+.14,s=clamp((u-.34)/(SLAM-.34),0,1);
  const jump=u<SLAM?J*sin(s*PI/2)+.3*sin(s*PI):u<.76?J-.05*sin(PI*(u-SLAM)/.14):u<.9?J*(1-((u-.76)/.14)**2):0;

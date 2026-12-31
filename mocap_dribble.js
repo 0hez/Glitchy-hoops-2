@@ -150,7 +150,7 @@ h.step=function(dt,A,k,style){
   if(ran&&speed<.35){after=ran=false;if(S.m.id==='full_run')start(this,rest)}}else after=ran=false;
  let want=this.queue[0];
  if(want){const m=isNew()?MOVES[want]||MOVES['n_'+want]||MOVES[is3()?NEW3[0][0]:'n_cross']:MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
-  if(!m||m.id==='idle')this.queue.shift();
+  if(!m||m.id==='idle'||(m.id==='full_spin'&&S.m.id==='full_spin'))this.queue.shift();
   // any move cancels the current one once the ball is back in a hand; repeating the same one also waits for its bounce
   else if(idle||m.id!==S.m.id||S.f>=readyAt(S.m)){const t=(S.f-S.m.a)/FPS,b=own(S.m)?window.MCA.sample(S.m.id,(S.f-S.m.a)/(S.m.b-S.m.a),D,S.mir).ball:ballAt(S.m,S.f,S.mir,D);
    if(idle||(t>=.1&&b.held)){this.queue.shift();const again=m.id===S.m.id;
@@ -163,7 +163,7 @@ h.step=function(dt,A,k,style){
  // the run turns to face wherever the stick is taking you
  if(m.id==='full_run'&&speed>.2){b.yaw+=wrap(Math.atan2(A.vx,A.vz)-A.yaw);}
  // spins turn to finish facing wherever the stick points
- if(SPINS.includes(m.id)){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),to=u<.7?stickHeading(A):null;
+ if(SPINS.includes(m.id)&&m.id!=='full_spin'){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),to=u<.7?stickHeading(A):null;
   if(to!==null)S.to=to;
   if(S.to!==null){const d=wrap(S.to-A.yaw);S.aim=S.aim===null?d:S.aim+wrap(d-S.aim)*min(1,dt*12);b.yaw+=S.aim*smooth(u/.85)}}
  const frame={x:A.x,z:A.z,yaw:A.yaw+b.yaw},rel=p=>local(A,toWorld(frame,p));
@@ -175,6 +175,8 @@ h.step=function(dt,A,k,style){
  // the full take: move the player exactly along the captured path
  if(m.full&&m.id!=='full_run'){const d=(D.legU+D.legL)*(S.to===null?1-clamp(speed/1.5,0,1):0),x=(row(S.f)[39]-row(before)[39])*d*(S.mir?-1:1),z=(row(S.f)[40]-row(before)[40])*d,R=actorRight(A.yaw),Fw=actorFwd(A.yaw);
   A.x=clamp(A.x+R[0]*x+Fw[0]*z,-7,7);A.z=clamp(A.z+R[2]*x+Fw[2]*z,-5,5.2)}
+ // running cross: carry the whole player toward the side the ball is crossing to (the animation itself is unchanged)
+ if(m.id==='full_cross'){const u=smooth((S.f-m.a)/(m.b-m.a)/.75),d=(u-S.stepped)*1.15*D.k*((S.mir?1-m.to:m.to)===0?1:-1),R=actorRight(A.yaw);S.stepped=u;A.x=clamp(A.x+R[0]*d,-7,7);A.z=clamp(A.z+R[2]*d,-5,5.2)}
  // a real step: one foot goes first, the other follows, and the planted foot stays put on the floor
  const st=own(m)?null:STEP[m.id];
  if(st){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),body=smooth(u),lead=smooth(u/.6),trail=smooth((u-.4)/.6),k=D.k,still=1-S.w;
@@ -185,6 +187,8 @@ h.step=function(dt,A,k,style){
  h.grab=null;this.mc={id:m.id,held:ball.held,hand:ball.hand,own:!!own(m)};
  if(m.id==='crouch'){feet=feet.map(f=>({p:[f.p[0],D.ankle+max(0,f.p[1]-D.ankle)*.3,f.p[2]],pitch:f.pitch}));
   const t=S.f-m.a;if(t<14)h.grab={i:S.mir?0:1,held:t<=6,k:clamp((t-6)/5,0,1)}}
+ if(m.id==='full_cross'){const w=1-smooth((S.f-m.a-4)/10);if(w>0){const i=S.mir?1:0,side=i?-1:1,o=pose.h[i],f=norm([side*.1,-.5,.86]),n0=[-side*.8,-.6,0],n=norm(sub(n0,mul(f,dot(n0,f)))),
+   wr=sub(sub(gripPoint(o),mul(f,.07)),mul(n,BR+.018)),h2=pose.h.slice();h2[i]={w:mix3(o.w,wr,w),f:norm(mix3(o.f,f,w)),n:norm(mix3(o.n,n,w)),pole:o.pole};pose={b:pose.b,h:h2}}}
  // one single blend for body, ball, turn and feet, so nothing snaps apart
  if(S.off&&S.ft<1){S.ft=min(1,S.ft+dt/(S.fade||FADE));const w=smooth(S.ft),v=pack(pose,bl,yaw,feet),x=unpack(v.map((n,i)=>i===35?S.off[i]+wrap(n-S.off[i])*w:mix(S.off[i],n,w)));pose=x.pose;bl=x.ball;yaw=x.yaw;feet=x.feet}
  S.last=pack(pose,bl,yaw,feet);this.world=toWorld(A,bl);this.release=this.floor=null;this.hand=ball.hand===0?1:-1;
