@@ -112,7 +112,15 @@ const local=(A,p)=>{const d=[p[0]-A.x,0,p[2]-A.z];return[dot(d,actorRight(A.yaw)
 const S={A:null,m:null,mir:false,f:0,done:0,on:false,freshF:false,freshR:false,feet:null,yaw:0,off:null,ft:1,last:null,w:0,ph:0,join:0};
 const h=game.handler,baseStep=h.step,baseReset=h.reset;
 h.reset=function(...a){h.grab=null;S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
-const start=(self,m)=>{S.fade=FADE;const hand=self.hand===1?0:1;S.stepped=0;S.lead=null;S.m=m;S.mir=hand!==m.from;if(m.full)S.fade=.13;S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
+// frame after which a move may be repeated: its last bounce is done and the ball is back in a hand
+const readyAt=m=>min(m.b,6+(own(m)?max(0,...window.MCA.hits(m.id))*m.b:max(m.a,...B.filter(v=>v>=m.a&&v<=m.b))));
+const SPINS=['spin','turn','full_spin'];
+// the heading the left stick points to in the world, or null when it is centred
+function stickHeading(A){if(typeof cpu!='undefined'&&cpu||hypot(input.x,input.y)<.35)return null;
+ const back=norm([A.x,0,A.z-hoop[2]]);return Math.atan2(back[2]*input.x+back[0]*input.y,-back[0]*input.x+back[2]*input.y)}
+const start=(self,m)=>{S.fade=FADE;S.aim=null;S.to=null;const hand=self.hand===1?0:1;S.stepped=0;S.lead=null;S.m=m;S.mir=hand!==m.from;if(m.full)S.fade=.13;
+ // coming out of a turned-away pose takes a little longer, so the body doesn't snap round
+ if(S.last&&abs(wrap(S.last[35]))>1.2)S.fade=max(S.fade,.24);S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
  self.lastSeg=-1;self.t=0;self.name=m.id==='idle'?'cycle':'mc_'+m.id;
  const side=(m.to===m.from?0:m.to===1?-2:2)*(S.mir?-1:1)*self.hand;
  self.move=m.id==='idle'?null:{push:{side,fwd:.5},pushed:false}};
@@ -141,14 +149,12 @@ h.step=function(dt,A,k,style){
  if(is4()){if(after&&!this.queue[0]&&S.m.id==='idle'&&speed>.6){ran=true;start(this,MOVES.full_run)}
   if(ran&&speed<.35){after=ran=false;if(S.m.id==='full_run')start(this,rest)}}else after=ran=false;
  let want=this.queue[0];
- // the spin waits for the cross to finish so the two link up
- if(want==='full_spin'&&S.m.id==='full_cross')want=undefined;
  if(want){const m=isNew()?MOVES[want]||MOVES['n_'+want]||MOVES[is3()?NEW3[0][0]:'n_cross']:MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
   if(!m||m.id==='idle')this.queue.shift();
-  // the same move again waits until this one finishes; a different move cancels it, once the ball is back in a hand
-  else if(idle||m.id!==S.m.id){const t=(S.f-S.m.a)/FPS,b=own(S.m)?window.MCA.sample(S.m.id,(S.f-S.m.a)/(S.m.b-S.m.a),D,S.mir).ball:ballAt(S.m,S.f,S.mir,D);
-   if(idle||(t>=.1&&(b.held||t>=.35))){this.queue.shift();
-    this.hand=b.held||!S.last||!idle?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m);if(!idle)S.fade=.28}}}
+  // any move cancels the current one once the ball is back in a hand; repeating the same one also waits for its bounce
+  else if(idle||m.id!==S.m.id||S.f>=readyAt(S.m)){const t=(S.f-S.m.a)/FPS,b=own(S.m)?window.MCA.sample(S.m.id,(S.f-S.m.a)/(S.m.b-S.m.a),D,S.mir).ball:ballAt(S.m,S.f,S.mir,D);
+   if(idle||(t>=.1&&b.held)){this.queue.shift();const again=m.id===S.m.id;
+    this.hand=b.held||!S.last||!idle?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m);if(!idle)S.fade=max(S.fade,again?.13:.2)}}}
  const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*(m.full?RATE[m.id]*(m.id==='full_run'?clamp(.7+speed*.15,.8,1.35):1):SPEED)*(m.id==='turn'?.85:1));this.t+=dt;
  let c,b,ball;
  if(own(m)){const u=(S.f-m.a)/(m.b-m.a),o=window.MCA.sample(m.id,u,D,S.mir);b=o.b;ball=o.ball;c={travel:o.travel.map(v=>v/(D.legU+D.legL))};
@@ -156,14 +162,18 @@ h.step=function(dt,A,k,style){
  else{c=clipRow(m,S.f,S.mir);b=build(c.r,D);ball=ballAt(m,S.f,S.mir,D)}
  // the run turns to face wherever the stick is taking you
  if(m.id==='full_run'&&speed>.2){b.yaw+=wrap(Math.atan2(A.vx,A.vz)-A.yaw);}
+ // spins turn to finish facing wherever the stick points
+ if(SPINS.includes(m.id)){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),to=u<.7?stickHeading(A):null;
+  if(to!==null)S.to=to;
+  if(S.to!==null){const d=wrap(S.to-A.yaw);S.aim=S.aim===null?d:S.aim+wrap(d-S.aim)*min(1,dt*12);b.yaw+=S.aim*smooth(u/.85)}}
  const frame={x:A.x,z:A.z,yaw:A.yaw+b.yaw},rel=p=>local(A,toWorld(frame,p));
  let pose=b.pose,bl=rel(ball.p),yaw=b.yaw,feet=b.feet.map(f=>({p:rel(f.p),pitch:f.pitch}));
  if(m.full)S.w=0;else feet=stride(feet,A,D,dt);
  // carry the player as far as the captured move travelled (the stick takes over when moving)
- if(m.id!=='idle'){const u=smooth((S.f-m.a)/(m.b-m.a)),d=(u-S.done)*(D.legU+D.legL)*(1-S.w);S.done=u;
+ if(m.id!=='idle'){const u=smooth((S.f-m.a)/(m.b-m.a)),d=(u-S.done)*(D.legU+D.legL)*(1-S.w)*(S.to===null?1:0);S.done=u;
   const R=actorRight(A.yaw),Fw=actorFwd(A.yaw),tz=m.id==='crouch'?0:c.travel[1];A.x=clamp(A.x+(R[0]*c.travel[0]+Fw[0]*tz)*d,-7,7);A.z=clamp(A.z+(R[2]*c.travel[0]+Fw[2]*tz)*d,-5,5.2)}
  // the full take: move the player exactly along the captured path
- if(m.full&&m.id!=='full_run'){const d=(D.legU+D.legL)*(1-clamp(speed/1.5,0,1)),x=(row(S.f)[39]-row(before)[39])*d*(S.mir?-1:1),z=(row(S.f)[40]-row(before)[40])*d,R=actorRight(A.yaw),Fw=actorFwd(A.yaw);
+ if(m.full&&m.id!=='full_run'){const d=(D.legU+D.legL)*(S.to===null?1-clamp(speed/1.5,0,1):0),x=(row(S.f)[39]-row(before)[39])*d*(S.mir?-1:1),z=(row(S.f)[40]-row(before)[40])*d,R=actorRight(A.yaw),Fw=actorFwd(A.yaw);
   A.x=clamp(A.x+R[0]*x+Fw[0]*z,-7,7);A.z=clamp(A.z+R[2]*x+Fw[2]*z,-5,5.2)}
  // a real step: one foot goes first, the other follows, and the planted foot stays put on the floor
  const st=own(m)?null:STEP[m.id];
@@ -182,7 +192,7 @@ h.step=function(dt,A,k,style){
  const events=ball.hit!==undefined&&ball.hit>before&&ball.hit<=S.f?['bounce']:[],out={E:null,events,push:null,pose,holdGlide:false,finished:null};
  const id=A.character.model;
  if(!m.full&&id!=='custom'&&models[id]?.ready)out.pose={b:pose.b.map((v,i)=>i===3?v+BEND:v),h:pose.h};
- if(this.move&&!this.move.pushed&&S.f>(m.a+m.b)/2){this.move.pushed=true;out.push={side:0,fwd:0}}
+ if(this.move&&!this.move.pushed&&S.f>min((m.a+m.b)/2,readyAt(m)-1)){this.move.pushed=true;out.push={side:0,fwd:0}}
  if(S.f>=m.b){if(m.id!=='idle')out.finished=this.name;if(m.id==='full_spin'){after=true;ran=false}
   start(this,m.id==='full_run'&&ran&&!this.queue[0]?m:rest)}
  return out};
