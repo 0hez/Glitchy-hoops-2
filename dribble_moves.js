@@ -1,5 +1,5 @@
 'use strict';
-// Only Spin and Half Spin are rebuilt here (from reference clips). Every other move plays the original capture.
+// Hand-built versions of the mocap package moves. Wide Cross and Crouch Cross stay as captured.
 // Each ball key is [time 0..1, x, height, z, who]. +x is the side the move STARTS on.
 // who: 0 = starting hand, 1 = other hand, 'f' = bounce on the floor. The hand is always built around the ball.
 window.MCA=(()=>{
@@ -9,14 +9,38 @@ const SQUARE=[[0,.24,.04,0,-.24,-.02,0],[1,.24,.04,0,-.24,-.02,0]];
 const SPLIT=[.24,-.34,0,-.24,.38,0],FLIPPED=[.24,.38,0,-.24,-.34,0];
 const CROSS=[[0,.43,.84,.2,0],[.2,.42,.9,.28,0],[.5,0,F,.46,F],[.8,-.43,.82,.28,1],[1,-.43,.84,.2,1]];
 const M={
- // Spin, from the 2K26 basic spin clip: drop low, plant the off foot, swing the ball-side leg round, ball on the hip, hand off late
- spin:{dur:.92,to:1,crouch:.4,lean:.16,travel:[-.12,.55],turn:u=>Math.PI*2*clamp((u-.04)/.92,0,1),
-  feet:[[0,.24,.04,0,-.24,-.02,0],[.14,.36,-.14,0,-.1,.1,0],[.34,.46,-.2,.12,-.07,.04,0],[.54,.4,.1,.15,-.07,.02,0],[.72,.3,.24,0,-.1,0,0],[.86,.26,.02,0,-.28,.22,.09],[1,.24,.04,0,-.24,-.02,0]],
-  ball:[[0,.43,.82,.2,0],[.14,.47,.72,.12,0],[.32,.46,.68,-.02,0],[.6,.42,.7,0,0],[.74,.24,.54,.2,0],[.84,0,F,.42,F],[.93,-.4,.62,.28,1],[1,-.43,.82,.2,1]]},
- // Half Spin, from the 2K26 half spin clip: low dribble, long plant step, half turn with the ball gathered, snap back and explode
- turn:{dur:1,to:0,crouch:.42,lean:.22,travel:[.2,.55],turn:u=>Math.PI*Math.sin(Math.PI*u),
-  feet:[[0,.24,.04,0,-.24,-.02,0],[.2,.28,-.22,0,-.18,.36,.08],[.38,.34,-.2,.1,-.1,.14,0],[.55,.36,.14,0,-.12,.06,0],[.72,.28,-.18,0,-.24,.3,.12],[.86,.26,-.34,0,-.22,.46,0],[1,.24,.04,0,-.24,-.02,0]],
-  ball:[[0,.43,.82,.2,0],[.12,.5,.62,.28,0],[.22,.54,F,.26,F],[.34,.46,.7,.08,0],[.54,.42,.78,.02,0],[.68,.47,.68,.2,0],[.8,.56,F,.44,F],[.9,.5,.58,.36,0],[1,.43,.82,.2,0]]}};
+ cross:{dur:.5,to:1,crouch:.17,ball:CROSS,lean:.08,twist:-.18,travel:[-.3,0]},
+ low:{dur:.5,to:1,crouch:.34,ball:[[0,.43,.72,.22,0],[.2,.45,.56,.32,0],[.5,0,F,.46,F],[.78,-.45,.54,.32,1],[1,-.43,.74,.2,1]],lean:.14,travel:[-.35,0]},
+ between:{dur:.56,to:1,crouch:.3,feet:[[0,.24,.04,0,-.24,0,0],[.2,...SPLIT],[.82,...SPLIT],[1,.24,.04,0,-.24,0,0]],
+  ball:[[0,.43,.8,.22,0],[.24,.4,.66,.24,0],[.52,0,F,.02,F],[.78,-.43,.62,-.2,1],[1,-.44,.8,.14,1]]},
+ between2:{dur:.66,to:1,crouch:.3,feet:[[0,...FLIPPED],[.1,.25,.14,.09,-.25,-.1,.09],[.24,...SPLIT],[.85,...SPLIT],[1,.24,.04,0,-.24,0,0]],
+  ball:[[0,.45,.8,.2,0],[.34,.4,.66,.24,0],[.58,0,F,.02,F],[.82,-.43,.62,-.2,1],[1,-.44,.8,.14,1]]},
+ double:{dur:1,to:0,crouch:.3,feet:[[0,.24,.04,0,-.24,0,0],[.1,...SPLIT],[.44,...SPLIT],[.53,.26,.02,.09,-.26,.02,.09],[.62,...FLIPPED],[.9,...FLIPPED],[1,.24,.04,0,-.24,0,0]],
+  ball:[[0,.43,.8,.22,0],[.12,.4,.66,.24,0],[.28,0,F,.02,F],[.42,-.45,.62,-.18,1],[.52,-.52,.72,.06,1],[.62,-.4,.66,.24,1],[.77,0,F,.02,F],[.91,.43,.62,-.2,0],[1,.44,.8,.14,0]]},
+ behind:{dur:.62,to:1,crouch:.2,lean:-.14,ball:[[0,.45,.86,.08,0],[.2,.45,.88,-.24,0],[.32,.32,.82,-.42,0],[.54,0,F,-.52,F],[.76,-.36,.8,-.38,1],[.88,-.5,.82,-.08,1],[1,-.44,.84,.18,1]]},
+ wrap:{dur:.62,to:1,crouch:.16,lean:-.16,ball:[[0,.45,.92,.14,0],[.18,.48,.96,-.16,0],[.36,.26,.98,-.38,0],[.5,0,.98,-.42,0],[.56,-.04,.98,-.42,1],[.7,-.3,.97,-.37,1],[.85,-.49,.93,-.14,1],[1,-.44,.84,.18,1]]},
+ spin:{dur:1.05,to:1,crouch:.13,lean:-.06,body:[.03,.05,.16],turn:u=>Math.PI*2*u,
+  feet:[[0,.22,.04,0,-.22,-.02,0],[.18,.24,-.08,0,-.12,.06,0],[.38,.3,-.12,.08,-.1,.02,0],[.58,.24,.08,.07,-.1,0,0],[.76,.2,.12,0,-.16,.02,.07],[1,.22,.04,0,-.22,-.02,0]],
+  ball:[[0,.42,.94,.2,0],[.1,.44,.9,.18,0],[.2,.5,F,.16,F],[.32,.46,.92,.04,0],[.55,.42,.96,0,0],[.7,.3,.84,.16,0],[.82,0,F,.4,F],[.92,-.4,.82,.26,1],[1,-.43,.94,.2,1]]},
+ turn:{dur:.95,to:0,crouch:.14,lean:-.05,body:[.05,.06,.14],turn:u=>Math.PI*Math.sin(Math.PI*u),
+  feet:[[0,.22,.04,0,-.22,-.02,0],[.22,.24,-.1,0,-.18,.18,.07],[.45,.28,-.06,.07,-.12,.08,0],[.68,.24,.06,0,-.14,0,.06],[.84,.22,-.1,0,-.22,.18,0],[1,.22,.04,0,-.22,-.02,0]],
+  ball:[[0,.42,.94,.2,0],[.12,.48,.86,.22,0],[.24,.52,F,.2,F],[.36,.46,.9,.08,0],[.55,.42,.96,.06,0],[.7,.46,.88,.18,0],[.82,.52,F,.3,F],[.92,.47,.86,.26,0],[1,.42,.94,.2,0]]},
+ lunge:{dur:.6,to:0,crouch:.38,lean:.14,travel:[0,.6],feet:[[0,.24,.04,0,-.24,0,0],[.2,.26,-.22,0,-.24,.3,.1],[.45,.26,-.34,0,-.24,.52,0],[.78,.26,-.3,0,-.24,.46,0],[1,.24,.04,0,-.24,0,0]],
+  ball:[[0,.43,.8,.2,0],[.24,.52,.62,.28,0],[.5,.6,F,.34,F],[.76,.52,.6,.3,0],[1,.43,.82,.2,0]]},
+ hop:{dur:.58,to:1,crouch:.24,travel:[-.55,.15],ball:CROSS,feet:[[0,.24,.04,0,-.24,0,0],[.35,.3,.04,.15,-.3,0,.15],[.65,.3,.04,0,-.3,0,0],[1,.24,.04,0,-.24,0,0]]},
+ drop:{dur:.5,to:0,crouch:.38,lean:.1,feet:[[0,.24,.04,0,-.24,0,0],[.4,.32,-.18,0,-.3,.16,0],[1,.24,.04,0,-.24,0,0]],
+  ball:[[0,.43,.84,.2,0],[.2,.45,.92,.22,0],[.48,.5,F,.3,F],[.74,.5,.5,.3,0],[1,.43,.8,.2,0]]},
+ inout:{dur:.62,to:0,crouch:.22,lean:.06,twist:.2,ball:[[0,.43,.84,.22,0],[.2,.28,.9,.42,0],[.4,.06,.84,.46,0],[.64,.56,.86,.3,0],[.82,.54,F,.28,F],[1,.43,.84,.2,0]]},
+ quick:{dur:.72,to:0,crouch:.28,lean:.08,ball:[[0,.43,.82,.2,0],[.1,.42,.84,.28,0],[.26,0,F,.46,F],[.42,-.43,.72,.28,1],[.56,-.42,.82,.28,1],[.72,0,F,.46,F],[.9,.43,.72,.28,0],[1,.43,.8,.2,0]]},
+ snatch:{dur:.68,to:1,crouch:.3,lean:.16,travel:[-.3,-.7],feet:[[0,.24,.04,0,-.24,0,0],[.3,.26,0,0,-.26,.3,0],[.65,.26,.14,0,-.3,-.36,.1],[1,.24,.04,0,-.24,0,0]],
+  ball:[[0,.43,.84,.2,0],[.14,.42,.86,.3,0],[.36,0,F,.54,F],[.56,-.42,.68,.44,1],[.76,-.45,.82,.14,1],[1,-.43,.84,.18,1]]}};
+// Body motion for every move: weight sway, shoulder dip and chest turn, plus a push step where there was none
+const BODY={cross:[.13,.14,.24],low:[.11,.13,.2],between:[.07,.08,.2],between2:[.08,.09,.22],double:[.08,.08,.2],behind:[.09,.08,.26],wrap:[.07,.05,.28],
+ lunge:[.08,.1,.16],hop:[.12,.11,.18],drop:[.08,.12,.16],inout:[.14,.16,.24],quick:[.12,.13,.2],snatch:[.12,.13,.24]};
+const PUSH=[[0,.24,.04,0,-.24,-.02,0],[.2,.33,.06,0,-.24,-.02,0],[.55,.28,.02,0,-.32,.08,.07],[.8,.24,.02,0,-.35,.06,0],[1,.24,.04,0,-.24,-.02,0]];
+for(const[id,q]of Object.entries(M)){if(BODY[id]){q.body=BODY[id];q.crouch*=id==='low'?.8:.65;q.lean=(q.lean||0)*.4-.03}
+ if(!q.feet&&q.to)q.feet=PUSH}
+const SWAP=[[0,0],[.22,1],[.5,.15],[.76,-1],[1,0]],SAME=[[0,0],[.24,1],[.54,-.55],[.78,.4],[1,0]];
 const ease=t=>t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t;
 const find=(keys,u)=>{let i=0;while(i<keys.length-2&&u>keys[i+1][0])i++;return[keys[i],keys[i+1],clamp((u-keys[i][0])/(keys[i+1][0]-keys[i][0]),0,1),i]};
 function sample(id,u,D,mir){
@@ -28,6 +52,7 @@ function sample(id,u,D,mir){
  const x=(held?cr(1):lerp(a[1],b[1],t))*k*s,z=(held?cr(3):lerp(a[3],b[3],t))*k;
  const y=down?lerp(a[2]*k,BR,Math.pow(t,1.6)):up?lerp(BR,b[2]*k,1-Math.pow(1-t,1.6)):lerp(a[2],b[2],ease(t))*k;
  const ball=[x,y,z],who=held?(t<.5?a[4]:b[4]):down?a[4]:b[4];
+ const W=m.to?SWAP:SAME,[w0,w1,wt]=find(W,u),sw=lerp(w0[1],w1[1],ease(wt))*s,[sway,dip,chest]=m.body||[0,0,0];
  // hands: the palm sits on top of (and a little outside) the ball
  const at=(P,i)=>{const side=i?-1:1,n=norm([-side*.3*Math.sign(P[0]*side||1),-1,0]),f=norm([side*.1,-.25,1]);
   return{w:sub(sub(P,mul(f,.07)),mul(n,BR+.018)),f,n,pole:[-side,-.35,-.7]}};
@@ -44,9 +69,9 @@ function sample(id,u,D,mir){
  const[fa,fb,ft]=find(m.feet||SQUARE,u),fv=j=>lerp(fa[j],fb[j],ease(ft));
  const pair=[1,4].map(o=>({p:[fv(o)*k*s,D.ankle+fv(o+2)*k,fv(o+1)*k],pitch:fv(o+2)*2}));
  const feet=mir?[pair[1],pair[0]]:pair;
- const lean=.1+(m.lean||0)*bend,twist=(m.twist||0)*Math.sin(Math.PI*u)*s;
+ const lean=.1+(m.lean||0)*bend,twist=(m.twist||0)*Math.sin(Math.PI*u)*s+chest*sw;
  // turn>0 in data = away from the ball hand
  const yaw=m.turn?m.turn(ease(clamp((u-.06)/.88,0,1)))*s:0;
- return{b:{pose:{b:[crouch,0,0,lean,0,twist,0,.03],h},feet,yaw},ball:{p:ball,hand:hand(who),held},travel:[(m.travel?.[0]||0)*s,m.travel?.[1]||0]}}
+ return{b:{pose:{b:[crouch,sway*sw*k,0,lean,dip*sw,twist,0,.03],h},feet,yaw},ball:{p:ball,hand:hand(who),held},travel:[(m.travel?.[0]||0)*s,m.travel?.[1]||0]}}
 const hits=(id)=>M[id].ball.filter(q=>q[4]===F).map(q=>q[0]);
 return{moves:M,sample,hits}})();
