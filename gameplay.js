@@ -12,7 +12,10 @@ const base=cameraGoal;cameraGoal=()=>{const g=base();return ci&&playing()?{...g,
 const pill=(top,fn)=>{const b=el('button',{type:'button',onclick:fn,style:'position:fixed;z-index:31;right:10px;top:calc(env(safe-area-inset-top,0px) + '+top+'px);color:#fff;font:600 13px system-ui;border:1px solid #fff5;border-radius:20px;background:#0006;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:7px 13px'});document.body.append(b);return b};
 const cam=pill(152,()=>{ci=(ci+1)%7;put('ghh-cam',ci);flash('Camera: '+CAMS[ci][0])}),dif=pill(190,()=>{di=(di+1)%5;put('ghh-diff',di);window.DIFF=D[di];flash('Difficulty: '+D[di].n)});
 setInterval(()=>{cam.hidden=!playing();dif.hidden=game.mode=='menu';cam.textContent='🎥 '+CAMS[ci][0];dif.textContent='★ '+D[di].n},250);
-let stuck=0;
+let stuck=0,rush=null;
+const isThree=()=>Math.hypot(me.x,me.z-hoop[2])>6.6;
+// on a three he stays grounded until the ball has left your hand
+const guard=updateRival;updateRival=dt=>{const s=game.shot;if(s&&!s.released&&isThree()&&!(typeof cpu!='undefined'&&cpu))game.contest=0;guard(dt)};
 function rescue(){stuck=0;Object.assign(game,{phase:'dribble',shot:null,drive:null,meter:null,pass:null,loop:null,sizeQueue:[],freeze:0,ball:createBall()});game.handler.reset(1);game.handler.queue=[];me.burst=null;game.slide=null;input.shoot=input.dunk=false}
 const old=update;update=dt=>{AK.chance=D[di].ankle;
  // joystick follows whatever the screen shows
@@ -24,26 +27,34 @@ const old=update;update=dt=>{AK.chance=D[di].ankle;
  // ball left on its own: give it back
  const b=game.ball.p,lost=game.phase=='dribble'?Math.hypot(b[0]-me.x,b[2]-me.z)>2.2:!(game.drive&&game.drive.u<1);
  stuck=lost&&!rival.rag&&!me.ankle?stuck+dt:0;if(stuck>(game.phase=='dribble'?.7:4.5))rescue();
- // closeout: after a reaction delay he sprints at you and leaves his feet
+ // closeout on twos: after a reaction delay he sprints at you and leaves his feet (threes are handled below)
  const shot=game.shot;
- if(!shot||!attack||!hasDefender()||rival.ankle||rival.rag||rival.stun>0){rival.leap=null;return}
+ if(rush)return;
+ if(!shot||isThree()||!attack||!hasDefender()||rival.ankle||rival.rag||rival.stun>0){rival.leap=null;return}
  if(!rival.leap||rival.leap.shot!==shot)rival.leap={shot,t:0,wait:[.26,.19,.14,.1,.07][di]*(.7+Math.random()*.6),gone:false,near:Math.hypot(rival.x-me.x,rival.z-me.z)<2.1};
  const L=rival.leap;L.t+=dt;if(!L.near){rival.leap=null;rival.leap=L;return}if(L.t<L.wait||L.t>L.wait+.55)return;
  if(!L.gone){L.gone=true;rival.act={type:'block',t:0}}
  const x=me.x-rival.x,z=me.z-rival.z,g=Math.hypot(x,z)||1,s=Math.min(Math.max(0,g-.62),5.5*D[di].speed*dt)/g;rival.x+=x*s;rival.z+=z*s;rival.yaw=Math.atan2(x,z)};
 const cele=celebratePose;celebratePose=(k,Dm,t,b)=>{if(k!='stare')return cele(k,Dm,t,b);const s=Dm.k,a=Math.atan2(rival.x-me.x,rival.z-me.z)-me.yaw;
  return[{b:[.34,0,0,.34,0,0,0,.2],h:[{w:[.18*s,1.2*s,.7],f:[0,0,1],n:[0,-1,0],pole:[1,-.4,0]},b.h[1]]},Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,t/.15)]};
-// a defender who jumps into your shot knocks you backwards, then your get-up plays
+// three-pointer: ball leaves your hand, THEN the defender flies at you, you collide and fall, then get up
 let hitShot=null;const inner=update;
 update=dt=>{
  const down=!!me.ankle;if(down){input.x=input.y=0;input.shoot=input.dunk=false;input.queue=null}
  inner(dt);
- if(!playing())return;
- if(me.ankle){stepAnkle(me,me.character.dims,dt);return}
- const s=game.shot;if(!s||!s.released||s===hitShot||(typeof cpu!='undefined'&&cpu)||!hasDefender())return;
- const L=rival.leap,jumping=L&&L.shot===s&&L.gone&&L.t<L.wait+.7;
- if(!jumping||rival.rag||rival.ankle||!me.J||Math.hypot(rival.x-me.x,rival.z-me.z)>.95)return;
- hitShot=s;window.stopFlip?.();game.celebrate=null;me.yaw=Math.atan2(rival.x-me.x,rival.z-me.z);startAnkle(me,me.character.dims);sfx.floor(9)};
+ if(!playing()){rush=null;return}
+ if(me.ankle){rush=null;stepAnkle(me,me.character.dims,dt);return}
+ const s=game.shot;
+ if(s&&s.released&&s!==hitShot&&!(typeof cpu!='undefined'&&cpu)&&hasDefender()){hitShot=s;
+  if(isThree()&&!rival.rag&&!rival.ankle&&!(rival.stun>0)&&Math.hypot(rival.x-me.x,rival.z-me.z)<4.5)rush={shot:s,t:0,gone:false}}
+ if(!rush)return;
+ if(rival.rag||rival.ankle||game.phase=='dribble'){rush=null;rival.leap=null;return}
+ rush.t+=dt;if(rush.t<.08)return;
+ if(!rush.gone){rush.gone=true;rival.leap={shot:rush.shot};rival.act={type:'block',t:0}}
+ const x=me.x-rival.x,z=me.z-rival.z,g=Math.hypot(x,z)||1,step=Math.min(Math.max(0,g-.55),11*dt)/g;
+ rival.x+=x*step;rival.z+=z*step;rival.yaw=Math.atan2(x,z);
+ if(rush.t>.34&&g<.95&&me.J){rush=null;window.stopFlip?.();game.celebrate=null;me.yaw=Math.atan2(rival.x-me.x,rival.z-me.z);startAnkle(me,me.character.dims);sfx.floor(9)}
+ else if(rush.t>.8){rush=null;rival.leap=null}};
 // no possession change until everyone who was knocked down is back up
 const poss=endPossession;endPossession=(...a)=>{if(me.ankle)return;return poss(...a)};
 // no splash screen between games
