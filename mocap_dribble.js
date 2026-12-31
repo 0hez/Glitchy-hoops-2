@@ -34,7 +34,10 @@ const is3=()=>me.profile.animations.dribbleStyle==='mocap3';
 const isNew=()=>is3()||me.profile.animations.dribbleStyle==='mocap2',cur=()=>is3()?NEW3:NEW,list=()=>isNew()?cur():LIST;
 const NIDLE=NEW.find(m=>m[0].startsWith('n_pound'))||NEW[0];
 const handOf=f=>H.find(g=>g[0]>=f-1)[1];
+const own=m=>window.MCA&&window.MCA.moves[m.id]&&m.own;
 const MOVES={};for(const[id,name,a,b]of[IDLE,...LIST,...NEW,...NEW3])MOVES[id]={id,name,a,b,from:handOf(a),to:handOf(b)};
+// hand-built replacements for the moves whose captured arms put the ball through the body
+for(const[id,q]of Object.entries(window.MCA?.moves||{}))MOVES[id]={...MOVES[id],own:true,a:0,b:q.dur*FPS*SPEED,from:0,to:q.to};
 // the game's own move names (keyboard, CPU, size-ups) play the matching captured move
 const ALIAS={hesi:'drop'};
 const wrap=a=>Math.atan2(sin(a),cos(a));
@@ -125,24 +128,27 @@ h.step=function(dt,A,k,style){
  if(want){const m=isNew()?MOVES[want]||MOVES['n_'+want]||MOVES[is3()?NEW3[0][0]:'n_cross']:MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
   if(!m||m.id==='idle')this.queue.shift();
   // the same move again waits until this one finishes; a different move cancels it, once the ball is back in a hand
-  else if(idle||m.id!==S.m.id){const t=(S.f-S.m.a)/FPS,b=ballAt(S.m,S.f,S.mir,D);
+  else if(idle||m.id!==S.m.id){const t=(S.f-S.m.a)/FPS,b=own(S.m)?window.MCA.sample(S.m.id,(S.f-S.m.a)/(S.m.b-S.m.a),D,S.mir).ball:ballAt(S.m,S.f,S.mir,D);
    if(idle||(t>=.1&&(b.held||t>=.35))){this.queue.shift();
     this.hand=b.held||!S.last||!idle?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m);if(!idle)S.fade=.28}}}
  const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*SPEED*(m.id==='turn'?.85:1));this.t+=dt;
- const c=clipRow(m,S.f,S.mir),b=build(c.r,D),ball=ballAt(m,S.f,S.mir,D);
+ let c,b,ball;
+ if(own(m)){const u=(S.f-m.a)/(m.b-m.a),o=window.MCA.sample(m.id,u,D,S.mir);b=o.b;ball=o.ball;c={travel:o.travel.map(v=>v/(D.legU+D.legL))};
+  const hit=window.MCA.hits(m.id).map(v=>v*m.b).find(v=>v>before&&v<=S.f);if(hit!==undefined)ball.hit=hit}
+ else{c=clipRow(m,S.f,S.mir);b=build(c.r,D);ball=ballAt(m,S.f,S.mir,D)}
  const frame={x:A.x,z:A.z,yaw:A.yaw+b.yaw},rel=p=>local(A,toWorld(frame,p));
  let pose=b.pose,bl=rel(ball.p),yaw=b.yaw,feet=stride(b.feet.map(f=>({p:rel(f.p),pitch:f.pitch})),A,D,dt);
  // carry the player as far as the captured move travelled (the stick takes over when moving)
  if(m.id!=='idle'){const u=smooth((S.f-m.a)/(m.b-m.a)),d=(u-S.done)*(D.legU+D.legL)*(1-S.w);S.done=u;
   const R=actorRight(A.yaw),Fw=actorFwd(A.yaw),tz=m.id==='crouch'?0:c.travel[1];A.x=clamp(A.x+(R[0]*c.travel[0]+Fw[0]*tz)*d,-7,7);A.z=clamp(A.z+(R[2]*c.travel[0]+Fw[2]*tz)*d,-5,5.2)}
  // a real step: one foot goes first, the other follows, and the planted foot stays put on the floor
- const st=STEP[m.id];
+ const st=own(m)?null:STEP[m.id];
  if(st){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),body=smooth(u),lead=smooth(u/.6),trail=smooth((u-.4)/.6),k=D.k,still=1-S.w;
   const x=st[0]*k*((S.mir?1-m.to:m.to)===0?1:-1)*still,z=st[1]*k*still,d=body-S.stepped;S.stepped=body;
   const R=actorRight(A.yaw),Fw=actorFwd(A.yaw);A.x=clamp(A.x+(R[0]*x+Fw[0]*z)*d,-7,7);A.z=clamp(A.z+(R[2]*x+Fw[2]*z)*d,-5,5.2);
   if(S.lead===null)S.lead=z<0?(feet[0].p[2]<=feet[1].p[2]?0:1):(x>0?0:1);
   const plant=1-S.w;feet=feet.map((ft,i)=>{const c=i===S.lead?lead:trail;return{p:[ft.p[0]+x*(c-body)*plant,ft.p[1]+.09*sin(PI*c)*plant,ft.p[2]+z*(c-body)*plant],pitch:ft.pitch}})}
- h.grab=null;this.mc={id:m.id,held:ball.held};
+ h.grab=null;this.mc={id:m.id,held:ball.held,hand:ball.hand,own:!!own(m)};
  if(m.id==='crouch'){feet=feet.map(f=>({p:[f.p[0],D.ankle+max(0,f.p[1]-D.ankle)*.3,f.p[2]],pitch:f.pitch}));
   const t=S.f-m.a;if(t<14)h.grab={i:S.mir?0:1,held:t<=6,k:clamp((t-6)/5,0,1)}}
  // one single blend for body, ball, turn and feet, so nothing snaps apart

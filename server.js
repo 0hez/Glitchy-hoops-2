@@ -51,7 +51,7 @@ const apply=(cmd,d)=>{
   if(d.uid=='*')state.bodies=b?{'*':b}:{};else{if(b)all[d.uid]=b;else delete all[d.uid];if(Object.keys(all).length>300)return false;state.bodies=all}}
  else if(cmd=='props'&&/^[a-z0-9_]{1,16}$/i.test(d.map)&&Array.isArray(d.list)&&d.list.length<=150){
   const list=d.list.filter(o=>o&&/^[A-Za-z ]{1,20}$/.test(o.t)&&[o.x,o.z,o.s,o.r].every(Number.isFinite)&&/^#[0-9a-f]{6}$/i.test(o.c)).map(({t,x,z,r,s,c})=>({t,x:Math.round(x*100)/100,z:Math.round(z*100)/100,r:(r|0)&3,s:Math.min(4,Math.max(.3,s)),c}));
-  const all={...state.props,[d.map]:list};if(Object.keys(all).length>12||JSON.stringify(all).length>60000)return false;state.props=all}
+  const all={...state.props,[d.map]:list};if(Object.keys(all).length>20||JSON.stringify(all).length>60000)return false;state.props=all}
  else if(cmd=='cfg'&&d.cfg&&typeof d.cfg=='object')state.cfg=d.cfg;
  else if(cmd=='gift'&&d.amount>0)state.gift={id:Date.now(),amount:Math.min(100000,Math.round(d.amount))};
  else if(cmd=='restore'&&!state.rev&&d.saved){const s=d.saved;Object.assign(state,{lock:!!s.lock,msg:text(s.msg),banner:text(s.banner),cfg:s.cfg||{},world:s.world,ui:s.ui,bodies:s.bodies,props:s.props,gift:s.gift||null})}

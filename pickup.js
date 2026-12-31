@@ -71,26 +71,17 @@ const oldRender=render;render=dt=>{oldRender(dt);place()};
 // ---------- any change of mode ends the CPU game and gives the rival their own look back
 const oldStart=startMode;startMode=m=>{stop();oldStart(m);restore()};
 const oldMenu=enterMenu;enterMenu=()=>{stop();oldMenu();restore()};
-// ---------- win or lose: cutscene, then straight into the next game
+// ---------- win or lose: straight into the next game
 const oldEnd=endGame;endGame=(won,title)=>{
  if(!run||run.leaving)return oldEnd(won,title);if(game.over)return;
  const parkCourt=window.parkCourt;window.parkCourt=()=>false;try{oldEnd(won,title)}finally{window.parkCourt=parkCourt}
  $('end').hidden=true;const{where,court,to}=run;
- film.replaceChildren(el('b',{textContent:won?'You win':'You lose'}),el('div',{textContent:`${game.score} - ${game.oppScore}`}),el('div',{textContent:'Next man up…'}));film.hidden=false;
- run.timer=setTimeout(()=>{$('end').hidden=true;begin(where,court,to)},1900)};
-// ---------- a real player takes got next: the CPU walks off, then the online game starts
+ flash(`${won?'You win':'You lose'} ${game.score} - ${game.oppScore}`,'#ffd23f');
+ run.timer=setTimeout(()=>{$('end').hidden=true;begin(where,court,to)},700)};
+// ---------- a real player takes got next: the online game starts
 const oldCut=window.vsCut;window.vsCut=name=>{if(!run)oldCut(name)};
 const oldMatch=window.start1v1;window.start1v1=(host,opp)=>{
  if(!run)return oldMatch(host,opp);
- clearTimeout(run.timer);film.hidden=true;$('end').hidden=true;game.over=true;game.meter=null;
- run.leaving={t:0,host,opp,id:window.netInfo().match};flash(`${opp?.name||'A player'} has next`,'#ffd23f')};
-const oldUpdate=update;update=dt=>{
- const L=run?.leaving;if(!L)return oldUpdate(dt);
- const a=cpu?me:rival,dir=a.x<0?-1:1;L.t+=dt;game.clock+=dt;game.ball.p=[0,-20,0];
- a.vx=dir*3;a.vz=0;a.x+=a.vx*dt;a.yaw=dir*PI/2;a.phase||=0;a.J={...a.J,bones:window.parkPose(a,dt)};
- if(L.t<2.6)return;
- const{where,court,to}=run;run.leaving=null;
- if(window.netInfo().match!==L.id||!L.id)return begin(where,court,to); // they left while we were walking
- stop();oldCut(L.opp?.name);oldMatch(L.host,L.opp)};
+ clearTimeout(run.timer);$('end').hidden=true;stop();oldMatch(host,opp)};
 const ghMatch=window.ghMatch;window.ghMatch=m=>{ghMatch(m);if(run&&!m)document.body.classList.remove('online')};
 })();

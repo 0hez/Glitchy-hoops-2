@@ -25,6 +25,8 @@ const beach=()=>cv(2048,768,(g,W,H)=>{grad(g,H,['#3f7fd6','#5a9be6','#bfe0fb'],W
  fill(g,'#1e5aa8',0,H*.76,W,H*.24);for(let n=0;n<500;n++)fill(g,'#ffffff44',rnd(0,W),rnd(H*.77,H),rnd(10,60),2)});
 const teal=()=>cv(1024,512,(g,W,H)=>{grad(g,H,['#2f5f6b','#4b8594','#79b6c2'],W);g.strokeStyle='#14181c';g.lineWidth=7;for(let n=0;n<34;n++){g.beginPath();g.moveTo(rnd(0,W),0);g.lineTo(rnd(0,W),H);g.stroke()}g.strokeRect(0,0,W,H)});
 const amber=()=>cv(360,220,(g,W,H)=>{fill(g,'#d97742',0,0,W,H);g.font='900 italic 170px sans-serif';g.textAlign='center';g.fillStyle='#ffffff30';g.fillText('2K',180,170);g.strokeStyle='#fff';g.lineWidth=10;g.strokeRect(4,4,352,212);g.strokeRect(128,100,104,76)});
+// black lettering behind the hoop; the pale edge keeps it readable on the night backdrop
+const word=()=>cv(1024,256,(g,W,H)=>{g.font='900 190px system-ui';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.strokeStyle='#dbe7ff';g.lineWidth=16;g.strokeText('MYCOURT',W/2,H/2,980);g.fillStyle='#050505';g.fillText('MYCOURT',W/2,H/2,980)});
 class MyCourtManager{
  constructor(){let i=0;try{i=+localStorage.getItem(KEY)||0}catch{}this.idx=((i%3)+3)%3;this.built=-1;this.batches=[];this.solid={};this.ui()}
  boxes(){return[]}
@@ -64,14 +66,14 @@ class MyCourtManager{
   for(let y=.4;y<3;y+=.7)this.box('#3b2618',11,y,-12,2,.08,.6);for(const x of[10,12])this.box('#3b2618',x,1.4,-12,.1,2.8,.6);
   for(const s of[-.8,.8])this.box('#111316',s,7,-6.55,.1,6,.1);for(let y=4.4;y<10;y+=1)this.box('#111316',0,y,-6.55,1.7,.07,.07);
   this.wall(amber(),-.9,.9,2.9,4,-6.44,0);this.box('#b91c1c',0,3.05,-6.3,.3,.06,.3,0)}
- build(){this.dispose();seed=1+this.idx;this.map=new Map();this.solid={};this['court'+this.idx]();this.flat(floor(this.idx),-9,9,-8,12,.005,'floor');
+ build(){this.dispose();seed=1+this.idx;this.map=new Map();this.solid={};this['court'+this.idx]();const far=this.idx==2;this.wall(word(),far?-3.2:-2.6,far?3.2:2.6,far?5.7:4.55,far?7.3:5.85,far?-16.9:-9.45,0);this.flat(floor(this.idx),-9,9,-8,12,.005,'floor');
   for(const[c,m]of this.map){const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    for(const b of Object.values(m)){b.tex=tex;b.vao=gl.createVertexArray();gl.bindVertexArray(b.vao);b.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(b.d),gl.STATIC_DRAW);
     for(const[l,s,o]of[[0,3,0],[1,2,12]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,20,o)}b.n=b.d.length/5;delete b.d;this.batches.push(b)}}
   this.map=null;this.built=this.idx}
  dispose(){for(const b of this.batches){gl.deleteTexture(b.tex);gl.deleteBuffer(b.buf);gl.deleteVertexArray(b.vao)}this.batches=[]}
  program(){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,'layout(location=0)in vec3 p;layout(location=1)in vec2 u;uniform mat4 VP;uniform float flip;out vec3 w;out vec2 v;void main(){w=vec3(p.x,p.y*flip,p.z);v=u;gl_Position=VP*vec4(w,1.);}'],
-   [gl.FRAGMENT_SHADER,'in vec3 w;in vec2 v;uniform sampler2D t;uniform float lit;uniform vec3 tint;out vec4 o;void main(){vec3 b=pow(texture(t,v).rgb,vec3(2.2));if(lit>.5){vec3 n=normalize(cross(dFdx(w),dFdy(w)));b*=tint*(.75+.35*abs(dot(n,normalize(vec3(.4,.8,.45)))));}o=vec4(pow(b,vec3(1./2.05)),0.);}']]){const h=gl.createShader(t);gl.shaderSource(h,'#version 300 es\nprecision highp float;'+s);gl.compileShader(h);gl.attachShader(p,h)}gl.linkProgram(p);return p}
+   [gl.FRAGMENT_SHADER,'in vec3 w;in vec2 v;uniform sampler2D t;uniform float lit;uniform vec3 tint;out vec4 o;void main(){vec4 s=texture(t,v);if(s.a<.5)discard;vec3 b=pow(s.rgb,vec3(2.2));if(lit>.5){vec3 n=normalize(cross(dFdx(w),dFdy(w)));b*=tint*(.75+.35*abs(dot(n,normalize(vec3(.4,.8,.45)))));}o=vec4(pow(b,vec3(1./2.05)),0.);}']]){const h=gl.createShader(t);gl.shaderSource(h,'#version 300 es\nprecision highp float;'+s);gl.compileShader(h);gl.attachShader(p,h)}gl.linkProgram(p);return p}
  draw(VP){const was=gl.getParameter(gl.CURRENT_PROGRAM),cull=gl.isEnabled(gl.CULL_FACE);gl.activeTexture(gl.TEXTURE0);const old=gl.getParameter(gl.TEXTURE_BINDING_2D);
   if(this.built!=this.idx)this.build();this.pg||=this.program();const U=n=>gl.getUniformLocation(this.pg,n);gl.useProgram(this.pg);gl.disable(gl.CULL_FACE);
   gl.uniformMatrix4fv(U('VP'),false,VP);gl.uniform3fv(U('tint'),[[.75,.8,1.15],[1.15,1.03,.9],[1.05,.98,.9]][this.idx]);

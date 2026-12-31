@@ -159,11 +159,11 @@ present=(view,dof)=>{const show=game.mode=='mypark'&&PORTAL[0]<900,q=show&&view.
 let cut=null;
 const hop=el('div',{id:'walkoff',hidden:true});document.body.append(hop);
 style.textContent+=`#walkoff{position:fixed;inset:0;z-index:60;pointer-events:none}#walkoff[hidden]{display:none}#walkoff button{pointer-events:auto;position:absolute;left:20%;right:20%;bottom:3vh;padding:16px;border:0;border-radius:30px;background:#e0243a;color:#fff;font:900 18px system-ui}`;
-// leaving a shootaround: cutscene from the court, out past the same GOT NEXT spot you stepped on
+// leaving a shootaround: straight out past the same GOT NEXT spot you stepped on
 window.leaveShootaround=()=>{const u=used,c=window.parkCourt();if(!u||!c||u.c[1]!=c[1]||u.c[2]!=c[2])return backToPark();
- const d=side(c[1]);backToPark();camYaw=0;me.place(c[1]+d*5,c[2]+u.z,d*PI/2);spotArmed=false;stroll={t:0,turn:0,left:4.8,speed:1.9,d,from:me.yaw,scene:true};hop.hidden=false};
+ const d=side(c[1]);backToPark();camYaw=0;me.place(c[1]+d*9,c[2]+u.z,d*PI/2);spotArmed=false};
 window.walkOff=()=>{const[x,z]=off,court=COURTS.find(c=>c[1]==x&&c[2]==z);if(!court)return;const d=Math.sign(last[1]-z)||1;
- backToPark();camYaw=0;me.place(x,z,d>0?0:PI);cut={t:0,d};hop.hidden=false;};
+ backToPark();camYaw=0;me.place(x,z+d*10,d>0?0:PI)};
 window.parkCourt=()=>fromPark&&COURTS.find(c=>c[1]==off[0]&&c[2]==off[1]);
 window.shootAround=()=>{const c=parkCourt();at=c;window.ghOnline=map+':'+c[0];join('practice');window.net.connect()};
 const walkUp=update;
@@ -238,7 +238,7 @@ css.textContent=`#dsign{position:fixed;left:0;top:0;z-index:1;color:#fff;font:90
 #shop .c{min-width:0;overflow:hidden;background:#222429;border:3px solid #222429;color:#fff;padding:0;font:inherit;min-height:104px;display:flex;flex-direction:column;justify-content:flex-end}#shop .c.on{border-color:#ffe81a}
 #shop .c canvas{width:100%;height:96px;object-fit:contain}#shop .c span{background:#fff;color:#111;padding:4px}#shop .c b{padding:4px;color:#d8ff4a}#shop .c.on b{background:#ffe81a;color:#000}
 #shop .r{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}#shop .r canvas{width:100%;flex:1;min-height:0;object-fit:contain}#shop .v{background:#0b1244;padding:6px 10px;border-radius:6px}`;
-const fade=document.body.appendChild(el('div',{id:'fade'}));sign=document.body.appendChild(el('div',{id:'dsign',innerHTML:'DRIP DISTRICT<br><small>MAIN ST. CLOTHING</small>',hidden:true}));
+const fade=document.body.appendChild(el('div',{id:'fade'}));sign=document.body.appendChild(el('div',{id:'dsign',innerHTML:'SHOP',hidden:true}));
 // front view painter: draws the real 3D meshes (farthest triangles first)
 function paint(cv,layers){const x=cv.getContext('2d'),T=[];let lo=[9,9],hi=[-9,-9];x.clearRect(0,0,cv.width,cv.height);
  const cr=Math.cos(cv.rot||0),sr=Math.sin(cv.rot||0);
@@ -274,7 +274,7 @@ function shop(sec,pick,page){const p=me.profile,box_=document.getElementById('sh
   color=(label,value,set)=>el('label',{style:'display:flex;flex-direction:column;align-items:center;gap:2px'},el('input',{type:'color',value,style:'width:40px;height:32px',oninput:e=>{set(e.target.value);repaint()}}),label),
   it_=slot&&DATA.clothing[slot][pick],bar=el('div',{style:'display:flex;justify-content:space-around;padding:6px'},color('Skin',p.look.skin,v=>p.look.skin=v));
  if(p.colors[pick]&&(!it_.price||p.owned.includes(pick)))bar.append(...p.colors[pick].map((c,i)=>color(['Main','Trim','Accent'][i],c,v=>p.colors[pick][i]=v)));
- box_.replaceChildren(el('div',{className:'l'},el('h3',{textContent:drip?DRIPS[sec]:slot?'CLASSIC '+NAMES[slot]:'DRIP DISTRICT'}),grid,...(drip?[pager]:[]),bar,btn('Back',slot?()=>shop():out)),el('div',{className:'r'},el('div',{className:'v',textContent:'🪙 '+p.vc+' VC'}),you));
+ box_.replaceChildren(el('div',{className:'l'},el('h3',{textContent:drip?DRIPS[sec]:slot?'CLASSIC '+NAMES[slot]:'SHOP'}),grid,...(drip?[pager]:[]),bar,btn('Back',slot?()=>shop():out)),el('div',{className:'r'},el('div',{className:'v',textContent:'🪙 '+p.vc+' VC'}),you));
  const worn={...p.equipped,...(slot?{[slot]:pick}:{})},draw=()=>paint(you,wear(worn)),chip=(v,label,set)=>el('input',{type:'color',value:v,'aria-label':label,style:'width:34px;height:34px;padding:0;border:0',oninput:e=>{set(e.target.value);saveProfile();draw()},onchange:()=>me.character.build(p)});
  let dx=null;you.style.touchAction='none';you.onpointerdown=e=>{dx=e.clientX;you.setPointerCapture(e.pointerId)};you.onpointermove=e=>{if(dx===null)return;you.rot=(you.rot||0)+(e.clientX-dx)*.015;dx=e.clientX;draw()};you.onpointerup=you.onpointercancel=()=>dx=null;
  draw()}

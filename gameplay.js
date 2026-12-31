@@ -23,7 +23,7 @@ const old=update;update=dt=>{AK.chance=D[di].ankle;
  if(!playing()||game.over){stuck=0;return}
  // ball left on its own: give it back
  const b=game.ball.p,lost=game.phase=='dribble'?Math.hypot(b[0]-me.x,b[2]-me.z)>2.2:!(game.drive&&game.drive.u<1);
- stuck=lost?stuck+dt:0;if(stuck>(game.phase=='dribble'?.7:4.5))rescue();
+ stuck=lost&&!rival.rag&&!me.ankle?stuck+dt:0;if(stuck>(game.phase=='dribble'?.7:4.5))rescue();
  // closeout: after a reaction delay he sprints at you and leaves his feet
  const shot=game.shot;
  if(!shot||!attack||!hasDefender()||rival.ankle||rival.rag||rival.stun>0){rival.leap=null;return}
@@ -33,6 +33,21 @@ const old=update;update=dt=>{AK.chance=D[di].ankle;
  const x=me.x-rival.x,z=me.z-rival.z,g=Math.hypot(x,z)||1,s=Math.min(Math.max(0,g-.62),5.5*D[di].speed*dt)/g;rival.x+=x*s;rival.z+=z*s;rival.yaw=Math.atan2(x,z)};
 const cele=celebratePose;celebratePose=(k,Dm,t,b)=>{if(k!='stare')return cele(k,Dm,t,b);const s=Dm.k,a=Math.atan2(rival.x-me.x,rival.z-me.z)-me.yaw;
  return[{b:[.34,0,0,.34,0,0,0,.2],h:[{w:[.18*s,1.2*s,.7],f:[0,0,1],n:[0,-1,0],pole:[1,-.4,0]},b.h[1]]},Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,t/.15)]};
+// a defender who jumps into your shot knocks you backwards, then your get-up plays
+let hitShot=null;const inner=update;
+update=dt=>{
+ const down=!!me.ankle;if(down){input.x=input.y=0;input.shoot=input.dunk=false;input.queue=null}
+ inner(dt);
+ if(!playing())return;
+ if(me.ankle){stepAnkle(me,me.character.dims,dt);return}
+ const s=game.shot;if(!s||!s.released||s===hitShot||(typeof cpu!='undefined'&&cpu)||!hasDefender())return;
+ const L=rival.leap,jumping=L&&L.shot===s&&L.gone&&L.t<L.wait+.7;
+ if(!jumping||rival.rag||rival.ankle||!me.J||Math.hypot(rival.x-me.x,rival.z-me.z)>.95)return;
+ hitShot=s;window.stopFlip?.();game.celebrate=null;me.yaw=Math.atan2(rival.x-me.x,rival.z-me.z);startAnkle(me,me.character.dims);sfx.floor(9)};
+// no possession change until everyone who was knocked down is back up
+const poss=endPossession;endPossession=(...a)=>{if(me.ankle)return;return poss(...a)};
+// no splash screen between games
+window.vsCut=()=>{};
 // heavy slam: floor-shaking thud, rim bang, then the rim and glass rattling
 sfx.slam=()=>{tone(130,34,.5,.9);tone(75,28,.7,.8);noise(.14,.9,260,.8);noise(.09,.6,1400,1.5);tone(520,470,.45,.22,'triangle',.02);tone(910,860,.3,.1,'square',.03);for(let i=1;i<6;i++)noise(.05,.3/i,2600,4,.07*i)};
 })();

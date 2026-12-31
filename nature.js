@@ -27,7 +27,7 @@ natLoad('palm','models/palm.bin','models/palm.png',1,4);
 natLoad('water','models/water.bin','models/water.jpg',0,5);
 // lu = [VP, eye] for the current draw pass (set by the park scene)
 function natDraw(q,lu){const m=NAT[q.nat];if(!m||!m.tex||!lu)return;
- natProg.use({VP:lu[0],eye:lu[1],M:identity3,P:q.p,S:q.S,col:q.col,cut:m.cut});
+ natProg.use({VP:lu[0],eye:lu[1],M:q.M||identity3,P:q.p,S:q.S,col:q.col,cut:m.cut});
  gl.uniform1i(natProg.loc('tx'),m.unit);gl.activeTexture(gl.TEXTURE0+m.unit);gl.bindTexture(gl.TEXTURE_2D,m.tex);
  const cull=gl.isEnabled(gl.CULL_FACE);gl.disable(gl.CULL_FACE);
  gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,m.type,0);gl.bindVertexArray(null);

@@ -27,12 +27,13 @@ Pool:['#1aa7d9',[B(0,.1,0,5,.2,3,STONE,9),B(0,.22,0,4.5,.05,2.5,0,7),[-.3,.3].ma
 'Food truck':['#19a58c',[B(0,1.5,0,3.8,2,1.9,0),B(-.3,1.7,.97,2,.8,.05,DARK),B(-.3,1.25,1.15,2.2,.1,.45,WHITE),B(-.3,2.3,1.25,2.3,.08,.7,[.8,.2,.05]),B(1.45,1.9,0,.95,.65,1.94,GLAZE),S(-.3,2.85,0,1.1,.6,.8,[.8,.45,.12],9),[-1.3,1.3].flatMap(x=>[...W(x,.45,.95,.85),...W(x,.45,-.95,.85)])]],
 Statue:['#c9a13b',[B(0,.5,0,1.4,1,1.4,STONE,9),legs(.18,0,1,.22,0).slice(0,4).map((p,i)=>{p=[...p];p[2]=1.5;return p}),S(0,2.4,0,.7,1,.45,0,9),S(0,3.15,0,.45,.48,.45,0,9),C(.48,2.95,0,.16,1,.16,0),C(-.45,2.4,0,.16,.9,.16,0),S(.48,3.6,0,.55,.55,.55,[.75,.25,.03],9)]],
 Rocket:['#e8e8ee',[C(0,3,0,1.4,4,1.4,0),K(0,5.8,0,1.4,1.6,1.4,[.7,.05,.03]),S(0,3.8,.68,.5,.5,.12,GLAZE,7),[[.8,0],[-.8,0],[0,.8],[0,-.8]].map(([x,z])=>B(x,1.2,z,x?.6:.12,1.4,z?.6:.12,[.7,.05,.03])),K(0,.6,0,1,.8,1,[1,.5,.05],7)]]};
+ITEMS.Palm=['#ffffff',[]];const PALM_H=7;
 const flat=a=>typeof a[0]=='string'?[a]:a.flatMap(flat);for(const k in ITEMS)ITEMS[k][1]=flat(ITEMS[k][1]);
 const lin=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255)**2.2);
 let all={},undo=[],redo=[],sel=-1,open=false,cam=null,drag=null;try{all=JSON.parse(localStorage.getItem('ghh-props'))||{}}catch{}
-const map=()=>window.parkInfo().map,list=()=>all[map()]||(all[map()]=[]),store=()=>{try{localStorage.setItem('ghh-props',JSON.stringify(all))}catch{}};
+const court=()=>document.body.classList.contains('mycourt'),map=()=>court()?'mycourt'+window.lodge.idx:window.parkInfo().map,list=()=>all[map()]||(all[map()]=[]),store=()=>{try{localStorage.setItem('ghh-props',JSON.stringify(all))}catch{}};
 const key=()=>{try{return localStorage.getItem('ghh-admin')||''}catch{return''}};
-let queued=new Set(),timer=0,sent=0;
+let queued=new Set(),timer=0,sent=0,lastMap='';
 // at most one send every 150 ms, so dragging shows live without flooding the server
 const publish=()=>{timer=0;if(!window.net?.ready())return;for(const m of queued)window.net.send({t:'admin',key:key(),cmd:'props',map:m,list:all[m]||[]});queued.clear();sent=Date.now()};
 const save=()=>{store();if(!key())return;queued.add(map());if(!timer)timer=setTimeout(publish,150)};
@@ -42,6 +43,7 @@ const Y90=[0,0,-1,0,1,0,1,0,0],turn=(x,z,r)=>[[x,z],[z,-x],[-x,-z],[-z,x]][r];
 const mul=(a,b)=>[0,1,2].flatMap(c=>[0,1,2].map(r=>a[r]*b[c*3]+a[3+r]*b[c*3+1]+a[6+r]*b[c*3+2]));
 window.drawProps=()=>{const mesh={B:cube,S:sphere,C:cyl,K:cone,W:cyl};
  list().forEach((o,n)=>{const it=ITEMS[o.t];if(!it)return;const col=lin(o.c);let R=identity3;for(let i=0;i<o.r;i++)R=mul(Y90,R);
+  if(o.t=='Palm'){const h=PALM_H*o.s/5.37;if(cam)natDraw({nat:'palm',p:[o.x,0,o.z],S:[h,h,h],M:R,col},[cam.VP,cam.eye])}
   for(const[sh,x,y,z,w,h,d,c,id=6,st=0]of it[1]){const[a,b]=turn(x,z,o.r),p=[o.x+a*o.s,y*o.s,o.z+b*o.s];obj.use({style:st});
    if(id==4)drawObj(cube,p,(o.r%2?[d,h,w]:[w,h,d]).map(v=>v*o.s),4,identity3,c||col);
    else drawObj(mesh[sh],p,[w*o.s,h*o.s,d*o.s].map(v=>sh=='S'?v/2:v),id,sh=='W'?mul(R,[1,0,0,0,0,1,0,-1,0]):R,c||col)}
@@ -66,7 +68,7 @@ function draw(){bar.hidden=!open;bar.style.display=open?'':'none';if(!open)retur
 function ground(px,py){const m=cam.VP,h=[0,1,3].map(r=>[m[r],m[8+r],m[12+r]]),v=[px/innerWidth*2-1,1-py/innerHeight*2,1];
  const det=a=>a[0][0]*(a[1][1]*a[2][2]-a[1][2]*a[2][1])-a[0][1]*(a[1][0]*a[2][2]-a[1][2]*a[2][0])+a[0][2]*(a[1][0]*a[2][1]-a[1][1]*a[2][0]),D=det(h);
  const[x,z,w]=[0,1,2].map(c=>det(h.map((r,i)=>r.map((a,j)=>j==c?v[i]:a)))/D);return w>0?[x/w,z/w]:null}
-const world=drawWorld;drawWorld=(c,s)=>{cam=c;world(c,s)};
+const world=drawWorld;drawWorld=(c,s)=>{cam=c;world(c,s);if(court()){obj.use({VP:c.VP,eye:c.eye,ball:s.ball,pl:s.a,pl2:s.b,style:0});window.drawProps()}};
 addEventListener('pointerdown',e=>{if(!open||!cam||e.target.id!='c')return;let best=-1,near=70;
  list().forEach((o,i)=>{for(const y of[0,1.2*o.s,3*o.s]){const p=cam.project([o.x,y,o.z]);if(!p)continue;const d=Math.hypot(p[0]-e.clientX,p[1]-e.clientY);if(d<near){near=d;best=i}}});
  if(best<0)return;e.preventDefault();e.stopImmediatePropagation();sel=best;const g=ground(e.clientX,e.clientY),o=list()[best];
@@ -75,7 +77,7 @@ addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.id)return;e.stopI
  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;const g=ground(e.clientX,e.clientY),o=list()[sel];if(!g||!o)return;
  if(!drag.moved){snap();drag.moved=true}o.x=Math.max(-75,Math.min(75,g[0]+drag.dx));o.z=Math.max(-55,Math.min(95,g[1]+drag.dz));save()},true);
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(!drag||e.pointerId!=drag.id)return;e.stopImmediatePropagation();if(drag.moved)save();drag=null;draw()},true);
-setInterval(()=>{const park=game.mode=='mypark'&&!document.body.classList.contains('mycourt')&&!selecting;opener.hidden=!park||open||!key();if(queued.size&&!timer)publish();if((!park||!key())&&open){open=false;sel=-1;draw()}},300);
+setInterval(()=>{const park=(game.mode=='mypark'||court())&&!selecting;opener.style.top=court()?'calc(env(safe-area-inset-top,0px) + 160px)':'';if(map()!=lastMap){lastMap=map();sel=-1;undo=[];redo=[];if(open)draw()}opener.hidden=!park||open||!key();if(queued.size&&!timer)publish();if((!park||!key())&&open){open=false;sel=-1;draw()}},300);
 // the ball waits for the backflip to finish
 const poss=endPossession;endPossession=(...a)=>{if(!window.flipping?.())return poss(...a)};
 css.textContent+='html body #pad button[data-a=shoot],html body #pad button[data-a=dunk]{display:block!important}html body #pad button.pick{width:34px!important;height:30px!important;opacity:.75;font-size:15px!important}';

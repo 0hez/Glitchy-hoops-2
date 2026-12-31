@@ -34,7 +34,7 @@ function poseFbx(D,limbs,yaw,x,z,t){
 (()=>{const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 window.crawling=()=>false;
 let on=get('ghh-flip',true),flip=null;
-window.flipping=()=>!!flip;
+window.flipping=()=>!!flip;window.stopFlip=()=>{flip=null};
 window.startFlip=()=>{flip={t:0,shot:null,wait:0}};
 window.backflipMove={on:()=>on,set:v=>put('ghh-flip',on=v),label:()=>'Backflip'};
 addEventListener('load',()=>{

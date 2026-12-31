@@ -71,11 +71,14 @@ function step(g,dt){
  const d=g.d;if(g.hit&&!d.fell){hangStep(dt,B.character.dims,B,A,d,g.ball);return}
  if(B.rag){ragdollStep(dt,B.character.dims,B,A,d);return}
  if(B.ankle){stepAnkle(B,B.character.dims,dt);return}
+ if(g.state=='flip')apart(A,B);
  const S=g.seen||(g.seen=[A.x,A.z]),lag=Math.min(1,dt*2.4);S[0]+=(A.x-S[0])*lag;S[1]+=(A.z-S[1])*lag;
  const dx=hoop[0]-A.x,dz=hoop[2]-A.z,l=Math.hypot(dx,dz)||1,gap=Math.min(1,l*.5),meet=g.state=='dunk'&&g.contact;
  move(B,meet?hoop[0]:S[0]+dx/l*gap,meet?hoop[2]+.9:S[1]+dz/l*gap,g.state=='flip'?0:2.8,dt);B.yaw=Math.atan2(A.x-B.x,A.z-B.z);
+ if(!g.hit)apart(A,B);
  const up=g.state=='shot'?Math.sin(Math.min(1,g.t/g.st.len)*PI):meet?Math.sin(Math.min(1,g.t/1.5)*PI):0,jump=up>.6?(up-.6)*.9:0;
  solve(B,B.blender.apply('guard',defensePose(B.character.dims.k,g.clock,up),dt),jump,dt,[],jump>.03?jump:null)}
+function apart(A,B,gap=.7){const x=B.x-A.x,z=B.z-A.z,d=Math.hypot(x,z);if(d>=gap)return;const n=d>.001?[x/d,z/d]:[0,-1];B.x=A.x+n[0]*gap;B.z=A.z+n[1]*gap}
 function next(g,scored){const A=g.p[g.o];if(!scored)g.o=1-g.o;g.seen=null;g.hit=0;g.p[g.o].handler.reset(1);A.handler.reset(1);plan(g)}
 // a net under every rim, batched into one draw; it flares when a basket drops
 const rest=(()=>{const n=createNet();return n.lines.flat().map(i=>Array.from(n.pts[i].p))})();
@@ -105,7 +108,7 @@ window.nearCourt=()=>{if(game.mode!='mypark'||selecting||document.body.classList
  let best=-1,d=13;window.parkApi.C.forEach((c,i)=>{const q=Math.hypot(me.x-c[1],me.z-c[2]);if(q<d){d=q;best=i}});return best};
 window.clearCourt=i=>{if(i!==window.nearCourt()){flash('Walk closer to that court first');return}const id=courtId(i);if(cleared[id])delete cleared[id];else{cleared[id]=1}try{localStorage.setItem('ghh-clear',JSON.stringify(cleared))}catch{}};
 // ---------- people hanging around and strolling the park
-const MAX=16,walkers=[];let want=6,walkMap='';try{const n=localStorage.getItem('ghh-npcs');if(n!=null&&localStorage.getItem('ghh-admin'))want=Math.min(MAX,Math.max(0,+n||0))}catch{}
+const MAX=16,walkers=[];window.npcList=()=>walkers;let want=6,walkMap='';try{const n=localStorage.getItem('ghh-npcs');if(n!=null&&localStorage.getItem('ghh-admin'))want=Math.min(MAX,Math.max(0,+n||0))}catch{}
 const onCourt=(x,z)=>window.parkApi.C.find(c=>Math.abs(x-c[1])<8.3&&Math.abs(z-c[2])<8.8);
 function free(){const[x0,x1,z0,z1]=window.parkApi.B;for(let i=0;i<60;i++){const x=x0+1+Math.random()*(x1-x0-2),z=z0+1+Math.random()*(z1-z0-2);if(!onCourt(x,z))return[x,z]}return[x0+1,z0+1]}
 let anchors=[];

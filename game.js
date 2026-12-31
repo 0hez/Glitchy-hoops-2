@@ -212,6 +212,9 @@ function dribbleStep(dt,prof){
  for(const e of r.events)if(e=='bounce'&&game.mode!='menu'&&ui.screen=='play'&&document.getElementById('sel')?.hidden!==false)sfx.dribble();
  game.ball.p=[...game.handler.world];game.ball.w=[9,0,0];game.ball.spin=mmul(axisAngle(actorRight(me.yaw),-7*dt),game.ball.spin);
  return r}
+// push a dribbled ball out of the torso and legs
+function clearBody(p,J){const away=(a,c,r)=>{const d=sub(c,a),t=clamp(dot(sub(p,a),d)/(dot(d,d)||1),0,1),q=add(a,d,t),o=sub(p,q),l=len(o),need=r+BR*.85;if(l<need&&l>1e-4){const n=add(q,o,need/l);p[0]=n[0];p[1]=n[1];p[2]=n[2]}};
+ for(let n=0;n<2;n++){away(J.pelvis,J.neck,.14);for(const[hip,kn,an]of J.legs){away(hip,kn,.08);away(kn,an,.055)}}}
 function updatePlayer(dt){me.cap=null;
  const D=me.character.dims,k=D.k,an=me.profile.animations;let pose,key,jump=0,yawAdd=0,events=[],air=null,legs=null;
  const driving=()=>game.drive&&game.drive.u<1;
@@ -266,7 +269,7 @@ function updatePlayer(dt){me.cap=null;
  else{pose=relaxedPose(k,hypot(me.vx,me.vz),game.clock);key='idle';
   if(game.phase=='pass'){const w=game.pass.t;pose=mixPose(pose,{b:[.12,0,0,.18,0,0,0,0],h:[grip([.2,1.05*k,.42],[1,.2,0],1,[0,.2,1]),grip([.2,1.05*k,.42],[-1,.2,0],-1,[0,.2,1])]},smooth(w*1.6))}}
  if(game.phase=='flight'){const ev=[];stepBall(game.ball,dt,ev);onBallEvents(ev);
-  if(game.ball.age>(game.ball.scored?2.2:2.6)&&!game.celebrate&&!(game.drive&&game.drive.u<1)&&!(game.shot&&game.shot.u<1))endPossession()}
+  if(game.ball.age>(game.ball.scored?2.2:2.6)&&!game.celebrate&&!rival.rag&&!me.ankle&&!(game.drive&&game.drive.u<1)&&!(game.shot&&game.shot.u<1))endPossession()}
  if(game.phase=='pass'){const p=game.pass;p.t=min(1,p.t+dt/.6);
   const style=DATA.anims.dribbleStyle[an.dribbleStyle],c=startPoint(cycleMove(style,0)),target=toWorld(me,[c[0],c[1]*k,c[2]]);
   game.ball.p=mix3(p.from,target,p.t);game.ball.p[1]+=sin(PI*p.t)*.8;
@@ -282,12 +285,11 @@ function updatePlayer(dt){me.cap=null;
  const gr=game.handler.grab;if(game.phase=='dribble'&&gr){const h=rq.arms[gr.i],f=norm(h.finger),p=norm(sub(h.palm,mul(f,dot(f,h.palm)))),at=add(add(me.J.arms[gr.i][2],f,.07),p,BR+.018);
   if(gr.held){game.grabOff=sub(at,game.ball.p);game.ball.p=at}else if(game.grabOff)game.ball.p=add(game.ball.p,game.grabOff,1-smooth(gr.k));
   game.ball.p[1]=max(BR,game.ball.p[1])}
- const mc=game.handler.mc;if(game.phase=='dribble'&&mc&&DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack=='mc'&&!/crouch|wide|lunge/i.test(mc.id)){
-  const i=len(sub(me.J.arms[0][2],game.ball.p))<len(sub(me.J.arms[1][2],game.ball.p))?0:1,h=rq.arms[i],f=norm(h.finger),p=norm(sub(h.palm,mul(f,dot(f,h.palm)))),at=add(add(me.J.arms[i][2],f,.07),p,BR+.018),b=game.ball;
+ const mc=game.handler.mc;if(game.phase=='dribble'&&mc&&DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack=='mc'&&!/crouch|wide/i.test(mc.id)){
+  const b=game.ball,i=mc.hand,h=rq.arms[i],f=norm(h.finger),p=norm(sub(h.palm,mul(f,dot(f,h.palm)))),at=add(add(me.J.arms[i][2],f,.07),p,BR+.018);
   if(mc.held){game.mcOff=sub(at,b.p);game.mcFree=0;b.p=at}
-  else{game.mcFree=(game.mcFree||0)+dt;if(game.mcOff)b.p=add(b.p,game.mcOff,1-smooth(game.mcFree/.14));b.p=mix3(b.p,at,smooth((.34-len(sub(at,b.p)))/.22));
-   const x=b.p[0]-me.x,z=b.p[2]-me.z,d=hypot(x,z);if(d<.26&&b.p[1]>.75&&b.p[1]<1.7){const F=actorFwd(me.yaw);b.p[0]=me.x+(d>.01?x/d:F[0])*.26;b.p[2]=me.z+(d>.01?z/d:F[2])*.26}}
-  b.p[1]=max(BR,b.p[1])}
+  else{game.mcFree=(game.mcFree||0)+dt;if(game.mcOff)b.p=add(b.p,game.mcOff,1-smooth(game.mcFree/.14));b.p=mix3(b.p,at,smooth((.3-len(sub(at,b.p)))/.2))}
+  clearBody(b.p,me.J);b.p[1]=max(BR,b.p[1])}
  if(me.J.ball&&me.cap&&game.drive&&!game.drive.done)game.ball.p=mix3(game.ball.p,me.J.ball,me.cap.w);
  // HUD meter
  const s=game.shot;game.meter=s&&(s.u<1)?{u:s.released?s.releaseU:meterAt(s.mt||0),style:me.profile.animations.meter,window:s.window,result:s.result,contest:game.contest}:null}
@@ -338,7 +340,7 @@ function updateMenu(dt){
  else{const p=idlePose(k,game.clock);pose=p;game.ball.p=toWorld(me,p.ballLocal);game.ball.spin=mmul(axisAngle(UP,11*dt),game.ball.spin)}
  pose=me.blender.apply(key,pose,dt);stepFeet(me.feet,me,D,dt,events,air);if(legs)placeLegs(me,D,legs,jump);
  me.J=solveSkeleton(D,toRigPose(me,pose,jump,yawAdd,me.feet));me.cap=null}
-function solidBodies(){if(rival.rag||rival.ankle||(game.drive&&game.drive.kind=='dunk'&&game.drive.u<1))return;const x=rival.x-me.x,z=rival.z-me.z,g=hypot(x,z),gap=.7;
+function solidBodies(){if(rival.rag||rival.ankle||me.ankle||(game.drive&&game.drive.hit&&game.drive.u<1))return;const x=rival.x-me.x,z=rival.z-me.z,g=hypot(x,z),gap=.7;
  if(g>=gap)return;const n=g>.001?[x/g,z/g]:[0,-1];rival.x=me.x+n[0]*gap;rival.z=me.z+n[1]*gap}
 function update(dt){
  game.clock+=dt;stepRim(dt);
