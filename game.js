@@ -94,7 +94,7 @@ function layupRelease(){
 function slam(){
  const d=game.drive,b=game.ball;d.done=true;game.phase='flight';const contest=contestAmount();
  Object.assign(b,{p:[hoop[0],hoop[1]+.09,hoop[2]],v:[0,-6.5,0],w:[3,0,0],age:0,stage:0,grazed:0,scored:false,locked:true,dud:false});b.grazed=1;
- hitRim(5.5,(random()-.5)*1.2);if(d.poster){if(!d.fell)d.fallIn=0;flash('POSTERIZED','#ffb347');if(random()<.5)game.celebrate={kind:'fist',t:0};else d.stumble=true}sfx.slam();game.hitstop=.11}
+ hitRim(5.5,(random()-.5)*1.2);if(d.poster){if(!d.fell)d.fallIn=0;flash('POSTERIZED','#ffb347');game.celebrate={kind:'stare',t:0}}sfx.slam();game.hitstop=.11}
 function onBallEvents(events){
  for(const e of events){
   if(e.type=='rim')sfx.rim(e.v);if(e.type=='board')sfx.board(e.v);if(e.type=='floor'&&game.phase=='flight')sfx.bounce(e.v);
@@ -137,7 +137,7 @@ function hangStep(dt,D,A=me,B=rival,dd=game.drive,ball=game.ball.p){const me=A,r
  rival.J=solveSkeleton(D,toRigPose(rival,rival.blender.apply('meet',reach,dt),rival.air,0,rival.feet));
  if((d.u>.42&&len(sub(ball,[hoop[0],hoop[1]+.09,hoop[2]]))<1.55)||(d.fallIn!=null&&(d.fallIn-=dt)<=0))startFall(d,me,rival)}
 function ragdollStep(dt,D,B0=rival,M0=me,dd=game.drive){const rival=B0,me=M0; // plays the fall, holds, then gets back up
- const r=rival.rag;r.t+=dt*(r.t<1.4?.72:1);
+ const r=rival.rag;r.t+=dt*(r.t<1.4?.52:.8);
  if(r.yaw1!=null){const a=r.yaw1-r.yaw0;rival.yaw=r.yaw0+Math.atan2(sin(a),cos(a))*smooth(r.t/.35)}
  const FALL=r.clip,n=FALL.f.length-1,u=min(n,(r.t<.45?r.t*2.3:r.t+.585)*r.rate/FALL.dur*n),i=u|0,a=FALL.f[i],b=FALL.f[min(n,i+1)],v=a.map((x,j)=>mix(x,b[j],u-i));
  const{limbs}=D.parts||(D.parts=bodyParts(D)),A=limbs[1],C=limbs[-1],P=D.pelvis,L=D.legU+D.legL,Y=basis(rival.yaw);
@@ -232,7 +232,7 @@ function updatePlayer(dt){me.cap=null;
     m[2]+=((n[2]*input.x+n[0]*input.y)*3.2-m[2])*ease;m[3]+=((-n[0]*input.x+n[2]*input.y)*3.2-m[3])*ease;m[0]+=m[2]*dt;m[1]+=m[3]*dt}
    q[0]=clamp(q[0]+m[0],-7,7);q[2]=clamp(q[2]+m[1],-5,5.2)}
   let recoil=0;if(dunk&&d.uHit){const k=clamp((d.u-d.uHit)/max(.08,SLAM-d.uHit),0,1);recoil=k<.35?sin(k/.35*PI/2):max(0,1-(k-.35)/.65);
-   if(d.fell)d.push=min(.85,(d.push||0)+dt*2.4);const back=(d.push||0)+.42*recoil+.22*clamp((d.u-SLAM)/.15,0,1),n=norm([hoop[0]-d.takeoff[0],0,hoop[2]-d.takeoff[1]]);q[0]-=n[0]*back;q[2]-=n[2]*back}
+   if(d.fell)d.push=min(.9,(d.push||0)+dt*6);const back=(d.push||0)+.42*recoil+.22*clamp((d.u-SLAM)/.15,0,1),n=norm([hoop[0]-d.takeoff[0],0,hoop[2]-d.takeoff[1]]);q[0]-=n[0]*back;q[2]-=n[2]*back}
   const vk=running?1:.25;me.vx=(q[0]-me.x)/dt*vk;me.vz=(q[2]-me.z)/dt*vk;me.x=q[0];me.z=q[2];me.yaw=Math.atan2(hoop[0]-me.x,hoop[2]-me.z);me.vyaw=0;
   const f=dunk?dunkFrame(d.style,D,d.u,d.from,d.blocked,d.boost):layupFrame(D,d.u,d.from,d.side);pose=f.pose;if(recoil){pose={...pose,b:pose.b.slice()};pose.b[3]-=.32*recoil}jump=f.jump;d.jump=jump;key=d.kind;legs=running?null:f.legs;
   posterize();if(d.t<.03)flash(dunk?DUNKS[d.style].name:d.style,'#ffb347');
@@ -244,7 +244,7 @@ function updatePlayer(dt){me.cap=null;
  else if(game.shot&&game.shot.u<1){const s=game.shot,len=s.st.len;s.u=min(s.released?1:SET,s.u+dt/len);if(!s.released)s.mt=(s.mt||0)+dt;
   const f=shotFrame(s.st,D,s.u,s.from);pose=f.pose;jump=f.jump;legs=f.legs;key='shot';if(s.u>.36&&s.u<.88)air=jump;
   if(!s.released){game.ball.p=toWorld(me,f.ball);if((!input.shoot&&s.mt>.12)||s.mt>METER_T*2)release()}}
- else if(game.celebrate){const c=game.celebrate;c.t+=dt;const[p,turn]=celebratePose(c.kind,D,c.t,relaxedPose(k,hypot(me.vx,me.vz),game.clock));pose=p;yawAdd=turn;key='celebrate';if(c.t>=CELEBRATE_T)game.celebrate=null}
+ else if(game.celebrate){const c=game.celebrate;c.t+=dt;const[p,turn]=celebratePose(c.kind,D,c.t,relaxedPose(k,hypot(me.vx,me.vz),game.clock));pose=p;yawAdd=turn;key='celebrate';if(c.t>=(c.kind=='stare'?.8:CELEBRATE_T))game.celebrate=null}
  else if(game.phase=='dribble'){const h0=game.handler.hand||1,n0=game.handler.name,t0=game.handler.t;
   const r=dribbleStep(dt,me.profile);pose=r.pose;events=r.events;key='dribble'+game.handler.count;
   const nm=game.handler.name;if(nm!='cycle'&&(nm!==n0||game.handler.t<t0))startBurst(nm,h0);
@@ -266,7 +266,7 @@ function updatePlayer(dt){me.cap=null;
  else{pose=relaxedPose(k,hypot(me.vx,me.vz),game.clock);key='idle';
   if(game.phase=='pass'){const w=game.pass.t;pose=mixPose(pose,{b:[.12,0,0,.18,0,0,0,0],h:[grip([.2,1.05*k,.42],[1,.2,0],1,[0,.2,1]),grip([.2,1.05*k,.42],[-1,.2,0],-1,[0,.2,1])]},smooth(w*1.6))}}
  if(game.phase=='flight'){const ev=[];stepBall(game.ball,dt,ev);onBallEvents(ev);
-  if(game.ball.age>(game.ball.scored?2.2:2.6)&&!game.celebrate&&!(game.drive&&game.drive.u<1)&&!rival.rag&&!(game.shot&&game.shot.u<1))endPossession()}
+  if(game.ball.age>(game.ball.scored?2.2:2.6)&&!game.celebrate&&!(game.drive&&game.drive.u<1)&&!(game.shot&&game.shot.u<1))endPossession()}
  if(game.phase=='pass'){const p=game.pass;p.t=min(1,p.t+dt/.6);
   const style=DATA.anims.dribbleStyle[an.dribbleStyle],c=startPoint(cycleMove(style,0)),target=toWorld(me,[c[0],c[1]*k,c[2]]);
   game.ball.p=mix3(p.from,target,p.t);game.ball.p[1]+=sin(PI*p.t)*.8;
@@ -282,6 +282,12 @@ function updatePlayer(dt){me.cap=null;
  const gr=game.handler.grab;if(game.phase=='dribble'&&gr){const h=rq.arms[gr.i],f=norm(h.finger),p=norm(sub(h.palm,mul(f,dot(f,h.palm)))),at=add(add(me.J.arms[gr.i][2],f,.07),p,BR+.018);
   if(gr.held){game.grabOff=sub(at,game.ball.p);game.ball.p=at}else if(game.grabOff)game.ball.p=add(game.ball.p,game.grabOff,1-smooth(gr.k));
   game.ball.p[1]=max(BR,game.ball.p[1])}
+ const mc=game.handler.mc;if(game.phase=='dribble'&&mc&&DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack=='mc'&&!/crouch|wide|lunge/i.test(mc.id)){
+  const i=len(sub(me.J.arms[0][2],game.ball.p))<len(sub(me.J.arms[1][2],game.ball.p))?0:1,h=rq.arms[i],f=norm(h.finger),p=norm(sub(h.palm,mul(f,dot(f,h.palm)))),at=add(add(me.J.arms[i][2],f,.07),p,BR+.018),b=game.ball;
+  if(mc.held){game.mcOff=sub(at,b.p);game.mcFree=0;b.p=at}
+  else{game.mcFree=(game.mcFree||0)+dt;if(game.mcOff)b.p=add(b.p,game.mcOff,1-smooth(game.mcFree/.14));b.p=mix3(b.p,at,smooth((.34-len(sub(at,b.p)))/.22));
+   const x=b.p[0]-me.x,z=b.p[2]-me.z,d=hypot(x,z);if(d<.26&&b.p[1]>.75&&b.p[1]<1.7){const F=actorFwd(me.yaw);b.p[0]=me.x+(d>.01?x/d:F[0])*.26;b.p[2]=me.z+(d>.01?z/d:F[2])*.26}}
+  b.p[1]=max(BR,b.p[1])}
  if(me.J.ball&&me.cap&&game.drive&&!game.drive.done)game.ball.p=mix3(game.ball.p,me.J.ball,me.cap.w);
  // HUD meter
  const s=game.shot;game.meter=s&&(s.u<1)?{u:s.released?s.releaseU:meterAt(s.mt||0),style:me.profile.animations.meter,window:s.window,result:s.result,contest:game.contest}:null}
@@ -307,7 +313,7 @@ function updateRival(dt){
  rival.vx+=clamp((want[0]-rival.vx)*5,-10,10)*dt;rival.vz+=clamp((want[2]-rival.vz)*5,-10,10)*dt;rival.x+=rival.vx*dt;rival.z+=rival.vz*dt;
  // bodies do not overlap
  const gx=rival.x-me.x,gz=rival.z-me.z,g=hypot(gx,gz);if(g<.62&&g>.001){rival.x=me.x+gx/g*.62;rival.z=me.z+gz/g*.62}
- const look=game.phase=='flight'||game.phase=='pass'?game.ball.p:[me.x,0,me.z];rival.yaw=Math.atan2(look[0]-rival.x,look[2]-rival.z);
+ const look=game.phase=='flight'||game.phase=='pass'?game.ball.p:[me.x,0,me.z];rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z)+(game.phase=='flight'||game.phase=='pass'?1.1:0);
  const hand=contesting&&game.freeze<=0?smooth((u-.22)/.3)*smooth((1-u)/.2):0,jump=hand>0?max(0,1-((u-.66)/.24)**2)*.38*(game.contest>.2?1:0):0;
  const bj=rival.act&&rival.act.type=='block'?sin(PI*min(1,rival.act.t/.7))*(rival.leap?.72:.45):0;
  let pose=defensePose(D.k,game.clock,hand);if(game.freeze>0)pose={b:[.34,sin(game.freeze*7)*.14,-.1,.5,.2,0,0,0],h:pose.h};

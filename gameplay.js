@@ -27,10 +27,12 @@ const old=update;update=dt=>{AK.chance=D[di].ankle;
  // closeout: after a reaction delay he sprints at you and leaves his feet
  const shot=game.shot;
  if(!shot||!attack||!hasDefender()||rival.ankle||rival.rag||rival.stun>0){rival.leap=null;return}
- if(!rival.leap||rival.leap.shot!==shot)rival.leap={shot,t:0,wait:[.26,.19,.14,.1,.07][di]*(.7+Math.random()*.6),gone:false};
- const L=rival.leap;L.t+=dt;if(L.t<L.wait||L.t>L.wait+.55)return;
+ if(!rival.leap||rival.leap.shot!==shot)rival.leap={shot,t:0,wait:[.26,.19,.14,.1,.07][di]*(.7+Math.random()*.6),gone:false,near:Math.hypot(rival.x-me.x,rival.z-me.z)<2.1};
+ const L=rival.leap;L.t+=dt;if(!L.near){rival.leap=null;rival.leap=L;return}if(L.t<L.wait||L.t>L.wait+.55)return;
  if(!L.gone){L.gone=true;rival.act={type:'block',t:0}}
  const x=me.x-rival.x,z=me.z-rival.z,g=Math.hypot(x,z)||1,s=Math.min(Math.max(0,g-.62),5.5*D[di].speed*dt)/g;rival.x+=x*s;rival.z+=z*s;rival.yaw=Math.atan2(x,z)};
+const cele=celebratePose;celebratePose=(k,Dm,t,b)=>{if(k!='stare')return cele(k,Dm,t,b);const s=Dm.k,a=Math.atan2(rival.x-me.x,rival.z-me.z)-me.yaw;
+ return[{b:[.34,0,0,.34,0,0,0,.2],h:[{w:[.18*s,1.2*s,.7],f:[0,0,1],n:[0,-1,0],pole:[1,-.4,0]},b.h[1]]},Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,t/.15)]};
 // heavy slam: floor-shaking thud, rim bang, then the rim and glass rattling
 sfx.slam=()=>{tone(130,34,.5,.9);tone(75,28,.7,.8);noise(.14,.9,260,.8);noise(.09,.6,1400,1.5);tone(520,470,.45,.22,'triangle',.02);tone(910,860,.3,.1,'square',.03);for(let i=1;i<6;i++)noise(.05,.3/i,2600,4,.07*i)};
 })();

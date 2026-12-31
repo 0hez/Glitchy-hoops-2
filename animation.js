@@ -90,6 +90,7 @@ function createHandler(){
    if(m.push&&this.t>=m.push.t&&!m.pushed){m.pushed=true;out.push={side:m.push.side*this.hand,fwd:m.push.fwd}}
    if(m.steps)for(const s of m.steps)if(this.t>=s.t&&!s.done){s.done=true;const foot=s.foot*this.hand;out.events.push({step:foot,to:[s.to[0]*foot,s.to[1]],d:s.d})}
    const g=E.g,u=E.u;
+   if(!g.who){this.release||=toWorld(A,g.from);this.floor||=toWorld(A,g.to)}
    if(g.who)this.world=toWorld(A,moveBallLocal(g,u));
    else if(g.to[1]<=BR+1e-6){const l=moveBallLocal(g,u);this.world=[mix(this.release[0],this.floor[0],u),l[1],mix(this.release[2],this.floor[2],u)]}
    else{const l=moveBallLocal(g,u),c=toWorld(A,g.to);this.world=[mix(this.floor[0],c[0],u),l[1],mix(this.floor[2],c[2],u)]}

@@ -45,7 +45,7 @@ function step(g,dt){
   const u=Math.min(1,g.t/1.5),m=smooth(u/SLAM);A.yaw=face;A.vx=A.vz=0;A.x=mix(g.start[0],hoop[0],m);A.z=mix(g.start[1],hoop[2]+.5,m);
   const keep=dunkYaw,f=dunkFrame(g.dunk,D,u,g.from,false);A.yaw+=dunkYaw;dunkYaw=keep;
   const d=g.d;let pose=f.pose;d.u=u;d.jump=f.jump;
-  if(g.hit){const k=Math.max(0,Math.min(1,(u-d.uHit)/Math.max(.08,SLAM-d.uHit))),r=k<.35?Math.sin(k/.35*PI/2):Math.max(0,1-(k-.35)/.65);pose={...pose,b:pose.b.slice()};pose.b[3]-=.32*r;if(d.fell)d.push=Math.min(.85,(d.push||0)+dt*2.4);A.z+=.42*r+(d.push||0)}
+  if(g.hit){const k=Math.max(0,Math.min(1,(u-d.uHit)/Math.max(.08,SLAM-d.uHit))),r=k<.35?Math.sin(k/.35*PI/2):Math.max(0,1-(k-.35)/.65);pose={...pose,b:pose.b.slice()};pose.b[3]-=.32*r;if(d.fell)d.push=Math.min(.9,(d.push||0)+dt*6);A.z+=.42*r+(d.push||0)}
   solve(A,A.blender.apply('dunk',pose,dt),f.jump,dt,[],f.jump>.03?f.jump:null,f.legs);
   if(u<SLAM+.03)g.ball=toWorld(A,f.ball);
   else{if(!g.rel){g.rel=1;g.swish=.6}g.ball=[hoop[0],Math.max(BR,g.ball[1]-6*dt),hoop[2]]}
@@ -54,7 +54,8 @@ function step(g,dt){
   if(g.t>2.3&&!B.rag&&!(g.hit&&!d.fell))next(g,true)
  }else if(g.state=='flip'){
   const limbs=(D.parts||(D.parts=bodyParts(D))).limbs;A.J={bones:poseFbx(D,limbs,A.yaw,A.x,A.z,g.t).out};
-  g.ball=[hoop[0],BR,hoop[2]+.6];if(g.t>=FLIP.dur){A.feet=createFeet(A.x,A.z);next(g,true)}
+  const R=g.rel,s=(g.fly+g.t)/1.1,v=s-1;g.ball=s<1?mix3(R.p,hoop,s):[hoop[0],Math.max(BR,hoop[1]-20*v*v),hoop[2]];if(s<1)g.ball[1]+=6*s*(1-s);else if(!R.in){R.in=1;g.swish=.6}
+  if(g.t>=FLIP.dur){A.feet=createFeet(A.x,A.z);next(g,true)}
  }else{
   A.vx*=.8;A.vz*=.8;A.yaw=face;
   const u=Math.min(1,g.t/g.st.len),f=shotFrame(g.st,D,u,g.from);
@@ -62,9 +63,10 @@ function step(g,dt){
   if(u<.66)g.ball=toWorld(A,f.ball);
   else{if(!g.rel){g.made=Math.random()<.55;g.three=rimD(A)>6.6;g.rel={p:g.ball,at:g.t,to:g.made?hoop:[hoop[0]+(Math.random()<.5?-.3:.3),hoop[1],hoop[2]+.2]}}
    const s=(g.t-g.rel.at)/1.1,R=g.rel;
+   if(g.made&&g.t-R.at>.12){g.fly=g.t-R.at;g.state='flip';g.t=0;return}
    if(s<1){g.ball=mix3(R.p,R.to,s);g.ball[1]+=6*s*(1-s)}
    else{const v=s-1;g.ball=[R.to[0],Math.max(BR,R.to[1]-20*v*v),R.to[2]+(g.made?0:2*v)];if(g.made&&!R.in){R.in=1;g.swish=.6}
-    if(v>.3&&g.made&&g.three){g.state='flip';g.t=0}else if(v>.9)next(g,g.made)}}}
+    if(v>.9)next(g,g.made)}}}
  // defender stays between the ball and the rim; on a contact dunk he meets it and goes down
  const d=g.d;if(g.hit&&!d.fell){hangStep(dt,B.character.dims,B,A,d,g.ball);return}
  if(B.rag){ragdollStep(dt,B.character.dims,B,A,d);return}

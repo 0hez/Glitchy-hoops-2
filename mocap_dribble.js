@@ -142,7 +142,7 @@ h.step=function(dt,A,k,style){
   const R=actorRight(A.yaw),Fw=actorFwd(A.yaw);A.x=clamp(A.x+(R[0]*x+Fw[0]*z)*d,-7,7);A.z=clamp(A.z+(R[2]*x+Fw[2]*z)*d,-5,5.2);
   if(S.lead===null)S.lead=z<0?(feet[0].p[2]<=feet[1].p[2]?0:1):(x>0?0:1);
   const plant=1-S.w;feet=feet.map((ft,i)=>{const c=i===S.lead?lead:trail;return{p:[ft.p[0]+x*(c-body)*plant,ft.p[1]+.09*sin(PI*c)*plant,ft.p[2]+z*(c-body)*plant],pitch:ft.pitch}})}
- h.grab=null;
+ h.grab=null;this.mc={id:m.id,held:ball.held};
  if(m.id==='crouch'){feet=feet.map(f=>({p:[f.p[0],D.ankle+max(0,f.p[1]-D.ankle)*.3,f.p[2]],pitch:f.pitch}));
   const t=S.f-m.a;if(t<14)h.grab={i:S.mir?0:1,held:t<=6,k:clamp((t-6)/5,0,1)}}
  // one single blend for body, ball, turn and feet, so nothing snaps apart

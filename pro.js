@@ -17,7 +17,7 @@ defensePose=(k,t,contest)=>{const p=oldDef(k,t,contest),a=rival;if(game.mode=='m
  const r=dot(d,actorRight(a.yaw)),f=dot(d,actorFwd(a.yaw)),y=game.ball.p[1],act=a.act,i=r>=0?0:1;
  if(act&&act.type=='block'){const T=act.t,side=i?-1:1,J=cpu?sin(PI*ai.jump)*.5:sin(PI*min(1,T/.7))*.45,e=(a,b)=>smooth(clamp((T-a)/(b-a),0,1));
   const cock=[side*.45*k,2.1*k+J,-.18],hit=[clamp(r,-.45,.45),clamp(y-J,1.7*k,2.25*k)+J,clamp(f,.3,.75)],thru=[-side*.3*k,1.2*k+J,.6];
-  p.h=p.h.map((h,n)=>{if(n!=i)return{...h,w:mix3(h.w,[-side*.55*k,1.35*k+J,.3],e(0,.15)*(1-e(.5,.7)))};
+  p.h=p.h.map((h,n)=>{if(n!=i)return{...h,w:mix3(h.w,a.leap?[-side*.22*k,2.1*k+J,.4]:[-side*.55*k,1.35*k+J,.3],e(0,.15)*(1-e(.5,.7)))};
    let w=mix3(h.w,cock,e(0,.14));w=mix3(w,hit,e(.14,.26));w=mix3(w,thru,e(.26,.42));w=mix3(w,h.w,e(.52,.7));
    return{w,f:norm(mix3([0,1,.1],[-side*.5,-.6,1],e(.18,.42))),n:[0,0,1],pole:[side,-.4,-.2]}});
   const sw=e(.14,.38)*(1-e(.5,.7));p.b=[...p.b];p.b[3]+=.28*sw;p.b[5]+=-side*.35*sw;return p}
@@ -129,7 +129,7 @@ const oldPoss=endPossession;
 endPossession=()=>{if(hasDefender()&&window.greenBusy?.())return;if(game.phase=='flight'&&!landed&&game.ball.age<5)return;landed=false;if(!hasDefender())return oldPoss();const made=game.ball.scored,cap=capOf();
  why='';loose=null;plan=null;clock=24;rival.act=me.act=null;rival.stun=me.stun=0;
  const over=game.score>=cap||game.oppScore>=cap;
- if(made&&!over&&!game.over)swapRoles();oldPoss();
+ if(made&&!over&&!game.over){rival.rag=null;swapRoles()}oldPoss();
  if(!over&&!game.over)flash(made?'Make it, take it':cpu?'Defense!':'Your ball','#ffd23f')};
 const oldStart=startMode;startMode=m=>{clock=24;why='';loose=null;landed=false;plan=null;rival.act=me.act=null;rival.stun=me.stun=0;oldStart(m)};
 const oldUpdate=update;
@@ -139,7 +139,7 @@ update=dt=>{const live=game.mode!='menu';sb.style.display=live&&!selecting?'flex
  if(live&&!selecting&&!game.over){ankles();
   if(loose){if(loose.t<.7&&!cpu){me.vx*=.8;me.vz*=.8}stepLoose(dt)}
   else if(game.phase=='flight'){if(game.ball.age>.3&&game.ball.p[1]<=BR+.06)landed=true;
-   if((landed||game.ball.age>5)&&!(game.drive&&game.drive.u<1)&&!rival.rag)endPossession()}}
+   if((landed||game.ball.age>5)&&!(game.drive&&game.drive.u<1))endPossession()}}
  if(live&&!selecting&&!game.over&&hasDefender()&&game.phase=='dribble'){clock=max(0,clock-(window.DEV?.on('freezeClock')?0:dt));if(!clock){why='SHOT CLOCK';game.ball.scored=false;endPossession()}}};
 // ---------- the main menu always shows the player you selected
 const showPicked=()=>{const id=pick.p1;if(window.usePlayer)usePlayer(id);else{me.character.model=id;loadModel(id)}header()};
