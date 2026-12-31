@@ -84,7 +84,7 @@ updateRival=dt=>{if(rival.stun>0||rival.ankle||rival.rag)rival.beat=true;else if
  if(!cpu)cpuDefence(dt);else{if(input.shoot&&!shootHeld&&(game.shot||game.drive))doBlock();shootHeld=input.shoot}
  const act=rival.act;
  if(act&&act.type=='steal'&&!act.tried&&act.t>.16){act.tried=true;const exposed=game.handler.name!='cycle';
-  if(game.phase=='dribble'&&near()<1.15&&game.ball.p[1]<(exposed?.55:.42)&&(cpu||random()<.3))knockLoose(); // a CPU reach only works 3 times in 10else{rival.stun=.6;if(cpu)flash('Reached!','#ff5d4a')}}
+  if(game.phase=='dribble'&&near()<1.15&&game.ball.p[1]<(exposed?.55:.42)&&(cpu||random()<.3))knockLoose(); /* a CPU reach only works 3 times in 10 */ else{rival.stun=.6;if(cpu)flash('Reached!','#ff5d4a')}}
  if(loose&&!cpu){const x=rival.x,z=rival.z,to=norm([game.ball.p[0]-x,0,game.ball.p[2]-z]),v=rival.stun>0?0:3.1;oldRival(dt);rival.x=x+to[0]*v*dt;rival.z=z+to[2]*v*dt;rival.vx=to[0]*v;rival.vz=to[2]*v;return}
  if(rival.stun>0){rival.stun-=dt;if(!cpu){game.freeze=max(game.freeze,rival.stun);return oldRival(dt)}
   const k=[input.x,input.y,input.shoot];input.x=input.y=0;input.shoot=false;oldRival(dt);[input.x,input.y,input.shoot]=k;return}
