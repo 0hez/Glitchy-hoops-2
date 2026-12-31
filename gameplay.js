@@ -38,34 +38,38 @@ const old=update;update=dt=>{AK.chance=D[di].ankle;
 const cele=celebratePose;celebratePose=(k,Dm,t,b)=>{if(k!='stare')return cele(k,Dm,t,b);const s=Dm.k,a=Math.atan2(rival.x-me.x,rival.z-me.z)-me.yaw;
  return[{b:[.34,0,0,.34,0,0,0,.2],h:[{w:[.18*s,1.2*s,.7],f:[0,0,1],n:[0,-1,0],pole:[1,-.4,0]},b.h[1]]},Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,t/.15)]};
 // three-pointer: ball leaves your hand, THEN the defender flies at you, you collide and fall, then get up
-let hitShot=null;const inner=update;
+let hitShot=null,watch=null;const inner=update;
+const rel=release;release=(...a)=>{if(rush)rival.act=null;return rel(...a)}; // the jump never swats the ball
 update=dt=>{
  const down=!!me.ankle;if(down){input.x=input.y=0;input.shoot=input.dunk=false;input.queue=null}
  inner(dt);
- if(!playing()){rush=shove=null;return}
+ if(!playing()){rush=shove=watch=null;AK.fadeIn=.09;return}
+ // he lands side-on and watches the ball drop
+ if(watch){watch.t+=dt;rival.x=watch.x;rival.z=watch.z;rival.vx=rival.vz=0;
+  const to=Math.atan2(me.x-rival.x,me.z-rival.z)+1.35;rival.yaw+=Math.atan2(Math.sin(to-rival.yaw),Math.cos(to-rival.yaw))*Math.min(1,dt*9);
+  if(watch.t<.45){rival.act={type:'rush',t:Math.min(.69,watch.from+watch.t*.75)};rival.leap={}}
+  if(watch.t>1.7||game.phase=='dribble'){watch=null;rival.leap=null}}
  if(me.ankle){rush=null;stepAnkle(me,me.character.dims,dt);
-  // the push: he keeps driving into you, chest to chest, carrying you back as you go down
-  if(shove){shove.t+=dt;const d=3.2*Math.max(0,1-shove.t/.45)*dt,c=me.ankle;
-   if(c){c.x+=shove.x*d;c.z+=shove.z*d;c.ux+=shove.x*d;c.uz+=shove.z*d;me.x+=shove.x*d;me.z+=shove.z*d;
-    rival.x=me.x-shove.x*.5;rival.z=me.z-shove.z*.5;rival.yaw=Math.atan2(shove.x,shove.z)}
-   if(shove.t>.45||!c){shove=null;rival.leap=null}}
+  if(shove){shove.t+=dt;const d=1.6*Math.max(0,1-shove.t/.45)*dt,c=me.ankle;
+   if(c){c.x+=shove.x*d;c.z+=shove.z*d;c.ux+=shove.x*d;c.uz+=shove.z*d;me.x+=shove.x*d;me.z+=shove.z*d}
+   if(shove.t>.45||!c)shove=null}
   return}
- shove=null;
+ shove=null;AK.fadeIn=.09;
  const s=game.shot;
- if(s&&s.released&&s!==hitShot&&!(typeof cpu!='undefined'&&cpu)&&hasDefender()){hitShot=s;
-  if(isThree()&&!rival.rag&&!rival.ankle&&!(rival.stun>0)&&Math.hypot(rival.x-me.x,rival.z-me.z)<4.5)rush={shot:s,t:0,gone:false,green:s.result==='green'&&Math.random()<.5}}
+ if(!rush&&s&&s!==hitShot&&(s.released||s.mt>.1)&&!(typeof cpu!='undefined'&&cpu)&&hasDefender()){hitShot=s;
+  if(isThree()&&!rival.rag&&!rival.ankle&&!(rival.stun>0)&&Math.hypot(rival.x-me.x,rival.z-me.z)<3)rush={shot:s,t:0,r:0}}
  if(!rush)return;
- if(rival.rag||rival.ankle||game.phase=='dribble'){rush=null;rival.leap=null;return}
- rush.t+=dt;if(rush.t<.08)return;
- if(!rush.gone){rush.gone=true;rival.leap={shot:rush.shot};rival.act={type:'block',t:0}}
- const x=me.x-rival.x,z=me.z-rival.z,g=Math.hypot(x,z)||1,step=Math.min(Math.max(0,g-(rush.green?.45:.75)),11*dt)/g;
+ if(rival.rag||rival.ankle||(!rush.shot.released&&game.shot!==rush.shot)){rush=null;rival.leap=null;return}
+ rush.t+=dt;if(rush.shot.released)rush.r+=dt;
+ const x=me.x-rival.x,z=me.z-rival.z,g=Math.hypot(x,z)||1,step=Math.min(Math.max(0,g-.7),9*dt)/g;
  rival.x+=x*step;rival.z+=z*step;rival.yaw=Math.atan2(x,z);
- // only a green release gets you knocked down
- if(rush.green&&rush.t>.3&&g<.68&&me.J){rush=null;shove={t:0,x:x/g,z:z/g};window.stopFlip?.();game.celebrate=null;me.yaw=Math.atan2(-x,-z);startAnkle(me,me.character.dims);sfx.floor(9)}
- else if(rush.t>.75)rush=null};
+ const at=Math.min(.35,rush.t*1.4)+rush.r*.5;rival.leap={shot:rush.shot};rival.act={type:'rush',t:at};
+ if(rush.r>.08&&me.J){watch={t:0,x:rival.x,z:rival.z,from:at};
+  if(g<1.6){shove={t:0,x:x/g,z:z/g};window.stopFlip?.();game.celebrate=null;me.yaw=Math.atan2(-x,-z);AK.fadeIn=.26;startAnkle(me,me.character.dims);sfx.floor(9)}
+  rush=null}};
 // both arms stretched at your head for the whole jump, then pushing through as you drop
-const reachPose=defensePose;defensePose=(k,t,contest)=>{const p=reachPose(k,t,contest);if(!(rush&&rush.gone)&&!shove)return p;
- const g=Math.hypot(me.x-rival.x,me.z-rival.z),y=(shove?1.72-Math.min(1,shove.t/.45)*.6:1.78)*me.character.dims.k-(rival.air||0);
+const reachPose=defensePose;defensePose=(k,t,contest)=>{const p=reachPose(k,t,contest);if(!rush&&!(watch&&watch.t<.3))return p;
+ const g=Math.hypot(me.x-rival.x,me.z-rival.z),y=1.82*me.character.dims.k-(rival.air||0);
  return{...p,h:[0,1].map(i=>{const side=i?-1:1;return{w:[side*.13*k,y,Math.max(.3,Math.min(.75,g-.08))],f:norm([0,.2,1]),n:norm([-side*.2,-.3,1]),pole:[side,-.3,-.3]}})}};
 // no possession change until everyone who was knocked down is back up
 const poss=endPossession;endPossession=(...a)=>{if(me.ankle)return;return poss(...a)};

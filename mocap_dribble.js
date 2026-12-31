@@ -34,7 +34,7 @@ const NEW3=MOCAP3.moves.map(([id,name,a,b])=>[id,name,a+OFF3,b+OFF3]);
 const MOCAP4=window.MC4||{f:[],holds:[],bounces:[]},OFF4=F.length;F.push(...MOCAP4.f);H.push(...MOCAP4.holds.map(([f,h])=>[f+OFF4,h]));B.push(...MOCAP4.bounces.map(f=>f+OFF4));
 const is4=()=>MOCAP4.f.length>0&&me.profile.animations.dribbleStyle==='mocap4';
 const is3=()=>me.profile.animations.dribbleStyle==='mocap3';
-const isNew=()=>is3()||me.profile.animations.dribbleStyle==='mocap2',cur=()=>is3()?NEW3:NEW,P4=[['full_cross','Running Cross'],['full_spin','Spin'],['wide','Wide Cross'],['crouch','Crouch Cross']],P4DEF={lr:'full_cross',circle:'full_spin',d:'crouch',u:'wide'},
+const isNew=()=>is3()||me.profile.animations.dribbleStyle==='mocap2',cur=()=>is3()?NEW3:NEW,P4=[['full_cross','Running Cross'],['spin','Spin'],['wide','Wide Cross'],['crouch','Crouch Cross']],P4DEF={lr:'full_cross',circle:'spin',d:'crouch',u:'wide'},
  mapKey=()=>user.model+(is4()?':m4':''),list=()=>is4()?P4:isNew()?cur():LIST;
 const NIDLE=NEW.find(m=>m[0].startsWith('n_pound'))||NEW[0];
 const handOf=f=>H.find(g=>g[0]>=f-1)[1];
@@ -149,6 +149,7 @@ h.step=function(dt,A,k,style){
  if(is4()){if(after&&!this.queue[0]&&S.m.id==='idle'&&speed>.6){ran=true;start(this,MOVES.full_run)}
   if(ran&&speed<.35){after=ran=false;if(S.m.id==='full_run')start(this,rest)}}else after=ran=false;
  let want=this.queue[0];
+ if(want==='full_spin')want=this.queue[0]='spin';
  if(want){const m=isNew()?MOVES[want]||MOVES['n_'+want]||MOVES[is3()?NEW3[0][0]:'n_cross']:MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
   if(!m||m.id==='idle'||(m.id==='full_spin'&&S.m.id==='full_spin'))this.queue.shift();
   // any move cancels the current one once the ball is back in a hand; repeating the same one also waits for its bounce
@@ -163,7 +164,7 @@ h.step=function(dt,A,k,style){
  // the run turns to face wherever the stick is taking you
  if(m.id==='full_run'&&speed>.2){b.yaw+=wrap(Math.atan2(A.vx,A.vz)-A.yaw);}
  // spins turn to finish facing wherever the stick points
- if(SPINS.includes(m.id)&&m.id!=='full_spin'){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),to=u<.7?stickHeading(A):null;
+ if(m.id==='turn'){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),to=u<.7?stickHeading(A):null;
   if(to!==null)S.to=to;
   if(S.to!==null){const d=wrap(S.to-A.yaw);S.aim=S.aim===null?d:S.aim+wrap(d-S.aim)*min(1,dt*12);b.yaw+=S.aim*smooth(u/.85)}}
  const frame={x:A.x,z:A.z,yaw:A.yaw+b.yaw},rel=p=>local(A,toWorld(frame,p));
@@ -187,8 +188,12 @@ h.step=function(dt,A,k,style){
  h.grab=null;this.mc={id:m.id,held:ball.held,hand:ball.hand,own:!!own(m)};
  if(m.id==='crouch'){feet=feet.map(f=>({p:[f.p[0],D.ankle+max(0,f.p[1]-D.ankle)*.3,f.p[2]],pitch:f.pitch}));
   const t=S.f-m.a;if(t<14)h.grab={i:S.mir?0:1,held:t<=6,k:clamp((t-6)/5,0,1)}}
- if(m.id==='full_cross'){const w=1-smooth((S.f-m.a-4)/10);if(w>0){const i=S.mir?1:0,side=i?-1:1,o=pose.h[i],f=norm([side*.1,-.5,.86]),n0=[-side*.8,-.6,0],n=norm(sub(n0,mul(f,dot(n0,f)))),
-   wr=sub(sub(gripPoint(o),mul(f,.07)),mul(n,BR+.018)),h2=pose.h.slice();h2[i]={w:mix3(o.w,wr,w),f:norm(mix3(o.f,f,w)),n:norm(mix3(o.n,n,w)),pole:o.pole};pose={b:pose.b,h:h2}}}
+ // running cross: whichever hand has the ball sits centred on top of it, palm down, fingers forward
+ if(m.id==='full_cross'){if(before===m.a||!S.g){S.g=[0,0];S.gp=[null,null];if(ball.held)S.g[ball.hand]=1}
+  const h2=pose.h.slice();for(const i of[0,1]){const on=ball.held&&ball.hand===i;if(on)S.gp[i]=[...ball.p];S.g[i]+=((on?1:0)-S.g[i])*min(1,dt*(on?22:10));if(!S.gp[i]||S.g[i]<.01)continue;
+   const side=i?-1:1,o=pose.h[i],f=norm([side*.08,-.3,.95]),n0=[-side*.38,-.92,0],n=norm(sub(n0,mul(f,dot(n0,f)))),wr=sub(sub(S.gp[i],mul(f,.07)),mul(n,BR+.012)),w=S.g[i];
+   h2[i]={w:mix3(o.w,wr,w),f:norm(mix3(o.f,f,w)),n:norm(mix3(o.n,n,w)),pole:o.pole}}
+  pose={b:pose.b,h:h2}}
  // one single blend for body, ball, turn and feet, so nothing snaps apart
  if(S.off&&S.ft<1){S.ft=min(1,S.ft+dt/(S.fade||FADE));const w=smooth(S.ft),v=pack(pose,bl,yaw,feet),x=unpack(v.map((n,i)=>i===35?S.off[i]+wrap(n-S.off[i])*w:mix(S.off[i],n,w)));pose=x.pose;bl=x.ball;yaw=x.yaw;feet=x.feet}
  S.last=pack(pose,bl,yaw,feet);this.world=toWorld(A,bl);this.release=this.floor=null;this.hand=ball.hand===0?1:-1;
@@ -197,7 +202,7 @@ h.step=function(dt,A,k,style){
  const id=A.character.model;
  if(!m.full&&id!=='custom'&&models[id]?.ready)out.pose={b:pose.b.map((v,i)=>i===3?v+BEND:v),h:pose.h};
  if(this.move&&!this.move.pushed&&S.f>min((m.a+m.b)/2,readyAt(m)-1)){this.move.pushed=true;out.push={side:0,fwd:0}}
- if(S.f>=m.b){if(m.id!=='idle')out.finished=this.name;if(m.id==='full_spin'){after=true;ran=false}
+ if(S.f>=m.b){if(m.id!=='idle')out.finished=this.name;if(m.id==='spin'&&is4()){after=true;ran=false}
   start(this,m.id==='full_run'&&ran&&!this.queue[0]?m:rest)}
  return out};
 const baseFeet=stepFeet;
@@ -209,7 +214,7 @@ stepFeet=(feet,A,D,dt,events,airLift)=>{
  return baseFeet(feet,A,D,dt,events,airLift)};
 const baseRig=toRigPose;let turn=0;
 toRigPose=(A,pose,jump,yawAdd,feet)=>{
- if(A===S.A){turn=S.freshR?S.yaw:turn*.85;S.freshR=false;yawAdd+=turn}
+ if(A===S.A){turn=wrap(S.freshR?S.yaw:turn*.85);S.freshR=false;yawAdd+=turn}
  return baseRig(A,pose,jump,yawAdd,feet)};
 // with this package the stick only moves you: spins come from the Spin buttons, not from pulling down
 const baseTurn=turnBack;

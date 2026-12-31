@@ -29,7 +29,7 @@ const publish=()=>{let key='';try{key=localStorage.getItem('ghh-admin')||''}catc
  if(JSON.stringify(ui).length>=12000)return flash('Too many edits: reset some');
  window.net.send({t:'admin',key,cmd:'ui',ui});flash('Sent to everyone','#3ddc6e')};
 const B=(t,f)=>el('button',{type:'button',textContent:t,onclick:f});
-document.head.appendChild(el('style')).textContent=`#studio{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:2147483001;display:none;flex-wrap:wrap;gap:6px;align-items:center;max-height:42vh;overflow:auto;padding:10px;border:2px solid #c084fc;border-radius:16px;background:#130b24f2;color:#fff;font:700 13px system-ui}
+document.head.appendChild(el('style')).textContent=`#studio{max-height:45vh;overflow-y:auto;position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:2147483001;display:none;flex-wrap:wrap;gap:6px;align-items:center;max-height:42vh;overflow:auto;padding:10px;border:2px solid #c084fc;border-radius:16px;background:#130b24f2;color:#fff;font:700 13px system-ui}
 #studio button,#stgo{min-height:36px;padding:0 12px;border:0;border-radius:10px;color:#fff;font-weight:800;background:linear-gradient(135deg,#7c3aed,#db2777)}#studio label{width:100%;display:flex;gap:8px}#studio input{flex:1}#studio select{min-height:36px;border-radius:10px}.stsel{outline:3px dashed #f0abfc!important}\n/* labels that ignore touches can still be grabbed while moving */body.stmove *{pointer-events:auto!important}body.stmove canvas{pointer-events:none!important}`;
 const bar=document.body.appendChild(el('div',{id:'studio'}));
 const pickEl=e=>{sel?.classList.remove('stsel');sel=e;e?.classList.add('stsel')};
@@ -48,7 +48,36 @@ function draw(){bar.style.display=mode?'flex':'none';if(!mode)return;
   const live=()=>{if(!wait)wait=setTimeout(()=>{wait=0;send(target,body)},150)};
   bar.replaceChildren(...top,pick,el('span',{textContent:all?'Moving a slider changes everyone.':'Changes show live.'}),
    ...Object.entries(KEYS).map(([k,t])=>{const[lo,hi]=DATA.body[k];return el('label',{},t,el('input',{type:'range',min:lo,max:hi,step:k=='shoulder'?.01:1,value:body[k],oninput:e=>{body[k]=+e.target.value;if(!all)applyBody(target,body);live()}}))}),
-   B(all?'Unlock everyone':'Let them edit again',()=>{send(target,null);flash('Unlocked')}))}}
+   B(all?'Unlock everyone':'Let them edit again',()=>{send(target,null);flash('Unlocked')}),...rigUI())}}
+// Body ligament editor: bend any joint of your player or a coded player, live
+const PARTS=[[1,'Back'],[2,'Head / neck'],[6,'Left shoulder'],[7,'Left elbow'],[8,'Left wrist'],[3,'Right shoulder'],[4,'Right elbow'],[5,'Right wrist'],[12,'Left hip'],[13,'Left knee'],[14,'Left ankle'],[9,'Right hip'],[10,'Right knee'],[11,'Right ankle']];
+let rigs={},who='me',part=10;try{rigs=JSON.parse(localStorage.getItem('ghh-rig'))||{}}catch{}
+const rigKey=w=>w=='me'?'u:'+(window.netInfo().uid||'me'):'m:'+w;
+const rigOf=k=>ui.rig?.[k]||rigs[k];
+const assign=()=>{const n=window.netInfo(),set=(a,uid)=>{const c=a?.character;if(c?.dims)c.dims.fix=(uid&&rigOf('u:'+uid))||rigOf('m:'+c.model)};
+ set(me,n.uid||'me');set(rival);for(const o of n.others.values())set(o,o.uid)};
+setInterval(assign,300);
+const kids=b=>b==1?[1,2,3,4,5,6,7,8]:b>2&&(b%3)<2?[b,b+1,...(b%3==0?[b+2]:[])]:[b];
+const solve=solveSkeleton;solveSkeleton=(D,q)=>{const J=solve(D,q),F=D.fix;if(!F||!J?.bones)return J;
+ const B=J.bones,L=(D.parts||(D.parts=bodyParts(D))).limbs,A=L[1],C=L[-1];
+ const bind=[[0,D.pelvis,0],[0,D.pelvis+D.waist,0],[0,D.top+.06,0],A.sh,A.el,A.wr,C.sh,C.el,C.wr,A.hip,A.kn,A.an,C.hip,C.kn,C.an];
+ const pt=b=>[0,1,2].map(r=>B[b*16+r]*bind[b][0]+B[b*16+4+r]*bind[b][1]+B[b*16+8+r]*bind[b][2]+B[b*16+12+r]);
+ const turn=(b,axis,ang)=>{const l=Math.hypot(...axis);if(!ang||l<1e-6)return;const[x,y,z]=axis.map(v=>v/l),c=Math.cos(ang),s=Math.sin(ang),o=pt(b);
+  const rot=v=>{const d=(x*v[0]+y*v[1]+z*v[2])*(1-c);return[v[0]*c+(y*v[2]-z*v[1])*s+x*d,v[1]*c+(z*v[0]-x*v[2])*s+y*d,v[2]*c+(x*v[1]-y*v[0])*s+z*d]};
+  for(const k of kids(b)){for(const col of[0,4,8]){const i=k*16+col;B.set(rot([B[i],B[i+1],B[i+2]]),i)}const i=k*16+12;B.set(rot([B[i]-o[0],B[i+1]-o[1],B[i+2]-o[2]]).map((v,r)=>v+o[r]),i)}};
+ for(const[id,[bend=0,side=0,twist=0,str=0]]of Object.entries(F)){const b=+id,col=i=>[B[b*16+i],B[b*16+i+1],B[b*16+i+2]];
+  if(str&&[4,7,10,13].includes(b)){const p=pt(b-1),m=pt(b),e=pt(b+1),u=m.map((v,i)=>v-p[i]),d=e.map((v,i)=>v-m[i]),x=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]];
+   turn(b,x,Math.atan2(Math.hypot(...x),d[0]*u[0]+d[1]*u[1]+d[2]*u[2])*str/100)}
+  turn(b,col(0),bend*Math.PI/180);turn(b,col(8),side*Math.PI/180);turn(b,col(4),twist*Math.PI/180)}
+ return J};
+let rigWait=0;
+function rigUI(){const k=rigKey(who),sel=(list,v,f)=>{const s=el('select',{onchange:()=>{f(s.value);draw()}},...list.map(([a,t])=>el('option',{value:a,textContent:t})));s.value=v;return s};
+ const save=v=>{rigs[k]=v;(ui.rig||={})[k]=v;try{localStorage.setItem('ghh-rig',JSON.stringify(rigs))}catch{}assign();clearTimeout(rigWait);rigWait=setTimeout(publish,500)};
+ const cur=()=>({...rigOf(k)}),vals=cur()[part]||[0,0,0,0];
+ const slider=(t,i,lo,hi)=>el('label',{},t,el('input',{type:'range',min:lo,max:hi,step:1,value:vals[i]||0,oninput:e=>{vals[i]=+e.target.value;save({...cur(),[part]:vals})}}));
+ return[el('span',{textContent:'Ligaments: pick who, then the body part.'}),sel([['me','My player'],...Object.keys(DATA.models).filter(m=>m!='custom').map(m=>[m,(typeof CHARS!='undefined'&&CHARS[m])||m])],who,v=>who=v),
+  sel(PARTS,part,v=>part=+v),slider('Bend',0,-120,120),slider('Side',1,-90,90),slider('Twist',2,-90,90),...([4,7,10,13].includes(part)?[slider('Straighten',3,0,100)]:[]),
+  B('Reset part',()=>{const r=cur();delete r[part];save(r);draw()}),B('Reset whole body',()=>{save({});draw()})]}
 const world=drawWorld;drawWorld=(c,s)=>{cam=c;world(c,s)};
 const mine=e=>bar.contains(e.target)||e.target.closest?.('#stdock')&&!(mode=='labels'&&e.target==mod);
 addEventListener('pointerdown',e=>{if(!mode||mine(e))return;

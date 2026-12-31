@@ -17,11 +17,13 @@ function poseFbx(D,limbs,yaw,x,z,t){
  const legA=[9,10].map(b=>{const g=sub(J[b+1],J[b]),h=sub(J[b+4],J[b+3]);return ang(add(dirOf(b,g),dirOf(b+3,h)))-ang(g)});
  for(const q of[9,12]){Rm[q]=pitch(legA[0]);Rm[q+1]=pitch(legA[1]);Rm[q+2]=pitch(legA[1])}
  const pos=[],bind=[pb,wb,hb];
- // coming down: arms straight out to the sides instead of crossed
- const open=smooth((t/FLIP.dur-.42)/.14);
- if(open>0)for(const[s,q]of[[1,3],[-1,6]]){const l=limbs[s],gs=[sub(l.el,l.sh),sub(l.wr,l.el),sub(l.wr,l.el)],side=Math.sign(l.sh[0]),up=rot(Rm[1],norm([side*.5,-.78,.38])),low=rot(Rm[1],norm([side*.34,-.55,.76]));
+ // landing: arms sweep from overhead to a forward counterbalance, dip to absorb, then settle by the sides
+ const w=t/FLIP.dur,open=smooth((w-.42)/.12);
+ const K=[[.42,.3,.5,.75],[.6,.3,.02,.95],[.74,.3,-.55,.75],[.95,.2,-.97,.12]];let ki=1;while(ki<3&&w>K[ki][0])ki++;
+ const g0=K[ki-1],g1=K[ki],f=smooth(Math.max(0,Math.min(1,(w-g0[0])/(g1[0]-g0[0])))),v=[1,2,3].map(i=>g0[i]+(g1[i]-g0[i])*f);
+ if(open>0)for(const[s,q]of[[1,3],[-1,6]]){const l=limbs[s],gs=[sub(l.el,l.sh),sub(l.wr,l.el),sub(l.wr,l.el)],side=Math.sign(l.sh[0]),up=rot(Rm[1],norm([side*v[0],v[1],v[2]])),low=rot(Rm[1],norm([side*v[0]*.5,v[1]+.3,v[2]+.15]));
   gs.forEach((g,i)=>{const b=q+i,cur=norm(rot(Rm[b],g));Rm[b]=mmul(align(cur,norm(mix3(cur,i?low:up,open))),Rm[b])})}
- pos[0]=add([x,0,z],rot(Y,[0,P+r[0]*L,r[1]*L]));pos[1]=add(pos[0],rot(Rm[0],sub(wb,pb)));pos[2]=add(pos[1],rot(Rm[1],sub(hb,wb)));
+ pos[0]=add([x,0,z],rot(Y,[0,P+r[0]*L,0]));pos[1]=add(pos[0],rot(Rm[0],sub(wb,pb)));pos[2]=add(pos[1],rot(Rm[1],sub(hb,wb)));
  for(const[s,q]of[[1,3],[-1,6]]){const l=limbs[s];bind[q]=l.sh;bind[q+1]=l.el;bind[q+2]=l.wr;
   pos[q]=add(pos[1],rot(Rm[1],sub(l.sh,wb)));pos[q+1]=add(pos[q],rot(Rm[q],sub(l.el,l.sh)));pos[q+2]=add(pos[q+1],rot(Rm[q+1],sub(l.wr,l.el)))}
  for(const[s,q]of[[1,9],[-1,12]]){const l=limbs[s];bind[q]=l.hip;bind[q+1]=l.kn;bind[q+2]=l.an;
@@ -29,7 +31,7 @@ function poseFbx(D,limbs,yaw,x,z,t){
  let up=A.an[1]-Math.min(pos[11][1],pos[14][1]);if(up<0)up*=Math.max(0,Math.min(1,1-r[0]/.2)); // feet on the floor, no sinking
  const out=new Float32Array(240);
  pos.forEach((p,b)=>{p[1]+=up;const R_=Rm[b];out.set([...R_[0],0,...R_[1],0,...R_[2],0,...sub(p,rot(R_,bind[b])),1],b*16)});
- return{out,pos,Rm,travel:r[1]*L}}
+ return{out,pos,Rm,travel:0}}
 // Backflip, shop prices, turntable, saved looks
 (()=>{const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 window.crawling=()=>false;
@@ -41,7 +43,7 @@ addEventListener('load',()=>{
  if(window.CFG)CFG.chargeClothes=true;
  for(const s of Object.values(DATA.clothing))for(const x of Object.values(s))if(x.price)x.price*=8;
  const green=onGreen;onGreen=()=>{green();if(on&&game.shot&&!game.drive){flip={t:0,shot:game.shot,wait:0};game.celebrate=null}};
- const step=updatePlayer;updatePlayer=dt=>{step(dt);if(!flip)return;if(flip.shot){const s=flip.shot,r=s.releaseU??.6;flip.wait+=dt;if(s.u<r+(1-r)*(typeof cpu!='undefined'&&cpu?.05:.6)&&flip.wait<1.2)return;flip.shot=null}flip.t+=dt;
+ const step=updatePlayer;updatePlayer=dt=>{step(dt);if(!flip)return;if(flip.shot){const s=flip.shot,r=s.releaseU??.6;flip.wait+=dt;if(s.u<r+(1-r)*(typeof cpu!='undefined'&&cpu?.05:.6)&&flip.wait<1.2)return;flip.shot=null}flip.t+=dt;flip.at||=[me.x,me.z];[me.x,me.z]=flip.at;me.vx=me.vz=0;
   const D=me.character.dims,t=flip.t;if(game.mode=='mypark'){flip=null;return}
   const P=poseFbx(D,(D.parts||(D.parts=bodyParts(D))).limbs,me.yaw,me.x,me.z,t),B=me.J.bones,e=Math.max(0,Math.min(1,t/.08,(FLIP.dur-t)/.15));
   for(let j=0;j<240;j++)B[j]+=(P.out[j]-B[j])*e;
