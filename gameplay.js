@@ -12,7 +12,7 @@ const base=cameraGoal;cameraGoal=()=>{const g=base();return ci&&playing()?{...g,
 const pill=(top,fn)=>{const b=el('button',{type:'button',onclick:fn,style:'position:fixed;z-index:31;right:10px;top:calc(env(safe-area-inset-top,0px) + '+top+'px);color:#fff;font:600 13px system-ui;border:1px solid #fff5;border-radius:20px;background:#0006;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:7px 13px'});document.body.append(b);return b};
 const cam=pill(152,()=>{ci=(ci+1)%7;put('ghh-cam',ci);flash('Camera: '+CAMS[ci][0])}),dif=pill(190,()=>{di=(di+1)%5;put('ghh-diff',di);window.DIFF=D[di];flash('Difficulty: '+D[di].n)});
 setInterval(()=>{cam.hidden=!playing();dif.hidden=game.mode=='menu';cam.textContent='🎥 '+CAMS[ci][0];dif.textContent='★ '+D[di].n},250);
-let stuck=0,rush=null;
+let stuck=0,rush=null,shove=null;
 const isThree=()=>Math.hypot(me.x,me.z-hoop[2])>6.6;
 // on a three he stays grounded until the ball has left your hand
 const guard=updateRival;updateRival=dt=>{const s=game.shot;if(s&&!s.released&&isThree()&&!(typeof cpu!='undefined'&&cpu))game.contest=0;guard(dt)};
@@ -42,19 +42,31 @@ let hitShot=null;const inner=update;
 update=dt=>{
  const down=!!me.ankle;if(down){input.x=input.y=0;input.shoot=input.dunk=false;input.queue=null}
  inner(dt);
- if(!playing()){rush=null;return}
- if(me.ankle){rush=null;stepAnkle(me,me.character.dims,dt);return}
+ if(!playing()){rush=shove=null;return}
+ if(me.ankle){rush=null;stepAnkle(me,me.character.dims,dt);
+  // the push: he keeps driving into you, chest to chest, carrying you back as you go down
+  if(shove){shove.t+=dt;const d=3.2*Math.max(0,1-shove.t/.45)*dt,c=me.ankle;
+   if(c){c.x+=shove.x*d;c.z+=shove.z*d;c.ux+=shove.x*d;c.uz+=shove.z*d;me.x+=shove.x*d;me.z+=shove.z*d;
+    rival.x=me.x-shove.x*.5;rival.z=me.z-shove.z*.5;rival.yaw=Math.atan2(shove.x,shove.z)}
+   if(shove.t>.45||!c){shove=null;rival.leap=null}}
+  return}
+ shove=null;
  const s=game.shot;
  if(s&&s.released&&s!==hitShot&&!(typeof cpu!='undefined'&&cpu)&&hasDefender()){hitShot=s;
-  if(isThree()&&!rival.rag&&!rival.ankle&&!(rival.stun>0)&&Math.hypot(rival.x-me.x,rival.z-me.z)<4.5)rush={shot:s,t:0,gone:false}}
+  if(isThree()&&!rival.rag&&!rival.ankle&&!(rival.stun>0)&&Math.hypot(rival.x-me.x,rival.z-me.z)<4.5)rush={shot:s,t:0,gone:false,green:s.result==='green'&&Math.random()<.5}}
  if(!rush)return;
  if(rival.rag||rival.ankle||game.phase=='dribble'){rush=null;rival.leap=null;return}
  rush.t+=dt;if(rush.t<.08)return;
  if(!rush.gone){rush.gone=true;rival.leap={shot:rush.shot};rival.act={type:'block',t:0}}
- const x=me.x-rival.x,z=me.z-rival.z,g=Math.hypot(x,z)||1,step=Math.min(Math.max(0,g-.55),11*dt)/g;
+ const x=me.x-rival.x,z=me.z-rival.z,g=Math.hypot(x,z)||1,step=Math.min(Math.max(0,g-(rush.green?.45:.75)),11*dt)/g;
  rival.x+=x*step;rival.z+=z*step;rival.yaw=Math.atan2(x,z);
- if(rush.t>.34&&g<.95&&me.J){rush=null;window.stopFlip?.();game.celebrate=null;me.yaw=Math.atan2(rival.x-me.x,rival.z-me.z);startAnkle(me,me.character.dims);sfx.floor(9)}
- else if(rush.t>.8){rush=null;rival.leap=null}};
+ // only a green release gets you knocked down
+ if(rush.green&&rush.t>.3&&g<.68&&me.J){rush=null;shove={t:0,x:x/g,z:z/g};window.stopFlip?.();game.celebrate=null;me.yaw=Math.atan2(-x,-z);startAnkle(me,me.character.dims);sfx.floor(9)}
+ else if(rush.t>.75)rush=null};
+// both arms stretched at your head for the whole jump, then pushing through as you drop
+const reachPose=defensePose;defensePose=(k,t,contest)=>{const p=reachPose(k,t,contest);if(!(rush&&rush.gone)&&!shove)return p;
+ const g=Math.hypot(me.x-rival.x,me.z-rival.z),y=(shove?1.72-Math.min(1,shove.t/.45)*.6:1.78)*me.character.dims.k-(rival.air||0);
+ return{...p,h:[0,1].map(i=>{const side=i?-1:1;return{w:[side*.13*k,y,Math.max(.3,Math.min(.75,g-.08))],f:norm([0,.2,1]),n:norm([-side*.2,-.3,1]),pole:[side,-.3,-.3]}})}};
 // no possession change until everyone who was knocked down is back up
 const poss=endPossession;endPossession=(...a)=>{if(me.ankle)return;return poss(...a)};
 // no splash screen between games
