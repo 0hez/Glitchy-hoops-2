@@ -125,11 +125,11 @@ const oldUpdate=update;
 update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate(dt)}
  const D=me.character.dims,ease=min(1,dt*10);if(document.querySelector('.k2,.box,#gate'))input.x=input.y=0;game.clock+=dt;me.cap=null;me.capOut=null;
  const gap=hypot(me.x-PORTAL[0],me.z-PORTAL[2]);
- if(!portal&&armed&&gap<PR){portal={t:0};at=null;card.hidden=true;sfx.ui();warp()}
+ if(!portal&&armed&&gap<PR){portal={t:0};at=null;card.hidden=true;sfx.ui();portal.d=me.z>PORTAL[2]?-1:1}
  if(!portal&&gap>PR+.8)armed=true;
  if(portal){portal.t+=dt;
   if(portal.out){me.vx=0;me.vz=(window.pdir||1)*(portal.t>.1?2.4:0);me.z+=me.vz*dt;me.yaw=me.vz<0?PI:0;if(portal.t>1.5)portal=null}
-  else{me.vx=me.vz=0;if(portal.t>.6&&!portal.open){portal.open=true;window.pdir=1;chooser()}}}
+  else{me.vx=0;me.vz=portal.t<.8?portal.d*.9:0;me.z+=me.vz*dt;me.yaw=portal.d<0?PI:0;if(portal.t>.8&&!portal.open){portal.open=true;window.pdir=-1;chooser()}}}
  else if(stroll){const S=stroll,yaw=S.d*PI/2;S.t+=dt;me.vx=me.vz=0;
   if(S.t<S.turn)me.yaw=mix(S.from,S.from+PI,smooth(S.t/S.turn));
   else{const step=min(S.left,S.speed*dt);S.left-=step;me.yaw=yaw;me.x+=step*S.d;me.vx=S.speed*S.d;if(S.left<=1e-4){stroll=null;me.vx=0;if(S.scene)hop.hidden=true}}}
@@ -144,7 +144,7 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  const W=clipFrame(C,D,phase),pose=me.blender.apply(C===IDLE?'idle':C===RUN?'run':C===CRAWL?'crawl':'walk',W.pose,dt),k=min(1,dt*18);
  legsNow=legsNow?legsNow.map((l,i)=>mix3(l,W.legs[i],k)):W.legs;stepFeet(me.feet,me,D,dt,[],null);placeLegs(me,D,legsNow,0);me.J=solveSkeleton(D,toRigPose(me,pose,0,0,me.feet));
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
- if(portal){if(!portal.out)me.J=null;return}
+ if(portal)return;
  if(onSpot||stroll)return;
  const c=cut?null:COURTS.find(c=>GAP.some(g=>hypot(me.x-spotX(c),me.z-c[2]-g)<.5));
  if(!c){spotArmed=true;card.hidden=true}else if(spotArmed){spotZ=me.z>c[2]?GAP[1]:GAP[0];getNext(c)}};

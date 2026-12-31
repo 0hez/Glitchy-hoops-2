@@ -14,11 +14,13 @@ function view(at){
   bones(b){const m=Float32Array.from(b);for(let i=0;i<240;i+=4){const x=m[i],z=m[i+2],[u,v]=spin(x,z,a);m[i]=u;m[i+2]=v;if(i%16==12){m[i]+=tx;m[i+2]+=tz}}return m}}}
 window.courtView=view;
 // ---------- the CPU games
-function actor(x,z){const prof=window.randomFit(true),character=createCharacter();character.build(prof);
- return{x,z,vx:0,vz:0,yaw:PI,stanceW:0,stanceF:0,character,handler:createHandler(),feet:createFeet(x,z),blender:createBlender(),J:null}}
+const MOVES=['cross','between','behind','hesi','snatch'];let made=0;
+const BASE=['hoop','bucket','swish','dime','handlez','splash','rim','clutch','ankle','jelly'],END=['er','x','J','Kid','szn','god'];
+function actor(x,z){const n=made++,styles=Object.keys(DATA.anims.dribbleStyle),m=i=>MOVES[(n+i)%5];const prof=window.randomFit(true),character=createCharacter();character.build(prof);
+ return{name:window.fakeName(),lv:1+n*3%8,style:styles[n%styles.length],moves:[m(0),m(1+(n/5|0)%4),m(3+(n/20|0)%2)],air:0,x,z,vx:0,vz:0,yaw:PI,stanceW:0,stanceF:0,character,handler:createHandler(),feet:createFeet(x,z),blender:createBlender(),J:null}}
 const spot=()=>[Math.random()*8-4,Math.random()*3+.2];
 const rnd=(a,b)=>a+Math.random()*(b-a),rimD=a=>Math.hypot(a.x-hoop[0],a.z-hoop[2]);
-function plan(g){const r=Math.random();g.kind=r<.4?'dunk':r<.75?'three':'mid';g.state='dribble';g.t=0;g.next=.4;g.go=rnd(3,6);
+function plan(g){const r=Math.random();g.kind=r<.4?'dunk':r<.75?'three':'mid';g.state='dribble';g.t=0;g.next=.3;g.cut=0;g.burst=0;g.final=0;g.d=null;g.go=rnd(3.5,6.5);
  g.to=g.kind=='three'?[rnd(-4,4),rnd(1.4,3.2)]:g.kind=='dunk'?[rnd(-2,2),rnd(-1,.5)]:spot()}
 function newGame(){const g={p:[actor(0,1.5),actor(0,-.3)],o:Math.random()<.5?0:1,ball:[0,1,0],clock:Math.random()*9,swish:0};plan(g);return g}
 function move(a,x,z,top,dt){const dx=x-a.x,dz=z-a.z,d=Math.hypot(dx,dz)||1,s=Math.min(top,d*3),k=Math.min(1,dt*8);
@@ -29,24 +31,30 @@ function step(g,dt){
  const A=g.p[g.o],B=g.p[1-g.o],D=A.character.dims;g.t+=dt;g.clock+=dt;g.swish=Math.max(0,g.swish-dt);
  const face=Math.atan2(hoop[0]-A.x,hoop[2]-A.z);
  if(g.state=='dribble'){
-  A.yaw=face;move(A,g.to[0],g.to[1],3,dt);
-  if(g.t>g.next){g.next=g.t+rnd(.3,.7);A.handler.queue=[['cross','between','behind','hesi','snatch'][Math.random()*5|0]];if(g.kind=='mid'&&Math.random()<.3)g.to=spot()}
-  const r=A.handler.step(dt,A,D.k,DATA.anims.dribbleStyle.basic);g.ball=[...A.handler.world];
+  const gap=Math.hypot(A.x-B.x,A.z-B.z),set=g.t>g.go-1;
+  if(set&&!g.final){g.final=1;g.to=g.kind=='three'?[rnd(-4.5,4.5),rnd(2,3.3)]:g.kind=='dunk'?[rnd(-2,2),rnd(-1,.5)]:spot()}
+  else if(!set&&g.t>g.cut){g.cut=g.t+rnd(.6,1.2);g.to=[0,1,2,3,4].map(()=>[rnd(-5,5),rnd(-1.5,3.3)]).sort((p,q)=>Math.hypot(q[0]-B.x,q[1]-B.z)-Math.hypot(p[0]-B.x,p[1]-B.z))[0]}
+  A.yaw=face;move(A,g.to[0],g.to[1],g.t<g.burst?5:3.3,dt);
+  if(g.t>g.next&&!set&&A.handler.name=='cycle'){g.next=g.t+rnd(.6,1.3);g.burst=g.t+.8;A.handler.queue=A.moves.slice(0,1+Math.random()*3|0);A.moves.push(A.moves.shift())}
+  const r=A.handler.step(dt,A,D.k,DATA.anims.dribbleStyle[A.style]);g.ball=[...A.handler.world];
   solve(A,A.blender.apply('dribble'+A.handler.count,r.pose,dt),0,dt,r.events,null);
-  if(g.t>g.go&&A.handler.name=='cycle'){g.from=local(A,g.ball);g.t=0;g.rel=null;
-   if(g.kind=='dunk'){g.state='dunk';g.start=[A.x,A.z];g.contact=Math.random()<.5;const n=Object.keys(DUNKS);g.dunk=n[Math.random()*n.length|0]}
+  if(g.t>g.go&&A.handler.name=='cycle'&&(gap>1.2||g.t>g.go+1.5)){g.from=local(A,g.ball);g.t=0;g.rel=null;
+   if(g.kind=='dunk'){g.state='dunk';g.start=[A.x,A.z];g.contact=Math.random()<.5;g.d={start:[A.x,A.z],side3:Math.random()<.5?-1:1,fallIn:null};const n=Object.keys(DUNKS);g.dunk=n[Math.random()*n.length|0]}
    else{g.state='shot';g.st=shotStyle(ANIM())}}
  }else if(g.state=='dunk'){
   const u=Math.min(1,g.t/1.5),m=smooth(u/SLAM);A.yaw=face;A.vx=A.vz=0;A.x=mix(g.start[0],hoop[0],m);A.z=mix(g.start[1],hoop[2]+.5,m);
   const keep=dunkYaw,f=dunkFrame(g.dunk,D,u,g.from,false);A.yaw+=dunkYaw;dunkYaw=keep;
-  solve(A,A.blender.apply('dunk',f.pose,dt),f.jump,dt,[],f.jump>.03?f.jump:null,f.legs);
+  const d=g.d;let pose=f.pose;d.u=u;d.jump=f.jump;
+  if(g.hit){const k=Math.max(0,Math.min(1,(u-d.uHit)/Math.max(.08,SLAM-d.uHit))),r=k<.35?Math.sin(k/.35*PI/2):Math.max(0,1-(k-.35)/.65);pose={...pose,b:pose.b.slice()};pose.b[3]-=.32*r;A.z+=.42*r}
+  solve(A,A.blender.apply('dunk',pose,dt),f.jump,dt,[],f.jump>.03?f.jump:null,f.legs);
   if(u<SLAM+.03)g.ball=toWorld(A,f.ball);
   else{if(!g.rel){g.rel=1;g.swish=.6}g.ball=[hoop[0],Math.max(BR,g.ball[1]-6*dt),hoop[2]]}
-  if(g.contact&&!B.ankle&&!g.hit&&u>SLAM-.12){g.hit=1;startAnkle(B,B.character.dims)}
-  if(g.t>2.3)next(g)
+  if(g.contact&&!B.ankle&&!g.hit&&u>.45){g.hit=1;d.uHit=u}
+  if(d.fell===undefined&&g.hit&&u>=SLAM)d.fallIn=0;
+  if(g.t>2.3&&!B.rag&&!(g.hit&&!d.fell))next(g,true)
  }else if(g.state=='flip'){
   const limbs=(D.parts||(D.parts=bodyParts(D))).limbs;A.J={bones:poseFbx(D,limbs,A.yaw,A.x,A.z,g.t).out};
-  g.ball=[hoop[0],BR,hoop[2]+.6];if(g.t>=FLIP.dur){A.feet=createFeet(A.x,A.z);next(g)}
+  g.ball=[hoop[0],BR,hoop[2]+.6];if(g.t>=FLIP.dur){A.feet=createFeet(A.x,A.z);next(g,true)}
  }else{
   A.vx*=.8;A.vz*=.8;A.yaw=face;
   const u=Math.min(1,g.t/g.st.len),f=shotFrame(g.st,D,u,g.from);
@@ -56,14 +64,17 @@ function step(g,dt){
    const s=(g.t-g.rel.at)/1.1,R=g.rel;
    if(s<1){g.ball=mix3(R.p,R.to,s);g.ball[1]+=6*s*(1-s)}
    else{const v=s-1;g.ball=[R.to[0],Math.max(BR,R.to[1]-20*v*v),R.to[2]+(g.made?0:2*v)];if(g.made&&!R.in){R.in=1;g.swish=.6}
-    if(v>.3&&g.made&&g.three){g.state='flip';g.t=0}else if(v>.9)next(g)}}}
+    if(v>.3&&g.made&&g.three){g.state='flip';g.t=0}else if(v>.9)next(g,g.made)}}}
  // defender stays between the ball and the rim; on a contact dunk he meets it and goes down
+ const d=g.d;if(g.hit&&!d.fell){hangStep(dt,B.character.dims,B,A,d,g.ball);return}
+ if(B.rag){ragdollStep(dt,B.character.dims,B,A,d);return}
  if(B.ankle){stepAnkle(B,B.character.dims,dt);return}
+ const S=g.seen||(g.seen=[A.x,A.z]),lag=Math.min(1,dt*2.4);S[0]+=(A.x-S[0])*lag;S[1]+=(A.z-S[1])*lag;
  const dx=hoop[0]-A.x,dz=hoop[2]-A.z,l=Math.hypot(dx,dz)||1,gap=Math.min(1,l*.5),meet=g.state=='dunk'&&g.contact;
- move(B,meet?hoop[0]:A.x+dx/l*gap,meet?hoop[2]+.9:A.z+dz/l*gap,g.state=='flip'?0:2.8,dt);B.yaw=Math.atan2(A.x-B.x,A.z-B.z);
+ move(B,meet?hoop[0]:S[0]+dx/l*gap,meet?hoop[2]+.9:S[1]+dz/l*gap,g.state=='flip'?0:2.8,dt);B.yaw=Math.atan2(A.x-B.x,A.z-B.z);
  const up=g.state=='shot'?Math.sin(Math.min(1,g.t/g.st.len)*PI):meet?Math.sin(Math.min(1,g.t/1.5)*PI):0,jump=up>.6?(up-.6)*.9:0;
  solve(B,B.blender.apply('guard',defensePose(B.character.dims.k,g.clock,up),dt),jump,dt,[],jump>.03?jump:null)}
-function next(g){const A=g.p[g.o];g.o=1-g.o;g.hit=0;g.p[g.o].handler.reset(1);A.handler.reset(1);plan(g)}
+function next(g,scored){const A=g.p[g.o];if(!scored)g.o=1-g.o;g.seen=null;g.hit=0;g.p[g.o].handler.reset(1);A.handler.reset(1);plan(g)}
 // a net under every rim, batched into one draw; it flares when a basket drops
 const rest=(()=>{const n=createNet();return n.lines.flat().map(i=>Array.from(n.pts[i].p))})();
 function drawNets(cam,map,off){const out=[],walking=game.mode=='mypark';
@@ -92,7 +103,7 @@ window.nearCourt=()=>{if(game.mode!='mypark'||selecting||document.body.classList
  let best=-1,d=13;window.parkApi.C.forEach((c,i)=>{const q=Math.hypot(me.x-c[1],me.z-c[2]);if(q<d){d=q;best=i}});return best};
 window.clearCourt=i=>{if(i!==window.nearCourt()){flash('Walk closer to that court first');return}const id=courtId(i);if(cleared[id])delete cleared[id];else{cleared[id]=1}try{localStorage.setItem('ghh-clear',JSON.stringify(cleared))}catch{}};
 // ---------- people hanging around and strolling the park
-const MAX=16,walkers=[];let want=6,walkMap='';try{const n=localStorage.getItem('ghh-npcs');if(n!=null)want=Math.min(MAX,Math.max(0,+n||0))}catch{}
+const MAX=16,walkers=[];let want=6,walkMap='';try{const n=localStorage.getItem('ghh-npcs');if(n!=null&&localStorage.getItem('ghh-admin'))want=Math.min(MAX,Math.max(0,+n||0))}catch{}
 const onCourt=(x,z)=>window.parkApi.C.find(c=>Math.abs(x-c[1])<8.3&&Math.abs(z-c[2])<8.8);
 function free(){const[x0,x1,z0,z1]=window.parkApi.B;for(let i=0;i<60;i++){const x=x0+1+Math.random()*(x1-x0-2),z=z0+1+Math.random()*(z1-z0-2);if(!onCourt(x,z))return[x,z]}return[x0+1,z0+1]}
 let anchors=[];
@@ -102,6 +113,10 @@ function place(i){const g=i/3|0,turn=i%3*2.1+g,[hx,hz]=home();
   if(!onCourt(x-1.2,z)&&!onCourt(x+1.2,z)&&Math.hypot(x-hx,z-hz)>2.5&&anchors.every(a=>!a||Math.hypot(a[0]-x,a[1]-z)>2.6)){anchors[g]=[x,z];break}}
  const c=anchors[g]||[hx,hz];return[c[0]+Math.sin(turn)*1.1,c[1]+Math.cos(turn)*1.1,turn+PI]}
 function walker(i){const[x,z,yaw]=place(i);return stand(x,z,yaw)}
+const bans=new Map();
+function banner(a,cam,at){let e=bans.get(a);if(!e){e=el('div',{style:'position:fixed;left:0;top:0;width:84px;z-index:18;pointer-events:none;translate:-50% 0'});document.body.append(e);bans.set(a,e);window.setBan?.(e,a.name,a.lv);const v=e.querySelector('svg');if(v){v.style.width='100%';v.style.height='auto'}}
+ const p=cam.project(at);e.hidden=!p||Math.hypot(at[0]-cam.eye[0],at[2]-cam.eye[2])>22;if(p){e.style.left=p[0]+'px';e.style.top=p[1]+'px'}e.seen=performance.now()}
+setInterval(()=>{for(const e of bans.values())if(performance.now()-e.seen>300)e.hidden=true},200);
 function drawWalkers(cam,dt,now){
  const{map,off}=window.parkInfo(),courts=window.parkApi.C;
  if(walkMap!=map){walkMap=map;anchors=[];walkers.forEach((a,i)=>{const[x,z,yaw]=place(i);Object.assign(a,{x,z,yaw,bones:null,feet:createFeet(x,z)})});
@@ -113,14 +128,14 @@ function drawWalkers(cam,dt,now){
  for(const a of walkers){const bones=idle(a,dt),[mx,mz]=world(a.x,a.z);
   const m=Float32Array.from(bones),[ox,oz]=world(0,0);
   for(let k=0;k<240;k+=4){const[u,v]=spin(m[k],m[k+2],-th);m[k]=u;m[k+2]=v;if(k%16==12){m[k]+=ox;m[k+2]+=oz}}
-  a.character.draw(cam,m)}}
+  a.character.draw(cam,m);banner(a,cam,[mx,0,mz])}}
 // ---------- NPC count control
 document.head.insertAdjacentHTML('beforeend',`<style>#npcs{position:fixed;z-index:30;left:10px;top:calc(env(safe-area-inset-top,0px) + 112px);display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:20px;border:1px solid #ffd76a;background:linear-gradient(135deg,#1b1233ee,#090611ee);color:#ffe9ad;font:900 italic 13px 'Big Shoulders Display',system-ui;letter-spacing:1px}#npcs[hidden]{display:none}
 #npcs button{width:28px;height:28px;border-radius:50%;border:1px solid #6b55a0;background:#150f28;color:#fff;font:900 16px system-ui;touch-action:manipulation}</style>`);
 const label=el('span',{}),set=n=>{want=Math.min(MAX,Math.max(0,n));label.textContent='NPCs '+want;try{localStorage.setItem('ghh-npcs',want)}catch{}};
 const panel=el('div',{id:'npcs',hidden:true},el('button',{type:'button',textContent:'−',onclick:()=>set(want-2)}),label,el('button',{type:'button',textContent:'+',onclick:()=>set(want+2)}));
 document.body.append(panel);set(want);
-setInterval(()=>{panel.hidden=!(game.mode=='mypark'&&!selecting&&!document.body.classList.contains('mycourt')&&!document.querySelector('#shop,.box,#gate,#acct,#to,#spot:not([hidden])'))},200);
+setInterval(()=>{panel.hidden=!(localStorage.getItem('ghh-admin')&&game.mode=='mypark'&&!selecting&&!document.body.classList.contains('mycourt')&&!document.querySelector('#shop,.box,#gate,#acct,#to,#spot:not([hidden])'))},200);
 const oldWorld=drawWorld;
 drawWorld=(cam,shadow)=>{oldWorld(cam,shadow);
  const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
@@ -132,7 +147,7 @@ drawWorld=(cam,shadow)=>{oldWorld(cam,shadow);
   let g=games.get(id);if(!g){if(now-built<150)continue;built=now;games.set(id,g=newGame());step(g,.03);g.acc=Math.random()*.03}
   const V=view([c[1],c[2]]),mid=V.point([0,1,0]),every=Math.hypot(mid[0]-cam.eye[0],mid[2]-cam.eye[2])<25?1/30:1/12;
   g.acc+=dt;if(g.acc>=every){step(g,Math.min(g.acc,.1));g.acc=0}
-  for(const a of g.p)a.character.draw(cam,V.bones(a.J.bones));
+  for(const a of g.p){a.character.draw(cam,V.bones(a.J.bones));banner(a,cam,V.point([a.x,0,a.z]))}
   obj.use({VP:cam.VP,eye:cam.eye,style:0});drawObj(sphere,V.point(g.ball),[BR,BR,BR],2,identity3)}
  drawWalkers(cam,dt,now);drawNets(cam,map,off);tintFor=keep};
 })();

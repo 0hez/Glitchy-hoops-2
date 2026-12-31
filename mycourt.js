@@ -26,8 +26,6 @@ const upd=update;
 update=dt=>{if(on&&game.mode!=(vsCpu?'park':shooting?'practice':'mypark'))off();
  if(warp){input.x=input.y=0;input.shoot=false;if(warp.dir&&warp.t<.8){const a=K.camYaw,d=warp.dir*.7;input.x=-d*Math.sin(a);input.y=d*Math.cos(a)}if(warp.run&&(warp.t+=dt)>.8){warp.run();warp.run=null}}
  upd(dt);
- // the floor is off limits on foot, same as the park courts
- if(on&&game.mode=='mypark'&&!warp){const dx=7.7-Math.abs(me.x),dz=Math.min(me.z+8,11.7-me.z);if(dx>0&&dz>0){if(dx<dz)me.x=me.x<0?-7.7:7.7;else me.z=me.z<1.85?-8:11.7}}
  if(on&&shooting&&!vsCpu&&typeof cpu!='undefined'&&cpu){cpu=false;game.ball=createBall();game.phase='dribble';game.shot=null;game.handler.reset(1);rival.place(me.x*.5,me.z-1.6,0)}
  const walk=game.mode=='mypark';spots=walk&&!on?places():[];
  shoot.hidden=true;leave.hidden=!on||!shooting;vs.hidden=leave.hidden||vsCpu;
@@ -45,7 +43,8 @@ function sofa(x,z){box(x,.3,z,2.6,.3,.8,SOFA);box(x,.65,z-.32,2.6,.6,.2,SOFA);fo
 const world=drawWorld;
 drawWorld=(cam,sh)=>{if(!on){world(cam,sh);if(game.mode=='mypark'){obj.use({VP:cam.VP,eye:cam.eye,ball:sh.ball,pl:sh.a,pl2:sh.b});spots.forEach((p,i)=>{signs[i].textContent='MY COURT';arch(...p);label(signs[i],p[0],p[1],cam.VP)})}return}
  gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,cw,ch);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clearColor(.01,.012,.016,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- lodge.draw(cam.VP,cam.eye);obj.use({VP:cam.VP,eye:cam.eye,ball:sh.ball,pl:sh.a,pl2:sh.b});drawObj(cube,[0,3.45,-6.45],[1.8,1.1,.05],3);
+ lodge.draw(cam.VP,cam.eye);obj.use({VP:cam.VP,eye:cam.eye,ball:sh.ball,pl:sh.a,pl2:sh.b});if(lodge.idx!=2)drawObj(cube,[0,3.45,-6.45],[1.8,1.1,.05],3);
+ for(const a of window.mcDef?[me,rival]:[me])drawObj(sphere,[a.x,.012,a.z],[.34,.004,.34],6,identity3,[.012,.01,.02]);
  arch(9,-6);signs[0].textContent='MY PARK';label(signs[0],9,-6,cam.VP);signs[1].hidden=signs[2].hidden=true};
 const tile=document.createElement('button');tile.type='button';tile.innerHTML='<b>My Court</b><span>Your own private gym</span>';tile.onclick=()=>{unlockAudio();portal('MY COURT',gym)};const C=$('carousel'),first=[...C.children].find(t=>!t.hidden&&t.style.display!='none');C.insertBefore(tile,first?first.nextSibling:null);
 })();

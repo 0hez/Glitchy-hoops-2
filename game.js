@@ -118,7 +118,7 @@ function posterize(){
  const gap=hypot(rival.x-me.x,rival.z-me.z);if(gap>.75&&!(d.u>=(d.uMeet?d.uMeet+.02:.57)&&gap<1.3))return;d.hit=true;
  const f=norm([hoop[0]-me.x,0,hoop[2]-me.z]),s=(rival.x-me.x)*f[2]-(rival.z-me.z)*f[0]<0?-1:1;
  d.poster=true;d.side3=d.side||s;d.uHit=d.u;game.hitstop=.05;sfx.floor(9);d.cine=false}
-function startFall(d){
+function startFall(d,A=me,B=rival){const me=A,rival=B;
  const f=norm([hoop[0]-d.start[0],0,hoop[2]-d.start[1]]),s=d.side3;d.fell=true;d.fallIn=null;
  rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z);rival.vx=rival.vz=0;lastFall=1-lastFall;
  // land a little behind the hoop, off to the side the dunk came from
@@ -126,8 +126,8 @@ function startFall(d){
   land:[clamp(hoop[0]+f[0]*1.7+f[2]*s*1.1,-7,7),clamp(hoop[2]+f[2]*1.7-f[0]*s*1.1,-5,5.2)]};rival.air=0;
  if(lastFall){const r=rival.rag;r.yaw0=rival.yaw;r.yaw1=Math.atan2(f[0],f[2]);r.dir=f}}
 // in the air together: chest to chest, both arms up for the ball
-function hangStep(dt,D){
- const d=game.drive,f=norm([hoop[0]-d.start[0],0,hoop[2]-d.start[1]]),k=min(1,dt*18),GAP=.56,K=D.k;
+function hangStep(dt,D,A=me,B=rival,dd=game.drive,ball=game.ball.p){const me=A,rival=B;
+ const d=dd,f=norm([hoop[0]-d.start[0],0,hoop[2]-d.start[1]]),k=min(1,dt*18),GAP=.56,K=D.k;
  d.stick=min(1,(d.stick||0)+dt/.08);
  const sx=f[2]*d.side3*.38,sz=-f[0]*d.side3*.38;rival.x+=(me.x+f[0]*GAP+sx-rival.x)*d.stick;rival.z+=(me.z+f[2]*GAP+sz-rival.z)*d.stick;rival.vx=rival.vz=0;
  const ahead=(rival.x-me.x)*f[0]+(rival.z-me.z)*f[2];if(ahead<GAP){rival.x+=f[0]*(GAP-ahead);rival.z+=f[2]*(GAP-ahead)}
@@ -135,8 +135,8 @@ function hangStep(dt,D){
  const reach={b:[.02,0,0,-.08,0,0,0,-.35],h:[1,-1].map(s=>({w:[s*.22*K,2.22*K,.35],f:[0,1,.2],n:[0,0,1],pole:[s,0,.3]}))};
  stepFeet(rival.feet,rival,D,dt,[],rival.air);
  rival.J=solveSkeleton(D,toRigPose(rival,rival.blender.apply('meet',reach,dt),rival.air,0,rival.feet));
- if((d.u>.42&&len(sub(game.ball.p,[hoop[0],hoop[1]+.09,hoop[2]]))<1.55)||(d.fallIn!=null&&(d.fallIn-=dt)<=0))startFall(d)}
-function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
+ if((d.u>.42&&len(sub(ball,[hoop[0],hoop[1]+.09,hoop[2]]))<1.55)||(d.fallIn!=null&&(d.fallIn-=dt)<=0))startFall(d,me,rival)}
+function ragdollStep(dt,D,B0=rival,M0=me,dd=game.drive){const rival=B0,me=M0; // plays the fall, holds, then gets back up
  const r=rival.rag;r.t+=dt*(r.t<1.4?.72:1);
  if(r.yaw1!=null){const a=r.yaw1-r.yaw0;rival.yaw=r.yaw0+Math.atan2(sin(a),cos(a))*smooth(r.t/.35)}
  const FALL=r.clip,n=FALL.f.length-1,u=min(n,(r.t<.45?r.t*2.3:r.t+.585)*r.rate/FALL.dur*n),i=u|0,a=FALL.f[i],b=FALL.f[min(n,i+1)],v=a.map((x,j)=>mix(x,b[j],u-i));
@@ -148,7 +148,7 @@ function ragdollStep(dt,D){ // plays the fall, holds, then gets back up
  const slide=.7*(1-Math.exp(-3*r.t)),base=[rival.x+r.dir[0]*slide,0,rival.z+r.dir[2]*slide],pos=[add(base,rot(Y,[v[0]*L,v[1]*P,v[2]*L]))];
  const from=(q,p)=>pos[q]=add(pos[p],rot(R[p],sub(bind[q],bind[p])));
  from(1,0);from(2,1);for(const q of[3,6]){from(q,1);from(q+1,q);from(q+2,q+1)}for(const q of[9,12]){from(q,0);from(q+1,q);from(q+2,q+1)}
- const w=smooth(r.t);if(r.t<1||!r.off)r.off=[(r.land[0]-pos[0][0])*w,(r.land[1]-pos[0][2])*w];let[ox,oz]=r.off;const dv=game.drive;
+ const w=smooth(r.t);if(r.t<1||!r.off)r.off=[(r.land[0]-pos[0][0])*w,(r.land[1]-pos[0][2])*w];let[ox,oz]=r.off;const dv=dd;
  if(dv&&dv.u<1&&r.t<.7){const f=norm([hoop[0]-dv.start[0],0,hoop[2]-dv.start[1]]),a=(pos[0][0]+ox-me.x)*f[0]+(pos[0][2]+oz-me.z)*f[2];if(a<.6){ox+=f[0]*(.6-a);oz+=f[2]*(.6-a)}}for(const p of pos){p[0]+=ox;p[2]+=oz}
  const lift=max(0,.1-Math.min(...pos.map(p=>p[1])))+r.y*max(0,1-(r.t/.4)**2);for(const p of pos)p[1]+=lift;
  const up=smooth(clamp((r.t+.4-FALL.dur/r.rate+.1)/.35,0,1)),enter=r.from?1-smooth(r.t/.18):0;
