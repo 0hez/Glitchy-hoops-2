@@ -94,7 +94,7 @@ function layupRelease(){
 function slam(){
  const d=game.drive,b=game.ball;d.done=true;game.phase='flight';const contest=contestAmount();
  Object.assign(b,{p:[hoop[0],hoop[1]+.09,hoop[2]],v:[0,-6.5,0],w:[3,0,0],age:0,stage:0,grazed:0,scored:false,locked:true,dud:false});b.grazed=1;
- hitRim(5.5,(random()-.5)*1.2);if(d.poster){if(!d.fell)d.fallIn=0;flash('POSTERIZED','#ffb347');game.celebrate={kind:'stare',t:0}}sfx.slam();game.hitstop=.11}
+ hitRim(5.5,(random()-.5)*1.2);if(d.poster){if(!d.fell)d.fallIn=0;flash('POSTERIZED','#ffb347')}sfx.slam();game.hitstop=.11}
 function onBallEvents(events){
  for(const e of events){
   if(e.type=='rim')sfx.rim(e.v);if(e.type=='board')sfx.board(e.v);if(e.type=='floor'&&game.phase=='flight')sfx.bounce(e.v);
@@ -269,7 +269,7 @@ function updatePlayer(dt){me.cap=null;
  else{pose=relaxedPose(k,hypot(me.vx,me.vz),game.clock);key='idle';
   if(game.phase=='pass'){const w=game.pass.t;pose=mixPose(pose,{b:[.12,0,0,.18,0,0,0,0],h:[grip([.2,1.05*k,.42],[1,.2,0],1,[0,.2,1]),grip([.2,1.05*k,.42],[-1,.2,0],-1,[0,.2,1])]},smooth(w*1.6))}}
  if(game.phase=='flight'){const ev=[];stepBall(game.ball,dt,ev);onBallEvents(ev);
-  if(game.ball.age>(game.ball.scored?2.2:2.6)&&!game.celebrate&&!rival.rag&&!me.ankle&&!(game.drive&&game.drive.u<1)&&!(game.shot&&game.shot.u<1))endPossession()}
+  if(game.ball.age>(game.ball.scored?2.2:2.6)&&!game.celebrate&&(!rival.rag||window.quickBall())&&!me.ankle&&!(game.drive&&game.drive.u<1)&&!(game.shot&&game.shot.u<1))endPossession()}
  if(game.phase=='pass'){const p=game.pass;p.t=min(1,p.t+dt/.6);
   const style=DATA.anims.dribbleStyle[an.dribbleStyle],c=startPoint(cycleMove(style,0)),target=toWorld(me,[c[0],c[1]*k,c[2]]);
   game.ball.p=mix3(p.from,target,p.t);game.ball.p[1]+=sin(PI*p.t)*.8;
@@ -348,9 +348,12 @@ function update(dt){
  else{updatePlayer(dt);if(hasDefender()){updateRival(dt);solidBodies();if(!game.shot)game.contest=contestAmount()}}
  net.step(dt,game.ball);fx.step(dt)}
 
+window.quickBall=()=>game.mode=='practice'&&!document.body.classList.contains('inpark');
+
 // left-side dunks mirror the whole animation so the near hand finishes
 {const base=dunkFrame,flip=v=>v&&[-v[0],v[1],v[2]];
 dunkFrame=function(kind,D,u,from,...rest){const left=game.drive&&game.drive.side<0;
  const f=base(kind,D,u,left?flip(from):from,...rest);if(!left||!f.pose.h)return f;
+ if(typeof dunkYaw=='number')dunkYaw=-dunkYaw;
  const h=f.pose.h.map(a=>a&&{...a,w:flip(a.w),f:flip(a.f),n:flip(a.n),pole:flip(a.pole)}).reverse(),b=f.pose.b.slice();b[4]*=-1;b[5]*=-1;
  return{...f,ball:flip(f.ball),pose:{...f.pose,b,h}}}}

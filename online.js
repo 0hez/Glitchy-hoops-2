@@ -21,6 +21,8 @@ let UID='';try{UID=localStorage.getItem('ghh-uid')||''}catch{}
 if(!UID){UID=Math.random().toString(36).slice(2,12)+Date.now().toString(36);try{localStorage.setItem('ghh-uid',UID)}catch{}}
 window.netInfo=()=>({uid:UID,others,match:match?.id});
 let ws=null,match=null,others=new Map(),waiting=null;
+// a MyCourt is its own place, named after its owner
+const here=()=>document.body.classList.contains('mycourt')?{map:'mc:'+(window.mcOwner||UID),off:[0,0]}:parkInfo();
 const send=d=>{if(ws?.readyState==1)ws.send(JSON.stringify(d))};
 const human=()=>typeof cpu!='undefined'&&cpu?rival:me;
 const vs=el('div',{id:'vs'});document.body.append(vs);
@@ -28,7 +30,7 @@ let tried=0;
 function connect(){if(ws&&ws.readyState<2||Date.now()-tried<5000)return;tried=Date.now();ws=new WebSocket(location.origin.replace(/^http/,'ws'));
  ws.onopen=()=>send({t:'hello',uid:UID,p:{...human().profile,owned:[]},m:human().character.model});
  ws.onclose=()=>{for(const id of[...others.keys()])drop(id);if(match){match=null;shut();flash('Connection lost')}if(game.mode!='menu')setTimeout(connect,3000)};
- ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='saved')return window.onSaved?.(d);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
+ ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='saved')return window.onSaved?.(d);if(d.t=='who')return window.onWho?.(d.list);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
   if(d.t=='body')window.onBody?.(d);else if(d.t=='hello')add(d);else if(d.t=='bye')drop(d.id);
   else if(d.t=='all'){window.gnState={busy:d.busy||[],pos:d.pos||0};for(const[id,s]of d.list){const o=others.get(id);if(o){o.s=s;o.seen=performance.now()}}}
   else if(d.t=='match'&&(window.ghOnline||waiting)){if(waiting){const go=waiting.go;waiting=null;go()}match={id:d.opp,done:false};shut();waiting=null;game.score=0;window.vsCut?.(others.get(d.opp)?.name);window.start1v1(d.host,others.get(d.opp))}
@@ -58,12 +60,11 @@ window.net={send,connect,ready:()=>ws?.readyState==1};let sent='';setInterval(()
 // send my state
 setInterval(()=>{const live=game.mode!='menu';pause.hidden=hide.hidden=!live;
  if((!live||game.mode=='mypark')&&window.ghOnline){window.ghOnline=false;match=null;streak=0;send({t:'unqueue'});send({t:'leave'});window.ghMatch(null)}
- if(!live){vs.textContent='';send({t:'s',s:null});return}connect();if(waiting)send({t:'queue',spot:waiting.spot});// My Court is private: nobody in the park sees you there
- if(document.body.classList.contains('mycourt'))return send({t:'s',s:null});
- const hu=human();if(!hu.J)return;const{map,off}=parkInfo(),walk=game.mode=='mypark';
+ if(!live){vs.textContent='';send({t:'s',s:null});return}connect();if(waiting)send({t:'queue',spot:waiting.spot});
+ const hu=human();if(!hu.J)return;const{map,off}=here(),walk=game.mode=='mypark';
  const s={map,x:+(hu.x+off[0]).toFixed(2),z:+(hu.z+off[1]).toFixed(2),yaw:+hu.yaw.toFixed(2),vx:+hu.vx.toFixed(1),vz:+hu.vz.toFixed(1),n:+game.clock.toFixed(1),score:game.score,afk:performance.now()-lastTouch>60000&&!input.x&&!input.y};
  if(streak>2&&window.ghOnline)s.fire=off;
- s.ban=window.myBan?.();
+ s.ban=window.myBan?.();s.ph=window.phoneOut?1:0;s.pk=!map.startsWith('mc:')&&(walk||document.body.classList.contains('inpark'));
  if(!walk){s.o=off;s.j=Array.from(hu.J.bones,(v,i)=>Math.round((v+(i%16==12?off[0]:i%16==14?off[1]:0))*100)/100);const ai=hu===me?rival:me;
   if(window.pickupLive?.()&&ai.J){const{name,number,body,look,equipped,colors,fabrics}=ai.profile,worn=Object.values(equipped),pick=o=>Object.fromEntries(worn.filter(i=>o[i]!=null).map(i=>[i,o[i]]));
    s.c={j:Array.from(ai.J.bones,v=>Math.round(v*100)/100),p:{name,number,body,look,equipped,colors:pick(colors),fabrics:pick(fabrics)}}}
@@ -77,15 +78,16 @@ let hold_=0,streak=0;
 window.winNet=()=>{send({t:'won'});send({t:'leave'});match=null;streak++;hold_=Date.now()+4000};
 // draw everyone in the same park
 let cam=null,last=performance.now();const oldWorld=drawWorld;
-drawWorld=(c,shadow)=>{oldWorld(c,shadow);cam=c;const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
- const{map,off}=parkInfo(),keepTint=tintFor;tintFor={};
+drawWorld=(c,shadow)=>{oldWorld(c,shadow);window.drawOthers(c)};
+window.drawOthers=c=>{cam=c;const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
+ const{map,off}=here(),keepTint=tintFor;tintFor={};
  for(const o of others.values()){const s=o.s;if(game.mode=='menu'||(window.v1v1()&&o===others.get(match?.id))||!s||s.map!=map||now-o.seen>3000){o.tag.hidden=true;continue}
   const k=Math.min(1,dt*10),x=s.x-off[0],z=s.z-off[1];if(hypot(x-o.x,z-o.z)>4){o.x=x;o.z=z;o.feet=createFeet(x,z)}
   o.x+=(x-o.x)*k;o.z+=(z-o.z)*k;Object.assign(o,{vx:s.vx,vz:s.vz,yaw:s.yaw});
   let bones,tag=[o.x,o.z];if(s.j?.length==240&&s.o){const V=window.courtView(s.o),local=Float32Array.from(s.j,(v,i)=>v-(i%16==12?s.o[0]:i%16==14?s.o[1]:0));bones=V.bones(local);
    const at=V.point([s.x-s.o[0],0,s.z-s.o[1]]);tag=[at[0],at[2]];
    if(s.c?.j?.length==240){const key=JSON.stringify(s.c.p);if(o.cpuKey!==key){o.cpuKey=key;o.cpu||=createCharacter();o.cpu.build(sanitize(s.c.p))}o.cpu.draw(c,V.bones(s.c.j))}
-   obj.use({VP:c.VP,eye:c.eye,style:0});drawObj(sphere,V.point([s.ball[0]-s.o[0],s.ball[1],s.ball[2]-s.o[1]]),[BR,BR,BR],2,identity3)}else bones=parkPose(o,dt);
+   obj.use({VP:c.VP,eye:c.eye,style:0});drawObj(sphere,V.point([s.ball[0]-s.o[0],s.ball[1],s.ball[2]-s.o[1]]),[BR,BR,BR],2,identity3)}else{o.phone=s.ph;bones=parkPose(o,dt);if(s.ph)window.drawPhoneProp?.(c,o)}
   o.character.draw(c,bones);window.setBan(o.tag,o.name+(s.afk?' (AFK)':''),s.ban);window.placeBan(o.tag,cam,...tag)}
  tintFor=keepTint;
  const spots=[...others.values()].filter(o=>o.s?.fire&&o.s.map==map&&now-o.seen<3000).map(o=>o.s.fire);if(streak>2&&window.ghOnline)spots.push(off);

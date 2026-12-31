@@ -139,7 +139,7 @@ update=dt=>{const live=game.mode!='menu';sb.style.display=live&&!selecting?'flex
  if(live&&!selecting&&!game.over){ankles();
   if(loose){if(loose.t<.7&&!cpu){me.vx*=.8;me.vz*=.8}stepLoose(dt)}
   else if(game.phase=='flight'){if(game.ball.age>.3&&game.ball.p[1]<=BR+.06)landed=true;
-   if((landed||game.ball.age>5)&&!(game.drive&&game.drive.u<1)&&!rival.rag&&!me.ankle)endPossession()}}
+   if((landed||game.ball.age>5)&&!(game.drive&&game.drive.u<1)&&(!rival.rag||window.quickBall())&&!me.ankle)endPossession()}}
  if(live&&!selecting&&!game.over&&hasDefender()&&game.phase=='dribble'){clock=max(0,clock-(window.DEV?.on('freezeClock')?0:dt));if(!clock){why='SHOT CLOCK';game.ball.scored=false;endPossession()}}};
 // ---------- the main menu always shows the player you selected
 const showPicked=()=>{const id=pick.p1;if(window.usePlayer)usePlayer(id);else{me.character.model=id;loadModel(id)}header()};

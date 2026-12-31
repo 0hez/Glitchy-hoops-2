@@ -11,12 +11,13 @@ const signs=[0,1,2].map(()=>make('div','MY COURT',SIGN));
 const film=make('div','','position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;color:#fff;font:900 36px sans-serif;pointer-events:none;background:radial-gradient(#6ef,#013 60%,#000)');
 film.style.display='none';let warp=null,armed=true,spots=[],saved=null;
 const restore=()=>{if(!saved)return;K.C=saved[0];K.B.splice(0,4,...saved[1]);K.P.splice(0,3,...saved[2]);saved=null};
-const off=()=>{restore();on=false;vsCpu=false;window.mcDef=false;document.body.classList.remove('mycourt')};
+const off=()=>{window.mcOwner=null;restore();on=false;vsCpu=false;window.mcDef=false;document.body.classList.remove('mycourt')};
 const begin=startMode;
 startMode=m=>{off();armed=false;begin(m)};
-function enter(m){show('play');startMode(m);selecting=false;sel.hidden=true;on=true;vsCpu=m=='park';window.ghOnline=null;document.body.classList.add('mycourt');$('msg').textContent=''}
+function enter(m){const owner=window.mcOwner;show('play');startMode(m);window.mcOwner=owner;selecting=false;sel.hidden=true;on=true;vsCpu=m=='park';window.ghOnline=null;document.body.classList.add('mycourt');$('msg').textContent=''}
 function gym(){shooting=false;enter('mypark');saved=[K.C,[...K.B],[...K.P]];K.C=[];K.B.splice(0,4,-12,12,-9,16);K.P.splice(0,3,999,0,999);me.place(0,13.5,Math.PI);K.camYaw=0;armed=true;$('msg').textContent=''}
 function shootaround(){shooting=true;enter('practice')}
+window.myCourtVisit=uid=>{gym();window.mcOwner=uid;$('end').hidden=true};
 window.myCourtPlay=kind=>{if(kind=='shoot')return shootaround();shooting=true;enter('park')};
 function portal(title,then){const run=()=>{film.textContent='';film.style.display='flex';setTimeout(()=>{then();setTimeout(()=>{film.style.display='none';warp=null},120)},120)};warp={t:0,run}}
 const endP=endPossession;
@@ -44,7 +45,7 @@ const world=drawWorld;
 drawWorld=(cam,sh)=>{if(!on){world(cam,sh);if(game.mode=='mypark'){obj.use({VP:cam.VP,eye:cam.eye,ball:sh.ball,pl:sh.a,pl2:sh.b});spots.forEach((p,i)=>{signs[i].textContent='MY COURT';arch(...p);label(signs[i],p[0],p[1],cam.VP)})}return}
  gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,cw,ch);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clearColor(.01,.012,.016,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  lodge.draw(cam.VP,cam.eye);obj.use({VP:cam.VP,eye:cam.eye,ball:sh.ball,pl:sh.a,pl2:sh.b});if(lodge.idx!=2)drawObj(cube,[0,3.45,-6.45],[1.8,1.1,.05],3);
- arch(9,-6);signs[0].textContent='MY PARK';label(signs[0],9,-6,cam.VP);signs[1].hidden=signs[2].hidden=true};
+ window.drawOthers?.(cam);arch(9,-6);signs[0].textContent='MY PARK';label(signs[0],9,-6,cam.VP);signs[1].hidden=signs[2].hidden=true};
 const tile=document.createElement('button');tile.type='button';tile.innerHTML='<b>My Court</b><span>Your own private gym</span>';tile.onclick=()=>{unlockAudio();portal('MY COURT',gym)};const C=$('carousel'),first=[...C.children].find(t=>!t.hidden&&t.style.display!='none');C.insertBefore(tile,first?first.nextSibling:null);
 })();
 // roomier controls (no Edit/Swipe), and a plain name under your player in My Court

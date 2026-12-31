@@ -104,6 +104,7 @@ const tags=[];function spotTags(cam){const walking=game.mode=='mypark';for(let i
  const x=c&&spotX(c),z=c&&c[2]+GAP[i&1],p=walking&&!selecting&&c&&hypot(me.x-x,me.z-z)<14&&cam.project([x,1,z]);t.hidden=!p;if(p)t.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`}}
 style.textContent+=`.gn{position:fixed;left:0;top:0;z-index:1;pointer-events:none;padding:1px 3px;border-radius:2px;background:#000a;border-bottom:1px solid #ffd23f;color:#fff;font:800 7px system-ui;white-space:nowrap}.gn[hidden]{display:none}body.walk.onspot #run{display:none}`;
 window.parkJoin=m=>join(m);
+window.parkGoto=(id,x,z)=>{show('play');startMode('mypark');selecting=false;sel.hidden=true;$('end').hidden=true;travel(id);park=id;portal=null;armed=false;me.place(x,z,PI)};
 // remember the exact spot while a menu is open, then put everything back
 window.parkHold=()=>{offSpot();card.hidden=true;hop.hidden=true;stroll=null;cut=null;portal=null;looker=null;
  const s={map,x:me.x,z:me.z,yaw:me.yaw,camYaw,camPitch};document.body.classList.remove('walk');
@@ -142,7 +143,7 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  const sp=hypot(me.vx,me.vz),C=sp<.25?IDLE:window.crawling()?CRAWL:sp>3.4?RUN:WALK;
  phase=(phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
  const W=clipFrame(C,D,phase),pose=me.blender.apply(C===IDLE?'idle':C===RUN?'run':C===CRAWL?'crawl':'walk',W.pose,dt),k=min(1,dt*18);
- legsNow=legsNow?legsNow.map((l,i)=>mix3(l,W.legs[i],k)):W.legs;stepFeet(me.feet,me,D,dt,[],null);placeLegs(me,D,legsNow,0);me.J=solveSkeleton(D,toRigPose(me,pose,0,0,me.feet));
+ legsNow=legsNow?legsNow.map((l,i)=>mix3(l,W.legs[i],k)):W.legs;stepFeet(me.feet,me,D,dt,[],null);placeLegs(me,D,legsNow,0);me.J=solveSkeleton(D,toRigPose(me,window.phoneOut?holdPhone(pose,D):pose,0,0,me.feet));
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
  if(onSpot||stroll)return;
@@ -211,7 +212,9 @@ drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=!walking&&
 const oldPlayer=updatePlayer;updatePlayer=dt=>{if(!fromPark)return oldPlayer(dt);const x=input.x,y=input.y,c=cos(camYaw),n=sin(camYaw);input.x=x*c+y*n;input.y=y*c-x*n;oldPlayer(dt);input.x=x;input.y=y};
 window.parkInfo=()=>({map,off:fromPark?off:[0,0]});
 window.parkPose=(a,dt)=>{const D=a.character.dims,sp=hypot(a.vx,a.vz),C=sp<.25?IDLE:sp>3.4?RUN:WALK;a.phase=(a.phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
- const W=clipFrame(C,D,a.phase),pose=a.blender.apply(C===IDLE?'idle':C===RUN?'run':'walk',W.pose,dt);stepFeet(a.feet,a,D,dt,[],null);placeLegs(a,D,W.legs,0);return solveSkeleton(D,toRigPose(a,pose,0,0,a.feet)).bones};
+ const W=clipFrame(C,D,a.phase),pose=a.blender.apply(C===IDLE?'idle':C===RUN?'run':'walk',W.pose,dt);stepFeet(a.feet,a,D,dt,[],null);placeLegs(a,D,W.legs,0);const J=solveSkeleton(D,toRigPose(a,a.phone?holdPhone(pose,D):pose,0,0,a.feet));a.hands=J.hands;return J.bones};
+// right hand up with the phone, eyes on it; legs and body keep the walk or idle clip
+function holdPhone(p,D){const b=p.b.slice(),k=D.k;b[7]=.34;return{...p,b,h:[{w:[.12*k,D.top-.36*k,.3*k],f:norm([-.25,.45,.85]),n:norm([-.2,.75,-.6]),pole:[1,-.9,-.2]},p.h[1]]}}
 // main menu tile
 const tile=el('button',{className:'tile',type:'button',onclick:()=>{unlockAudio();play('mypark')}},el('b',{textContent:'My Park'}),el('span',{textContent:'Walk the park, play, and portal to other maps'}));
 tile.style.setProperty('--hue','#ff7a2f');$('carousel').prepend(tile);

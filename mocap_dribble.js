@@ -187,7 +187,7 @@ h.step=function(dt,A,k,style){
  h.grab=null;this.mc={id:m.id,held:ball.held,hand:ball.hand,own:!!own(m)};
  if(m.id==='crouch'){feet=feet.map(f=>({p:[f.p[0],D.ankle+max(0,f.p[1]-D.ankle)*.3,f.p[2]],pitch:f.pitch}));
   const t=S.f-m.a;if(t<14)h.grab={i:S.mir?0:1,held:t<=6,k:clamp((t-6)/5,0,1)}}
- if(m.id==='full_cross'){const w=1-smooth((S.f-m.a-4)/10);if(w>0){const i=S.mir?1:0,side=i?-1:1,o=pose.h[i],f=norm([side*.1,-.5,.86]),n0=[-side*.8,-.6,0],n=norm(sub(n0,mul(f,dot(n0,f)))),
+ if(m.id==='full_cross'){const w=1-smooth((S.f-m.a-4)/10);if(w>0){const i=S.mir?1:0,side=i?-1:1,o=pose.h[i],f=norm([side*.1,-.5,.86]),n0=[0,-1,0],n=norm(sub(n0,mul(f,dot(n0,f)))),
    wr=sub(sub(gripPoint(o),mul(f,.07)),mul(n,BR+.018)),h2=pose.h.slice();h2[i]={w:mix3(o.w,wr,w),f:norm(mix3(o.f,f,w)),n:norm(mix3(o.n,n,w)),pole:o.pole};pose={b:pose.b,h:h2}}}
  // one single blend for body, ball, turn and feet, so nothing snaps apart
  if(S.off&&S.ft<1){S.ft=min(1,S.ft+dt/(S.fade||FADE));const w=smooth(S.ft),v=pack(pose,bl,yaw,feet),x=unpack(v.map((n,i)=>i===35?S.off[i]+wrap(n-S.off[i])*w:mix(S.off[i],n,w)));pose=x.pose;bl=x.ball;yaw=x.yaw;feet=x.feet}

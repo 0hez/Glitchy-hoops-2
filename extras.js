@@ -29,6 +29,17 @@ function shot(id,look){let c=dolls[id];if(!c){c=dolls[id]=createCharacter();c.mo
  tintFor=look;c.draw(view,J.bones);const px=new Uint8ClampedArray(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(px.buffer));gl.clearColor(0,0,0,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  sun.splice(0,3,...keep[0]);sunColor.splice(0,3,...keep[1]);night=keep[2];
  for(let i=3;i<px.length;i+=4)px[i]=255;const a1=el('canvas',{width:W,height:H}),b=el('canvas',{width:W,height:H});a1.getContext('2d').putImageData(new ImageData(px,W,H),0,0);const x=b.getContext('2d');x.translate(0,H);x.scale(1,-1);x.drawImage(a1,0,0);return b.toDataURL()}
+let faceFbo=null;const faces=new Map(),heads={};
+window.faceShot=(id,prof)=>{const key=id+JSON.stringify([prof.body,prof.look,prof.face,prof.equipped,prof.colors,prof.fabrics]);if(faces.has(key))return faces.get(key);
+ loadModel(id);if(id!='custom'&&!models[id]?.ready)return null;const S=160;let c=heads[id];if(!c){c=heads[id]=createCharacter();c.model=id;skinModel(c)}c.build(sanitize(prof));
+ const D=c.dims,k=D.k,a={x:0,z:0,yaw:0},feet=createFeet(0,0);for(const f of feet){f.p=toWorld(a,[f.s*.17*k,D.ankle,0]);f.pitch=0}
+ const J=solveSkeleton(D,toRigPose(a,relaxedPose(k,0,0),0,0,feet)),y=J.head[1]-.02,view=makeCamera([0,y,3],[0,y,0],.25*k/3,1,[0,0]);
+ const keep=[[...sun],[...sunColor],night,tintFor];sun.splice(0,3,...norm([.3,.6,.75]));sunColor.splice(0,3,1,.95,.9);night=0;tintFor={};
+ if(!faceFbo){faceFbo=gl.createFramebuffer();const t=gl.createTexture(),d=gl.createRenderbuffer();gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,S,S);gl.bindFramebuffer(gl.FRAMEBUFFER,faceFbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,faceFbo);gl.viewport(0,0,S,S);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clearColor(.2,.17,.29,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);c.draw(view,J.bones);
+ const px=new Uint8ClampedArray(S*S*4);gl.readPixels(0,0,S,S,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(px.buffer));gl.clearColor(0,0,0,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ sun.splice(0,3,...keep[0]);sunColor.splice(0,3,...keep[1]);night=keep[2];tintFor=keep[3];for(let i=3;i<px.length;i+=4)px[i]=255;
+ const a1=el('canvas',{width:S,height:S}),b=el('canvas',{width:S,height:S});a1.getContext('2d').putImageData(new ImageData(px,S,S),0,0);const x=b.getContext('2d');x.translate(0,S);x.scale(1,-1);x.drawImage(a1,0,0);const url=b.toDataURL();faces.set(key,url);return url};
 function pump(){if(busy||!queue.length)return;busy=true;const q=queue.shift();loadModel(q.id);
  const go=n=>{if(q.id!='custom'&&!models[q.id]?.ready&&n<300)return setTimeout(()=>go(n+1),100);
   try{if(q.id=='custom'||models[q.id]?.ready){let u=cache.get(q.key);if(!u){u=shot(q.id,q.look);cache.set(q.key,u)}q.img.src=u}}catch(e){console.error(e)}q.img.style.visibility='';busy=false;setTimeout(pump,0)};go(0)}

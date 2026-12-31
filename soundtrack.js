@@ -37,17 +37,27 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden||!TRACKS.le
 // ---------- songs added from a file are kept in this phone's storage
 const db=new Promise((ok,no)=>{const r=indexedDB.open('ghh-songs',1);r.onupgradeneeded=()=>r.result.createObjectStore('s',{autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tx=(mode,fn)=>db.then(d=>new Promise((ok,no)=>{const t=d.transaction('s',mode),r=fn(t.objectStore('s'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)}));
-function include(id,song){TRACKS.splice(Math.random()*(TRACKS.length+1)|0,0,[song.name,'Added on this phone',URL.createObjectURL(song.blob),id])}
+let live=null;
+function include(id,song){if(live)return;TRACKS.splice(Math.random()*(TRACKS.length+1)|0,0,[song.name,'Added on this phone',URL.createObjectURL(song.blob),id])}
 function current(change){const now=TRACKS[i];change();const n=TRACKS.indexOf(now);if(n>=0){i=n;draw()}else{load(Math.min(i,TRACKS.length-1));if(!off)start()}}
 db.then(()=>tx('readonly',s=>s.getAllKeys())).then(async ids=>{for(const id of ids){const song=await tx('readonly',s=>s.get(id));const now=TRACKS[i];include(id,song);if(now)i=TRACKS.indexOf(now);else load(0)}draw()}).catch(()=>{});
 window.MUSIC={
+ live(list){list=list||null;if(JSON.stringify(list)==JSON.stringify(live))return;live=list;const now=TRACKS[i]?.[2];
+  TRACKS=list?list.map(t=>[t.title,t.artist,t.src]):BUILT.filter(t=>!gone.includes(t[2]));shuffle();fails=0;
+  const n=TRACKS.findIndex(t=>t[2]==now);if(n>=0){i=n;draw()}else{load(0);if(!off&&TRACKS.length)a.play().catch(()=>{})}},
  async add(files){for(const f of files){const song={name:f.name.replace(/\.[^.]+$/,''),blob:f},id=await tx('readwrite',s=>s.add(song));current(()=>include(id,song))}},
  async remove(t){if(t[3]!==undefined)await tx('readwrite',s=>s.delete(t[3]));else{gone.push(t[2]);save()}current(()=>TRACKS.splice(TRACKS.indexOf(t),1))},
  restore(){current(()=>{for(const t of BUILT)if(gone.includes(t[2]))TRACKS.push(t);gone=[];save()})},
- // the mod tool's section
- controls(redraw){const msg=make('span',{}),input=make('input',{type:'file',accept:'audio/*,.mp3,.m4a',multiple:true,onchange:()=>{msg.textContent='Adding…';this.add([...input.files]).then(redraw,()=>msg.textContent='Could not save that file')}});
-  return[make('label',{},'Add songs ',input),msg,...TRACKS.map(t=>make('button',{type:'button',textContent:'✕ Remove '+t[0],onclick:()=>this.remove(t).then(redraw)})),
-   make('button',{type:'button',textContent:'Restore removed built-in songs',onclick:()=>{this.restore();redraw()}})]}};
+ // owner tools: every change here reaches all players
+ controls(redraw){const msg=make('div',{}),key=()=>{try{return localStorage.getItem('ghh-admin')||''}catch{return''}};
+  const current=()=>live||BUILT.map(([title,artist,src])=>({title,artist,src}));
+  const publish=list=>{if(!key()||!window.net?.ready()){msg.textContent='Connect with your admin key first (MOD button).';return}window.net.send({t:'admin',key:key(),cmd:'music',list});msg.textContent='Sent to everyone…';setTimeout(redraw,800)};
+  const input=make('input',{type:'file',accept:'audio/mpeg,.mp3',multiple:true,onchange:async()=>{const added=[];
+   for(const f of input.files){msg.textContent='Uploading '+f.name+'…';try{const r=await fetch('api/song?title='+encodeURIComponent(f.name.replace(/\.[^.]+$/,'')),{method:'POST',headers:{'x-admin-key':encodeURIComponent(key())},body:f}),d=await r.json();if(!r.ok)throw Error(d.err);added.push(d)}catch(e){msg.textContent=f.name+': '+e.message;break}}
+   if(added.length)publish([...current(),...added])}});
+  return[make('label',{},'Add MP3s for everyone ',input),msg,...current().map(t=>make('button',{type:'button',textContent:'✕ Remove '+t.title,onclick:()=>publish(current().filter(o=>o.src!=t.src))})),
+   make('button',{type:'button',textContent:'Remove ALL songs',onclick:()=>{if(confirm('Remove every song for all players?'))publish([])}}),
+   make('button',{type:'button',textContent:'Bring back original songs',onclick:()=>publish(null)})]}};
 // phones only allow sound after a tap, so the first one starts the music
 function first(){if(!wired){wired=true;try{unlockAudio();if(audio){const g=audio.createGain();g.gain.value=.45;audio.createMediaElementSource(a).connect(g).connect(audio.destination)}}catch{}}
  if(audio&&audio.state!='running')audio.resume();if(!off&&a.paused)a.play().catch(()=>{})}
