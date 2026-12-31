@@ -45,7 +45,7 @@ function step(g,dt){
   const u=Math.min(1,g.t/1.5),m=smooth(u/SLAM);A.yaw=face;A.vx=A.vz=0;A.x=mix(g.start[0],hoop[0],m);A.z=mix(g.start[1],hoop[2]+.5,m);
   const keep=dunkYaw,f=dunkFrame(g.dunk,D,u,g.from,false);A.yaw+=dunkYaw;dunkYaw=keep;
   const d=g.d;let pose=f.pose;d.u=u;d.jump=f.jump;
-  if(g.hit){const k=Math.max(0,Math.min(1,(u-d.uHit)/Math.max(.08,SLAM-d.uHit))),r=k<.35?Math.sin(k/.35*PI/2):Math.max(0,1-(k-.35)/.65);pose={...pose,b:pose.b.slice()};pose.b[3]-=.32*r;A.z+=.42*r}
+  if(g.hit){const k=Math.max(0,Math.min(1,(u-d.uHit)/Math.max(.08,SLAM-d.uHit))),r=k<.35?Math.sin(k/.35*PI/2):Math.max(0,1-(k-.35)/.65);pose={...pose,b:pose.b.slice()};pose.b[3]-=.32*r;if(d.fell)d.push=Math.min(.85,(d.push||0)+dt*2.4);A.z+=.42*r+(d.push||0)}
   solve(A,A.blender.apply('dunk',pose,dt),f.jump,dt,[],f.jump>.03?f.jump:null,f.legs);
   if(u<SLAM+.03)g.ball=toWorld(A,f.ball);
   else{if(!g.rel){g.rel=1;g.swish=.6}g.ball=[hoop[0],Math.max(BR,g.ball[1]-6*dt),hoop[2]]}

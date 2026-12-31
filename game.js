@@ -232,7 +232,7 @@ function updatePlayer(dt){me.cap=null;
     m[2]+=((n[2]*input.x+n[0]*input.y)*3.2-m[2])*ease;m[3]+=((-n[0]*input.x+n[2]*input.y)*3.2-m[3])*ease;m[0]+=m[2]*dt;m[1]+=m[3]*dt}
    q[0]=clamp(q[0]+m[0],-7,7);q[2]=clamp(q[2]+m[1],-5,5.2)}
   let recoil=0;if(dunk&&d.uHit){const k=clamp((d.u-d.uHit)/max(.08,SLAM-d.uHit),0,1);recoil=k<.35?sin(k/.35*PI/2):max(0,1-(k-.35)/.65);
-   const back=.42*recoil+.22*clamp((d.u-SLAM)/.15,0,1),n=norm([hoop[0]-d.takeoff[0],0,hoop[2]-d.takeoff[1]]);q[0]-=n[0]*back;q[2]-=n[2]*back}
+   if(d.fell)d.push=min(.85,(d.push||0)+dt*2.4);const back=(d.push||0)+.42*recoil+.22*clamp((d.u-SLAM)/.15,0,1),n=norm([hoop[0]-d.takeoff[0],0,hoop[2]-d.takeoff[1]]);q[0]-=n[0]*back;q[2]-=n[2]*back}
   const vk=running?1:.25;me.vx=(q[0]-me.x)/dt*vk;me.vz=(q[2]-me.z)/dt*vk;me.x=q[0];me.z=q[2];me.yaw=Math.atan2(hoop[0]-me.x,hoop[2]-me.z);me.vyaw=0;
   const f=dunk?dunkFrame(d.style,D,d.u,d.from,d.blocked,d.boost):layupFrame(D,d.u,d.from,d.side);pose=f.pose;if(recoil){pose={...pose,b:pose.b.slice()};pose.b[3]-=.32*recoil}jump=f.jump;d.jump=jump;key=d.kind;legs=running?null:f.legs;
   posterize();if(d.t<.03)flash(dunk?DUNKS[d.style].name:d.style,'#ffb347');
@@ -303,13 +303,13 @@ function updateRival(dt){
  rival.air=0;
  const to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),gap=min(1,hypot(me.x,me.z-hoop[2])*.6),goal=[clamp(me.x+to[0]*gap,-7,7),0,clamp(me.z+to[2]*gap,-5.3,5.2)];
  const contesting=(game.shot&&game.shot.u<1)||(game.drive&&game.drive.u<1),u=game.shot?game.shot.u:game.drive?game.drive.u:0;
- const speed=game.freeze>0||contesting?0:(2.7+attr('speed')/99*1.7)*(game.mode=='park'?1.02:.96)*(window.cpuSkill==null?1:.86+.18*window.cpuSkill)*(rival.recover>0?1.35:1),d=sub(goal,[rival.x,0,rival.z]),beaten=rival.lag>0?(rival.lag-=dt,.2):1,l=len(d),want=l>.05?mul(d,min(speed*beaten,l*3.5)/l):[0,0,0];
+ const speed=game.freeze>0||contesting?0:(2.7+attr('speed')/99*1.7)*(game.mode=='park'?1.02:.96)*(window.cpuSkill==null?1:.86+.18*window.cpuSkill)*(rival.recover>0?1.35:1)*(window.DIFF?.speed??1),d=sub(goal,[rival.x,0,rival.z]),beaten=rival.lag>0?(rival.lag-=dt,.2):1,l=len(d),want=l>.05?mul(d,min(speed*beaten,l*3.5)/l):[0,0,0];
  rival.vx+=clamp((want[0]-rival.vx)*5,-10,10)*dt;rival.vz+=clamp((want[2]-rival.vz)*5,-10,10)*dt;rival.x+=rival.vx*dt;rival.z+=rival.vz*dt;
  // bodies do not overlap
  const gx=rival.x-me.x,gz=rival.z-me.z,g=hypot(gx,gz);if(g<.62&&g>.001){rival.x=me.x+gx/g*.62;rival.z=me.z+gz/g*.62}
  const look=game.phase=='flight'||game.phase=='pass'?game.ball.p:[me.x,0,me.z];rival.yaw=Math.atan2(look[0]-rival.x,look[2]-rival.z);
  const hand=contesting&&game.freeze<=0?smooth((u-.22)/.3)*smooth((1-u)/.2):0,jump=hand>0?max(0,1-((u-.66)/.24)**2)*.38*(game.contest>.2?1:0):0;
- const bj=rival.act&&rival.act.type=='block'?sin(PI*min(1,rival.act.t/.7))*.45:0;
+ const bj=rival.act&&rival.act.type=='block'?sin(PI*min(1,rival.act.t/.7))*(rival.leap?.72:.45):0;
  let pose=defensePose(D.k,game.clock,hand);if(game.freeze>0)pose={b:[.34,sin(game.freeze*7)*.14,-.1,.5,.2,0,0,0],h:pose.h};
  pose=rival.blender.apply(game.freeze>0?'freeze':'guard',pose,dt);
  const up=max(jump,bj);if(!contesting){rival.stanceW=.4;rival.stanceF=.12}stepFeet(rival.feet,rival,D,dt,[],up>.03?up:null);

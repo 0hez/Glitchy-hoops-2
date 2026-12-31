@@ -64,8 +64,8 @@ function stepLoose(dt){const b=game.ball;loose.t+=dt;const ev=[];stepBall(b,dt,e
  if(min(t,m)<.7||loose.t>6)takeBall(t<m)}
 // bodies are solid, and the CPU defender works to stay between you and the rim
 function solid(dt){if(rival.ankle||rival.rag)return;
- if(!cpu&&!(rival.stun>0)&&!(rival.lag>0)&&game.phase=='dribble'){const dx=hoop[0]-me.x,dz=hoop[2]-me.z,d=hypot(dx,dz)||1,tx=me.x+dx/d-rival.x,tz=me.z+dz/d-rival.z,g=hypot(tx,tz);
-  if(g>.15){const s=min(g,(rival.recover>0?3.6:2.8)*dt)/g;rival.x+=tx*s;rival.z+=tz*s}}
+ if(!cpu&&!(rival.stun>0)&&!(rival.lag>0)&&game.phase=='dribble'){const dx=hoop[0]-me.x,dz=hoop[2]-me.z,d=hypot(dx,dz)||1,q=window.DIFF?.gap??.85,tx=me.x+dx/d*q-rival.x,tz=me.z+dz/d*q-rival.z,g=hypot(tx,tz);
+  if(g>.15){const s=min(g,(rival.recover>0?3.6:2.8)*(window.DIFF?.speed??1)*dt)/g;rival.x+=tx*s;rival.z+=tz*s}}
  const x=rival.x-me.x,z=rival.z-me.z,g=hypot(x,z),gap=.7;if(g>=gap||g<.001||game.phase!='dribble')return;
  const p=(gap-g)/g;if(!me.burst){me.x-=x*p*.65;me.z-=z*p*.65}rival.x+=x*p*.35;rival.z+=z*p*.35}
 // the CPU presses the same buttons you do, after a human reaction delay
@@ -73,7 +73,7 @@ function cpuDefence(dt){if(rival.stun>0||rival.ankle||rival.rag)return;const s=g
  const live=s&&!s.released?s:d&&!d.done?d:null;
  if(!live){plan=null;if(game.phase=='dribble'&&!rival.act&&near()<1.15&&random()<dt*(game.handler.name=='cycle'?.06:.18))rival.act={type:'steal',t:0,tried:false};return}
  if(!plan||plan.live!==live){plan={live,t:0,at:(s?METER_T-.3:.3)+(random()-.5)*.4,go:random()<.93};if(d&&d.kind=='dunk'&&random()<.35)d.swat=random()<.5}
- plan.t+=dt;if(plan.go&&plan.t>=plan.at){plan.go=false;if(near()<2.6)rival.act={type:'block',t:0}}}
+ plan.t+=dt;if(plan.go&&plan.t>=plan.at){plan.go=false;if(!live.st&&near()<2.6)rival.act={type:'block',t:0}}}
 function bump(dt){if(window.DEF?.intense())return; // clamps take over
  bumpCool=max(0,bumpCool-dt);if(game.phase!='dribble'||rival.ankle||rival.rag||rival.stun>0)return;
  const gx=rival.x-me.x,gz=rival.z-me.z,g=hypot(gx,gz);if(g>.7||g<.001)return;const into=(me.vx*gx+me.vz*gz)/g;if(into<1||bumpCool>0)return;
@@ -89,7 +89,7 @@ updateRival=dt=>{if(rival.stun>0||rival.ankle||rival.rag)rival.beat=true;else if
  if(rival.stun>0){rival.stun-=dt;if(!cpu){game.freeze=max(game.freeze,rival.stun);return oldRival(dt)}
   const k=[input.x,input.y,input.shoot];input.x=input.y=0;input.shoot=false;oldRival(dt);[input.x,input.y,input.shoot]=k;return}
  if(!cpu||!auto||window.v1v1?.()||rival.rag||rival.ankle)return oldRival(dt);
- const to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),goal=loose?[game.ball.p[0],0,game.ball.p[2]]:add([me.x,0,me.z],to,.8),v=sub(goal,[rival.x,0,rival.z]),l=len(v),keep=[input.x,input.y];
+ const to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),goal=loose?[game.ball.p[0],0,game.ball.p[2]]:add([me.x,0,me.z],to,window.DIFF?.gap??.8),v=sub(goal,[rival.x,0,rival.z]),l=len(v),keep=[input.x,input.y];
  const m=l>.08?moveToward(rival,mul(v,min(1,l*2)/l)):{x:0,y:0};input.x=m.x;input.y=m.y;oldRival(dt);[input.x,input.y]=keep};
 // ankle breakers come from momentum: the defender must be moving the wrong way when you cut back
 AK.chance=0;
@@ -99,7 +99,7 @@ function ankles(){const m=game.handler.move;if(!m||game.handler.name!=='mc_crouc
  if(m!==seen){seen=m;gapAtStart=near()}
  if(!m.pushed||m===pushed)return;pushed=m; // pushed = the ball is going through the legs
  if(!hasDefender()||rival.ankle||rival.rag||rival.stun>0||!rival.J||gapAtStart>ANKLE_CLOSE)return;
- if(random()<ANKLE_CHANCE){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}}
+ if(random()<(window.DIFF?.ankle??ANKLE_CHANCE)){startAnkle(rival,rival.character.dims);flash('Ankle breaker','#ffd23f')}}
 // ---------- CPU offence: more threes, longer combos
 think=dt=>{const I=ai.in=pad();if(game.over)return;
  if(loose){if(loose.t>.7)Object.assign(I,moveToward(me,norm([game.ball.p[0]-me.x,0,game.ball.p[2]-me.z])));return}
