@@ -71,7 +71,7 @@ function solid(dt){if(rival.ankle||rival.rag)return;
 // the CPU presses the same buttons you do, after a human reaction delay
 function cpuDefence(dt){if(rival.stun>0||rival.ankle||rival.rag)return;const s=game.shot,d=game.drive;
  const live=s&&!s.released?s:d&&!d.done?d:null;
- if(!live){plan=null;if(game.phase=='dribble'&&!rival.act&&near()<1.15&&random()<dt*(game.handler.name=='cycle'?.3:.8))rival.act={type:'steal',t:0,tried:false};return}
+ if(!live){plan=null;if(game.phase=='dribble'&&!rival.act&&near()<1.15&&random()<dt*(game.handler.name=='cycle'?.06:.18))rival.act={type:'steal',t:0,tried:false};return}
  if(!plan||plan.live!==live){plan={live,t:0,at:(s?METER_T-.3:.3)+(random()-.5)*.4,go:random()<.93};if(d&&d.kind=='dunk'&&random()<.35)d.swat=random()<.5}
  plan.t+=dt;if(plan.go&&plan.t>=plan.at){plan.go=false;if(near()<2.6)rival.act={type:'block',t:0}}}
 function bump(dt){if(window.DEF?.intense())return; // clamps take over
@@ -84,7 +84,7 @@ updateRival=dt=>{if(rival.stun>0||rival.ankle||rival.rag)rival.beat=true;else if
  if(!cpu)cpuDefence(dt);else{if(input.shoot&&!shootHeld&&(game.shot||game.drive))doBlock();shootHeld=input.shoot}
  const act=rival.act;
  if(act&&act.type=='steal'&&!act.tried&&act.t>.16){act.tried=true;const exposed=game.handler.name!='cycle';
-  if(game.phase=='dribble'&&near()<1.15&&game.ball.p[1]<(exposed?.55:.42))knockLoose();else{rival.stun=.6;if(cpu)flash('Reached!','#ff5d4a')}}
+  if(game.phase=='dribble'&&near()<1.15&&game.ball.p[1]<(exposed?.55:.42)&&(cpu||random()<.3))knockLoose(); // a CPU reach only works 3 times in 10else{rival.stun=.6;if(cpu)flash('Reached!','#ff5d4a')}}
  if(loose&&!cpu){const x=rival.x,z=rival.z,to=norm([game.ball.p[0]-x,0,game.ball.p[2]-z]),v=rival.stun>0?0:3.1;oldRival(dt);rival.x=x+to[0]*v*dt;rival.z=z+to[2]*v*dt;rival.vx=to[0]*v;rival.vz=to[2]*v;return}
  if(rival.stun>0){rival.stun-=dt;if(!cpu){game.freeze=max(game.freeze,rival.stun);return oldRival(dt)}
   const k=[input.x,input.y,input.shoot];input.x=input.y=0;input.shoot=false;oldRival(dt);[input.x,input.y,input.shoot]=k;return}
