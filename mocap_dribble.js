@@ -34,21 +34,28 @@ const NEW3=MOCAP3.moves.map(([id,name,a,b])=>[id,name,a+OFF3,b+OFF3]);
 const MOCAP4=window.MC4||{f:[],holds:[],bounces:[]},OFF4=F.length;F.push(...MOCAP4.f);H.push(...MOCAP4.holds.map(([f,h])=>[f+OFF4,h]));B.push(...MOCAP4.bounces.map(f=>f+OFF4));
 const is4=()=>MOCAP4.f.length>0&&me.profile.animations.dribbleStyle==='mocap4';
 const is3=()=>me.profile.animations.dribbleStyle==='mocap3';
-const isNew=()=>is3()||me.profile.animations.dribbleStyle==='mocap2',cur=()=>is3()?NEW3:NEW,list=()=>isNew()?cur():LIST;
+const isNew=()=>is3()||me.profile.animations.dribbleStyle==='mocap2',cur=()=>is3()?NEW3:NEW,P4=[['full_cross','Running Cross'],['full_spin','Spin'],['wide','Wide Cross'],['crouch','Crouch Cross']],P4DEF={lr:'full_cross',circle:'full_spin',d:'crouch',u:'wide'},
+ mapKey=()=>user.model+(is4()?':m4':''),list=()=>is4()?P4:isNew()?cur():LIST;
 const NIDLE=NEW.find(m=>m[0].startsWith('n_pound'))||NEW[0];
 const handOf=f=>H.find(g=>g[0]>=f-1)[1];
 const own=m=>window.MCA&&window.MCA.moves[m.id]&&m.own;
 const MOVES={};for(const[id,name,a,b]of[IDLE,...LIST,...NEW,...NEW3])MOVES[id]={id,name,a,b,from:handOf(a),to:handOf(b)};
 // hand-built replacements for the moves whose captured arms put the ball through the body
 for(const[id,q]of Object.entries(window.MCA?.moves||{}))MOVES[id]={...MOVES[id],own:true,a:0,b:q.dur*FPS*SPEED,from:0,to:q.to};
-MOVES.full={id:'full',name:'Full Run',a:OFF4,b:OFF4+MOCAP4.f.length-1,from:0,to:0};
+// three linked moves cut from the take; each mirrors by whichever hand has the ball
+for(const[n,[a,b,from,to]]of Object.entries(MOCAP4.moves||{}))MOVES['full_'+n]={id:'full_'+n,name:n,a:OFF4+a,b:OFF4+b,from,to,full:true};
+const RATE={full_cross:1.55,full_spin:1.9,full_run:1.15};let after=false,ran=false;
 // the game's own move names (keyboard, CPU, size-ups) play the matching captured move
 const ALIAS={hesi:'drop'};
 const wrap=a=>Math.atan2(sin(a),cos(a));
 function row(f){const i=clamp(f|0,0,F.length-1),j=min(F.length-1,i+1),u=clamp(f-i,0,1),r=F[i].map((v,k)=>mix(v,F[j][k],u));r[6]=F[i][6]+wrap(F[j][6]-F[i][6])*u;return r}
 // one frame of a clip, re-based so the move starts and ends facing forward; mirrored for the other hand
 function clipRow(m,f,mir){
- if(m.full){const r=row(f);r[1]=r[2]=0;return{r,travel:[0,0]}}
+ if(m.full){const r=row(f);r[1]=r[2]=0;if(!mir)return{r,travel:[0,0]};
+  const n=[...r];for(const i of[4,5,6])n[i]=-n[i];
+  for(let i=0;i<2;i++){const s=7+(1-i)*12,d=7+i*12;for(let k=0;k<12;k++)n[d+k]=r[s+k];for(const k of[0,3,6,9])n[d+k]=-n[d+k];
+   const ls=31+(1-i)*4,ld=31+i*4;for(let k=0;k<4;k++)n[ld+k]=r[ls+k];n[ld]=-n[ld]}
+  return{r:n,travel:[0,0]}}
  const r=row(f),a=F[m.a],z=F[m.b],u=clamp((f-m.a)/(m.b-m.a),0,1),y0=a[6],turn=wrap(z[6]-y0);
  const yaw=wrap(r[6]-y0-turn*u),rotate=(x,w,d)=>[x*cos(d)+w*sin(d),-x*sin(d)+w*cos(d)];
  const off=rotate(r[39]-mix(a[39],z[39],u),r[40]-mix(a[40],z[40],u),y0+turn*u+yaw);
@@ -105,7 +112,7 @@ const local=(A,p)=>{const d=[p[0]-A.x,0,p[2]-A.z];return[dot(d,actorRight(A.yaw)
 const S={A:null,m:null,mir:false,f:0,done:0,on:false,freshF:false,freshR:false,feet:null,yaw:0,off:null,ft:1,last:null,w:0,ph:0,join:0};
 const h=game.handler,baseStep=h.step,baseReset=h.reset;
 h.reset=function(...a){h.grab=null;S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
-const start=(self,m)=>{S.fade=FADE;const hand=self.hand===1?0:1;S.stepped=0;S.lead=null;S.m=m;S.mir=!m.full&&hand!==m.from;if(m.full)S.fade=.35;S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
+const start=(self,m)=>{S.fade=FADE;const hand=self.hand===1?0:1;S.stepped=0;S.lead=null;S.m=m;S.mir=hand!==m.from;if(m.full)S.fade=.13;S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
  self.lastSeg=-1;self.t=0;self.name=m.id==='idle'?'cycle':'mc_'+m.id;
  const side=(m.to===m.from?0:m.to===1?-2:2)*(S.mir?-1:1)*self.hand;
  self.move=m.id==='idle'?null:{push:{side,fwd:.5},pushed:false}};
@@ -127,27 +134,36 @@ h.step=function(dt,A,k,style){
  const D=A.character.dims;
  if(!S.on){S.on=true;S.m=null;S.last=null}
  S.A=A;
- const rest=is4()?{...MOVES.full,id:'idle',full:true}:isNew()?{...MOVES[(is3()?NEW3.find(m=>m[0].startsWith('p_pound'))||NEW3[0]:NIDLE)[0]],id:'idle'}:MOVES.idle;
+ const rest=isNew()?{...MOVES[(is3()?NEW3.find(m=>m[0].startsWith('p_pound'))||NEW3[0]:NIDLE)[0]],id:'idle'}:MOVES.idle;
  if(!S.m)start(this,rest);
- const want=this.queue[0];
+ const speed=hypot(A.vx,A.vz);
+ // after the spin, moving the stick uses the push-and-run until you let go
+ if(is4()){if(after&&!this.queue[0]&&S.m.id==='idle'&&speed>.6){ran=true;start(this,MOVES.full_run)}
+  if(ran&&speed<.35){after=ran=false;if(S.m.id==='full_run')start(this,rest)}}else after=ran=false;
+ let want=this.queue[0];
+ // the spin waits for the cross to finish so the two link up
+ if(want==='full_spin'&&S.m.id==='full_cross')want=undefined;
  if(want){const m=isNew()?MOVES[want]||MOVES['n_'+want]||MOVES[is3()?NEW3[0][0]:'n_cross']:MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
   if(!m||m.id==='idle')this.queue.shift();
   // the same move again waits until this one finishes; a different move cancels it, once the ball is back in a hand
   else if(idle||m.id!==S.m.id){const t=(S.f-S.m.a)/FPS,b=own(S.m)?window.MCA.sample(S.m.id,(S.f-S.m.a)/(S.m.b-S.m.a),D,S.mir).ball:ballAt(S.m,S.f,S.mir,D);
    if(idle||(t>=.1&&(b.held||t>=.35))){this.queue.shift();
     this.hand=b.held||!S.last||!idle?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m);if(!idle)S.fade=.28}}}
- const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*(m.full?1:SPEED)*(m.id==='turn'?.85:1));this.t+=dt;
+ const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*(m.full?RATE[m.id]*(m.id==='full_run'?clamp(.7+speed*.15,.8,1.35):1):SPEED)*(m.id==='turn'?.85:1));this.t+=dt;
  let c,b,ball;
  if(own(m)){const u=(S.f-m.a)/(m.b-m.a),o=window.MCA.sample(m.id,u,D,S.mir);b=o.b;ball=o.ball;c={travel:o.travel.map(v=>v/(D.legU+D.legL))};
   const hit=window.MCA.hits(m.id).map(v=>v*m.b).find(v=>v>before&&v<=S.f);if(hit!==undefined)ball.hit=hit}
  else{c=clipRow(m,S.f,S.mir);b=build(c.r,D);ball=ballAt(m,S.f,S.mir,D)}
+ // the run turns to face wherever the stick is taking you
+ if(m.id==='full_run'&&speed>.2){b.yaw+=wrap(Math.atan2(A.vx,A.vz)-A.yaw);}
  const frame={x:A.x,z:A.z,yaw:A.yaw+b.yaw},rel=p=>local(A,toWorld(frame,p));
- let pose=b.pose,bl=rel(ball.p),yaw=b.yaw,feet=stride(b.feet.map(f=>({p:rel(f.p),pitch:f.pitch})),A,D,dt);
+ let pose=b.pose,bl=rel(ball.p),yaw=b.yaw,feet=b.feet.map(f=>({p:rel(f.p),pitch:f.pitch}));
+ if(m.full)S.w=0;else feet=stride(feet,A,D,dt);
  // carry the player as far as the captured move travelled (the stick takes over when moving)
  if(m.id!=='idle'){const u=smooth((S.f-m.a)/(m.b-m.a)),d=(u-S.done)*(D.legU+D.legL)*(1-S.w);S.done=u;
   const R=actorRight(A.yaw),Fw=actorFwd(A.yaw),tz=m.id==='crouch'?0:c.travel[1];A.x=clamp(A.x+(R[0]*c.travel[0]+Fw[0]*tz)*d,-7,7);A.z=clamp(A.z+(R[2]*c.travel[0]+Fw[2]*tz)*d,-5,5.2)}
  // the full take: move the player exactly along the captured path
- if(m.full){const d=(D.legU+D.legL)*(1-S.w),x=(row(S.f)[39]-row(before)[39])*d,z=(row(S.f)[40]-row(before)[40])*d,R=actorRight(A.yaw),Fw=actorFwd(A.yaw);
+ if(m.full&&m.id!=='full_run'){const d=(D.legU+D.legL)*(1-clamp(speed/1.5,0,1)),x=(row(S.f)[39]-row(before)[39])*d*(S.mir?-1:1),z=(row(S.f)[40]-row(before)[40])*d,R=actorRight(A.yaw),Fw=actorFwd(A.yaw);
   A.x=clamp(A.x+R[0]*x+Fw[0]*z,-7,7);A.z=clamp(A.z+R[2]*x+Fw[2]*z,-5,5.2)}
  // a real step: one foot goes first, the other follows, and the planted foot stays put on the floor
  const st=own(m)?null:STEP[m.id];
@@ -167,7 +183,8 @@ h.step=function(dt,A,k,style){
  const id=A.character.model;
  if(!m.full&&id!=='custom'&&models[id]?.ready)out.pose={b:pose.b.map((v,i)=>i===3?v+BEND:v),h:pose.h};
  if(this.move&&!this.move.pushed&&S.f>(m.a+m.b)/2){this.move.pushed=true;out.push={side:0,fwd:0}}
- if(S.f>=m.b){if(m.id!=='idle')out.finished=this.name;start(this,rest)}
+ if(S.f>=m.b){if(m.id!=='idle')out.finished=this.name;if(m.id==='full_spin'){after=true;ran=false}
+  start(this,m.id==='full_run'&&ran&&!this.queue[0]?m:rest)}
  return out};
 const baseFeet=stepFeet;
 stepFeet=(feet,A,D,dt,events,airLift)=>{
@@ -205,11 +222,11 @@ const DEF=['cross','between','behind','spin','hop','snatch','inout','lunge'];
 // swipe mode: each gesture plays the move you pick for it ('' turns the gesture off)
 const SLOTS=[['lr','Swipe left / right','cross'],['d','Swipe down','crouch'],['u','Swipe up','lunge'],['ud','Swipe up diagonal','between'],['dd','Swipe down diagonal','behind'],['circle','Draw a circle','snatch'],['tap','Double tap','spin']];
 let swipe=false,maps={};try{swipe=true;maps=JSON.parse(localStorage.getItem('ghh-swipemoves'))||{}}catch{}
-const moveFor=slot=>maps[user.model]?.[slot]??SLOTS.find(x=>x[0]===slot)[2];
+const moveFor=slot=>maps[mapKey()]?.[slot]??(is4()?P4DEF[slot]||'':SLOTS.find(x=>x[0]===slot)[2]);
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-const picked=()=>isNew()?cur().map(x=>x[0]):Array.isArray(saved[user.model])?saved[user.model]:DEF;
+const picked=()=>is4()?P4.map(x=>x[0]):isNew()?cur().map(x=>x[0]):Array.isArray(saved[user.model])?saved[user.model]:DEF;
 let shown=null;
-const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc',ids=picked(),key=on+':'+isNew()+':'+swipe+':'+ids.join();
+const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc',ids=picked(),key=on+':'+is4()+':'+isNew()+':'+swipe+':'+ids.join();
  if(key===shown)return;shown=key;
  for(const b of pad.querySelectorAll('.mc,.pick'))b.remove();
  for(const a of ['cross','between','behind','snatch','size'])pad.querySelector(`[data-a="${a}"]`).style.display='none';
@@ -219,7 +236,7 @@ const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleSt
   b.onpointerdown=e=>{e.preventDefault();unlockAudio();input.queue=id};pad.insertBefore(b,first)}
  pad.insertBefore(el('button',{type:'button',className:'pick',textContent:'👆',title:'Swipe controls',onclick:openBox}),first)};
 function swipeChooser(after){
- const set=(slot,id)=>{maps[user.model]={...maps[user.model],[slot]:id};try{localStorage.setItem('ghh-swipemoves',JSON.stringify(maps))}catch{}after()};
+ const set=(slot,id)=>{maps[mapKey()]={...maps[mapKey()],[slot]:id};try{localStorage.setItem('ghh-swipemoves',JSON.stringify(maps))}catch{}after()};
  return el('div',{className:'moveset'},el('div',{className:'row'},el('b',{textContent:`Swipe moves for ${CHARS[user.model]||'this player'}`})),
   ...SLOTS.map(([slot,label])=>{const sel=el('select',{onchange:()=>set(slot,sel.value)},el('option',{value:'',textContent:'Off'}),...list().map(([id,name])=>el('option',{value:id,textContent:name})));sel.value=moveFor(slot);return el('label',{},label,sel)}))}
 function chooser(after){if(swipe)return swipeChooser(after);const ids=picked();
@@ -241,7 +258,8 @@ const flick=(dx,dy)=>{const a=Math.round(Math.atan2(dy,dx)/(PI/4));act(a===0||Ma
 const fresh=(p,x,y)=>Object.assign(p,{x,y,lx:x,ly:y,h:null,turn:0,len:0,done:false});
 // end the current stroke: a loop is a circle, anything else goes by where it pointed
 const finish=p=>{if(p.done)return;const dx=p.lx-p.x,dy=p.ly-p.y;
- if(Math.abs(p.turn)>=PI*1.35&&p.len>90){act('circle');p.done=true}else if(hypot(dx,dy)>=28&&Math.abs(p.turn)<PI*.8){flick(dx,dy);p.done=true}};
+ // package 4: a half circle either way (12 to 8, or mirrored 12 to 4) is the spin
+ if(is4()&&Math.abs(p.turn)>=PI*.55&&Math.abs(p.turn)<PI*1.35&&p.len>70){act('circle');p.done=true}else if(Math.abs(p.turn)>=PI*1.35&&p.len>90){act('circle');p.done=true}else if(hypot(dx,dy)>=28&&Math.abs(p.turn)<PI*.8){flick(dx,dy);p.done=true}};
 document.addEventListener('pointerdown',e=>{if(game.mode==='mypark'||game.mode==='menu'||e.target!==court||e.clientX<innerWidth*.5)return;
  e.stopPropagation();e.preventDefault();unlockAudio();court.setPointerCapture(e.pointerId);
  const p=fresh({},e.clientX,e.clientY);p.t=performance.now();p.used=false;touches.set(e.pointerId,p);
