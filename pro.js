@@ -17,8 +17,9 @@ defensePose=(k,t,contest)=>{const p=oldDef(k,t,contest),a=rival;if(game.mode=='m
  const r=dot(d,actorRight(a.yaw)),f=dot(d,actorFwd(a.yaw)),y=game.ball.p[1],act=a.act,i=r>=0?0:1;
  if(act&&act.type=='block'){const bp=blockPose(k,act.t),hit=smooth(clamp((act.t-.28)/.16,0,1))*(1-smooth(clamp((act.t-.5)/.2,0,1)));
   bp.h=bp.h.map((h,n)=>n==i?{...h,w:mix3(h.w,[clamp(r,-.35,.35),clamp(y,1.9*k,2.45*k),clamp(f,.32,.78)],hit)}:h);return bp}
- p.h=p.h.map((h,j)=>{const s=j?-1:1,live=[h.w[0]+sin(t*6+j*2)*.09,h.w[1]+sin(t*8+j*3)*.12,h.w[2]+cos(t*5+j)*.08];let w=live,n=h.n;
-  if(j==i){const u=act&&act.type=='steal'?sin(PI*min(1,act.t/.4)):.3;w=mix3(live,[clamp(r,-.7,.7),clamp(y,.55*k,1.7*k),clamp(f,.2,.85)],u)}
+ p.h=p.h.map((h,j)=>{const s=j?-1:1,live=[h.w[0]+sin(t*4+j*2)*.03,h.w[1]+sin(t*5+j*3)*.035,h.w[2]+cos(t*3.5+j)*.025];let w=live,n=h.n;
+  if(j==i){const u=act&&act.type=='steal'?sin(PI*min(1,act.t/.4)):.22;w=mix3(live,[clamp(r,-.55,.55),clamp(y,.7*k,1.55*k),clamp(f,.22,.7)],u)}
+  w[0]=s*Math.max(.22*k,Math.abs(w[0]));w[1]=clamp(w[1],.9*k,1.72*k);
   return{...h,w,n}});
  if(act&&act.type=='steal'){const u=sin(PI*min(1,act.t/.4));p.b=[...p.b];p.b[0]+=.08*u;p.b[3]+=.3*u;p.b[5]+=(i?.25:-.25)*u}
  return p};
