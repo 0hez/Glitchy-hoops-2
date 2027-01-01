@@ -111,14 +111,14 @@ const unflat=v=>({pose:{b:v.slice(0,8),h:[0,1].map(i=>{const o=8+i*12;return{w:v
 const local=(A,p)=>{const d=[p[0]-A.x,0,p[2]-A.z];return[dot(d,actorRight(A.yaw)),p[1],dot(d,actorFwd(A.yaw))]};
 const S={A:null,m:null,mir:false,f:0,done:0,on:false,freshF:false,freshR:false,feet:null,yaw:0,off:null,ft:1,last:null,w:0,ph:0,join:0};
 const h=game.handler,baseStep=h.step,baseReset=h.reset;
-h.reset=function(...a){h.grab=null;S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
+h.reset=function(...a){h.grab=null;S.want=null;S.m=null;S.off=null;S.last=null;S.yaw=0;S.w=0;S.ph=0;S.join=0;S.on=false;return baseReset.apply(this,a)};
 // frame after which a move may be repeated: its last bounce is done and the ball is back in a hand
 const readyAt=m=>min(m.b,6+(own(m)?max(0,...window.MCA.hits(m.id))*m.b:max(m.a,...B.filter(v=>v>=m.a&&v<=m.b))));
 const SPINS=['spin','turn','full_spin'];
 // the heading the left stick points to in the world, or null when it is centred
 function stickHeading(A){if(typeof cpu!='undefined'&&cpu||hypot(input.x,input.y)<.35)return null;
  const back=norm([A.x,0,A.z-hoop[2]]);return Math.atan2(back[2]*input.x+back[0]*input.y,-back[0]*input.x+back[2]*input.y)}
-const start=(self,m)=>{S.fade=FADE;S.aim=null;S.to=null;const hand=self.hand===1?0:1;S.stepped=0;S.lead=null;S.m=m;S.mir=hand!==m.from;if(m.full)S.fade=.13;
+const start=(self,m,mir)=>{S.fade=FADE;S.aim=null;S.to=null;const hand=self.hand===1?0:1;S.stepped=0;S.lead=null;S.m=m;S.mir=mir??hand!==m.from;if(m.full)S.fade=.13;
  // coming out of a turned-away pose takes a little longer, so the body doesn't snap round
  if(S.last&&abs(wrap(S.last[35]))>1.2)S.fade=max(S.fade,.24);S.f=m.a;S.done=0;S.off=S.last;S.ft=0;
  self.lastSeg=-1;self.t=0;self.name=m.id==='idle'?'cycle':'mc_'+m.id;
@@ -153,8 +153,12 @@ h.step=function(dt,A,k,style){
   if(!m||m.id==='idle'||(m.id==='full_spin'&&S.m.id==='full_spin'))this.queue.shift();
   // any move cancels the current one once the ball is back in a hand; repeating the same one also waits for its bounce
   else if(idle||m.id!==S.m.id||S.f>=readyAt(S.m)){const t=(S.f-S.m.a)/FPS,b=own(S.m)?window.MCA.sample(S.m.id,(S.f-S.m.a)/(S.m.b-S.m.a),D,S.mir).ball:ballAt(S.m,S.f,S.mir,D);
-   if(idle||(t>=.1&&b.held)){this.queue.shift();const again=m.id===S.m.id;
-    this.hand=b.held||!S.last||!idle?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m);if(!idle)S.fade=max(S.fade,again?.13:.2)}}}
+   const w=S.want?.id===want?S.want:null;
+   // flicked toward the hand that already has (or is getting) the ball: in and out if this package has it
+   if(w&&w.side!==undefined&&(idle||(t>=.1&&b.held))&&b.hand===w.side&&(idle||(S.mir?1-S.m.to:S.m.to)===w.side)){if(list().some(x=>x[0]==='inout')){want=this.queue[0]='inout';S.want=null}else{this.queue.shift();S.want=null}}
+   else if(w&&w.side!==undefined&&b.hand===w.side){} // wait for the ball to reach the other hand
+   else if(idle||(t>=.1&&b.held)){this.queue.shift();S.want=null;const again=m.id===S.m.id;
+    this.hand=b.held||!S.last||!idle?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m,w?.mir);if(!idle)S.fade=max(S.fade,again?.13:.2)}}}
  const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*(m.full?RATE[m.id]*(m.id==='full_run'?clamp(.7+speed*.15,.8,1.35):1):SPEED)*(m.id==='turn'?.85:1));this.t+=dt;
  let c,b,ball;
  if(own(m)){const u=(S.f-m.a)/(m.b-m.a),o=window.MCA.sample(m.id,u,D,S.mir);b=o.b;ball=o.ball;c={travel:o.travel.map(v=>v/(D.legU+D.legL))};
@@ -247,7 +251,7 @@ const sync=()=>{const on=DATA.anims.dribbleStyle[me.profile.animations.dribbleSt
  pad.classList.toggle('many',on&&!swipe&&ids.length>9);
  const first=pad.firstChild;
  if(!swipe)for(const[id,name]of list()){if(!ids.includes(id))continue;const b=el('button',{type:'button',className:'mc',textContent:name});
-  b.onpointerdown=e=>{e.preventDefault();unlockAudio();input.queue=id};pad.insertBefore(b,first)}
+  b.onpointerdown=e=>{e.preventDefault();unlockAudio();play(id)};pad.insertBefore(b,first)}
  pad.insertBefore(el('button',{type:'button',className:'pick',textContent:'👆',title:'Swipe controls',onclick:openBox}),first)};
 function swipeChooser(after){
  const set=(slot,id)=>{maps[mapKey()]={...maps[mapKey()],[slot]:id};try{localStorage.setItem('ghh-swipemoves',JSON.stringify(maps))}catch{}after()};
@@ -263,7 +267,7 @@ function openBox(){document.getElementById('movebox')?.remove();const box=el('di
   for(const b of box.querySelectorAll('.chips button'))if(b.textContent[0]==='✓')b.className='on'};
  draw();document.body.append(box)}
 const mine=()=>game.mode!=='menu'&&DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack==='mc';
-const play=id=>{if(id)input.queue=id};
+const play=id=>{S.want=null;if(id)input.queue=id};
 const BASIC={lr:'cross',d:'behind',u:'hesi',ud:'between',dd:'behind',circle:'snatch',tap:'cross'};
 const act=slot=>play(mine()?moveFor(slot):BASIC[slot]);
 // ---------- swipes: right half of the screen dribbles, left half still moves you
@@ -296,12 +300,15 @@ for(const type of['pointerup','pointercancel'])document.addEventListener(type,e=
 const was=[],rs={on:false,fired:false,a0:0,a:0,turn:0,mark:0,x:0,y:0,t:0};let stick=false,boost=false;
 // the right stick does what a swipe does: same gestures, same moves you picked for them
 const spinMove=()=>mine()&&(is4()?'full_spin':(list().find(m=>/^spin$/i.test(m[1]))||list().find(m=>/spin/i.test(m[1]))||[])[0]);
-function stickMove(){
+function stickMove(r2){
  const turn=rs.turn,spun=Math.abs(turn),off=(a,b)=>Math.abs(Math.atan2(sin(a-b),cos(a-b)));
- // 12 o'clock round to 6 o'clock, counter-clockwise (screen y points down, so that turn is negative)
- if(turn<=-PI*.75&&spun<PI*1.35&&off(rs.a0,-PI/2)<PI*.3&&off(rs.a,PI/2)<PI*.3){const id=spinMove();return id?play(id):act('circle')}
+ // half circle from 12 to 6: down the right side spins right, down the left side spins left
+ if(spun>=PI*.75&&spun<PI*1.35&&off(rs.a0,-PI/2)<PI*.3&&off(rs.a,PI/2)<PI*.3){const id=spinMove();if(!id)return act('circle');play(id);S.want={id,mir:turn>0};return}
  if(spun>=PI*1.35)return act('circle');
- if(spun<PI*.8)flick(rs.x,rs.y)}
+ if(spun>=PI*.8)return;
+ // left / right flick: the ball goes to the side you flick; holding R2 makes it the wide cross
+ if(Math.abs(rs.y)>Math.abs(rs.x)*.75||!mine())return flick(rs.x,rs.y);
+ const id=r2?'wide':moveFor('lr');play(id);if(id)S.want={id,side:rs.x>0?0:1}}
 function pad2k(){requestAnimationFrame(pad2k);
  const g=[...(navigator.getGamepads?.()||[])].find(p=>p&&p.connected&&p.axes.length>=4);if(!g)return;
  const down=i=>!!g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.4),hit=i=>down(i)&&!was[i],up=i=>!down(i)&&was[i];
@@ -309,7 +316,7 @@ function pad2k(){requestAnimationFrame(pad2k);
   const lx=g.axes[0],ly=g.axes[1],m=hypot(lx,ly);boost=window.sprint=down(7);
   if(m>.18){const k=min(1,(m-.18)/.72)/m;input.x=lx*k;input.y=ly*k;stick=true}else if(stick){input.x=input.y=0;stick=false}
   const def=typeof cpu!='undefined'&&cpu;
-  if(hit(2)){if(def)doSteal();else input.shoot=true}if(up(2))input.shoot=false;
+  if(hit(2)){if(def)doSteal();else if(down(7)&&hypot(me.x-hoop[0],me.z-hoop[2])<=DUNK_RANGE)input.dunk=true;else input.shoot=true} // R2 + Square = dunk, Square alone = layupif(up(2))input.shoot=false;
   if(hit(3)){if(def)doBlock();else input.dunk=true}
   const x=g.axes[2],y=g.axes[3],r=hypot(x,y),now=performance.now();
   if(hit(11))act('tap'); // R3 = double tap
@@ -317,7 +324,7 @@ function pad2k(){requestAnimationFrame(pad2k);
   else{
    if(r>.6){const a=Math.atan2(y,x),d=Math.atan2(sin(a-rs.a),cos(a-rs.a));rs.turn+=d;rs.a=a;rs.x=x;rs.y=y;if(Math.abs(rs.turn-rs.mark)>.15){rs.mark=rs.turn;rs.t=now}}
    // a full circle goes at once; anything else when you let go or stop moving the stick
-   if(!rs.fired&&(Math.abs(rs.turn)>=PI*1.6||r<.35||now-rs.t>220)){stickMove();rs.fired=true}
+   if(!rs.fired&&(Math.abs(rs.turn)>=PI*1.6||r<.35||now-rs.t>220)){stickMove(down(7));rs.fired=true}
    if(r<.35)rs.on=false}}
  for(let i=0;i<g.buttons.length;i++)was[i]=down(i)}
 pad2k();
