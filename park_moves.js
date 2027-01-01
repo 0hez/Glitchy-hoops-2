@@ -35,6 +35,7 @@ function poseFbx(D,limbs,yaw,x,z,t){
 // Backflip, shop prices, turntable, saved looks
 (()=>{const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 window.crawling=()=>false;
+RUN.stride=3.7;
 let on=get('ghh-flip',true),flip=null;
 window.flipping=()=>!!flip;window.stopFlip=()=>{flip=null};
 window.startFlip=()=>{flip={t:0,shot:null,wait:0}};

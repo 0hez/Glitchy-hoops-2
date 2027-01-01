@@ -31,12 +31,21 @@ ITEMS.Palm=['#ffffff',[]];const PALM_H=7;
 const flat=a=>typeof a[0]=='string'?[a]:a.flatMap(flat);for(const k in ITEMS)ITEMS[k][1]=flat(ITEMS[k][1]);
 const lin=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255)**2.2);
 let all={},undo=[],redo=[],sel=-1,open=false,cam=null,drag=null;try{all=JSON.parse(localStorage.getItem('ghh-props'))||{}}catch{}
-const court=()=>document.body.classList.contains('mycourt'),map=()=>court()?'mycourt'+window.lodge.idx:window.parkInfo().map,list=()=>all[map()]||(all[map()]=[]),store=()=>{try{localStorage.setItem('ghh-props',JSON.stringify(all))}catch{}};
+const court=()=>document.body.classList.contains('mycourt'),uid=()=>window.netInfo().uid,owner=()=>window.mcOwner||uid(),map=()=>court()?'mc:'+owner()+':'+window.lodge.idx:window.parkInfo().map,
+ room=()=>owner()==uid()?mine:(theirs[owner()]||(theirs[owner()]={lists:{}})).lists,
+ list=()=>{if(!court())return all[map()]||(all[map()]=[]);const R=room(),i=window.lodge.idx;if(!R[i])R[i]=owner()==uid()&&key()?JSON.parse(JSON.stringify(all['mycourt'+i]||[])):[];return R[i]},
+ setList=v=>{court()?room()[window.lodge.idx]=v:all[map()]=v},canEdit=()=>court()?owner()==uid()||!!key():!!key(),store=()=>{try{localStorage.setItem('ghh-props',JSON.stringify(all))}catch{}};
 const key=()=>{try{return localStorage.getItem('ghh-admin')||''}catch{return''}};
 let queued=new Set(),timer=0,sent=0,lastMap='';
+let mine={},theirs={},secret='',asked='',scene=null;try{mine=JSON.parse(localStorage.getItem('ghh-mycourt'))||{};secret=localStorage.getItem('ghh-court-key')||'';if(!secret){secret=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);localStorage.setItem('ghh-court-key',secret)}}catch{}
+const keepMine=()=>{try{localStorage.setItem('ghh-mycourt',JSON.stringify(mine))}catch{}};
+const sendCourt=(who,idx)=>{if(!window.net?.ready())return;const L=who==uid()?mine:theirs[who]?.lists;if(!L)return;window.net.send({t:'court',op:'set',uid:who,secret,key:key(),idx,list:L[idx]||[],cur:who==uid()?window.lodge.idx:undefined})};
+window.onCourt=d=>{if(drag||[...queued].some(m=>m.startsWith('mc:'+d.uid+':')))return;
+ if(d.uid==uid()){if(Object.keys(d.lists||{}).length){mine=d.lists;keepMine()}else for(const i in mine)sendCourt(uid(),+i)}
+ else theirs[d.uid]={lists:d.lists||{},cur:d.cur};sel=-1;draw()};
 // at most one send every 150 ms, so dragging shows live without flooding the server
-const publish=()=>{timer=0;if(!window.net?.ready())return;for(const m of queued)window.net.send({t:'admin',key:key(),cmd:'props',map:m,list:all[m]||[]});queued.clear();sent=Date.now()};
-const save=()=>{store();if(!key())return;queued.add(map());if(!timer)timer=setTimeout(publish,150)};
+const publish=()=>{timer=0;if(!window.net?.ready())return;for(const m of queued){if(m.startsWith('mc:')){const[,who,i]=m.split(':');sendCourt(who,+i)}else window.net.send({t:'admin',key:key(),cmd:'props',map:m,list:all[m]||[]})}queued.clear();sent=Date.now()};
+const save=()=>{store();keepMine();if(!canEdit())return;queued.add(map());if(!timer)timer=setTimeout(publish,150)};
 const older=window.onServer;window.onServer=d=>{older?.(d);if(d.t!='state'||drag||queued.size||(key()&&Date.now()-sent<800))return;
  const next=key()?{...all,...d.props}:d.props||{};if(JSON.stringify(next)==JSON.stringify(all))return;all=next;sel=-1;store();draw()};
 const Y90=[0,0,-1,0,1,0,1,0,0],turn=(x,z,r)=>[[x,z],[z,-x],[-x,-z],[-z,x]][r];
@@ -51,7 +60,7 @@ window.drawProps=()=>{const mesh={B:cube,S:sphere,C:cyl,K:cone,W:cyl};
 // every change goes through here so it can be undone
 const snap=()=>{undo.push(JSON.stringify(list()));if(undo.length>60)undo.shift();redo=[]};
 const change=fn=>{const o=list()[sel];if(!o)return;snap();fn(o);save();draw()};
-const travel=(from,to)=>{if(!from.length)return;to.push(JSON.stringify(list()));all[map()]=JSON.parse(from.pop());sel=-1;save();draw()};
+const travel=(from,to)=>{if(!from.length)return;to.push(JSON.stringify(list()));setList(JSON.parse(from.pop()));sel=-1;save();draw()};
 function add(t){const e=cam?.eye||[me.x,0,me.z+1],dx=me.x-e[0],dz=me.z-e[2],l=Math.hypot(dx,dz)||1;snap();
  list().push({t,x:me.x+dx/l*6,z:me.z+dz/l*6,r:0,s:1,c:ITEMS[t][0]});sel=list().length-1;save();draw()}
 const css=document.head.appendChild(document.createElement('style'));
@@ -77,7 +86,12 @@ addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.id)return;e.stopI
  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;const g=ground(e.clientX,e.clientY),o=list()[sel];if(!g||!o)return;
  if(!drag.moved){snap();drag.moved=true}o.x=Math.max(-75,Math.min(75,g[0]+drag.dx));o.z=Math.max(-55,Math.min(95,g[1]+drag.dz));save()},true);
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(!drag||e.pointerId!=drag.id)return;e.stopImmediatePropagation();if(drag.moved)save();drag=null;draw()},true);
-setInterval(()=>{const park=(game.mode=='mypark'||court())&&!selecting;opener.style.top=court()?'calc(env(safe-area-inset-top,0px) + 160px)':'';if(map()!=lastMap){lastMap=map();sel=-1;undo=[];redo=[];if(open)draw()}opener.hidden=!park||open||!key();if(queued.size&&!timer)publish();if((!park||!key())&&open){open=false;sel=-1;draw()}},300);
+setInterval(()=>{const park=(game.mode=='mypark'||court())&&!selecting;
+ // ask for the owner's court on the way in; visitors see the scene the owner picked
+ if(court()&&window.lodge){const who=owner();if(asked!=who&&window.net?.ready()){asked=who;window.net.send({t:'court',op:'get',uid:who})}
+  if(who!=uid()){const c=theirs[who]?.cur;if(c!=null){if(scene==null)scene=window.lodge.idx;window.lodge.idx=c}}
+  else if(window.lodge.idx!==sendCourt.scene&&asked){sendCourt.scene=window.lodge.idx;sendCourt(uid(),window.lodge.idx)}}
+ else{asked='';if(scene!=null&&window.lodge){window.lodge.idx=scene;scene=null}}opener.style.top=court()?'calc(env(safe-area-inset-top,0px) + 160px)':'';if(map()!=lastMap){lastMap=map();sel=-1;undo=[];redo=[];if(open)draw()}opener.hidden=!park||open||!canEdit();if(queued.size&&!timer)publish();if((!park||!canEdit())&&open){open=false;sel=-1;draw()}},300);
 // the ball waits for the backflip to finish
 const poss=endPossession;endPossession=(...a)=>{if(!window.flipping?.())return poss(...a)};
 css.textContent+='html body #pad button[data-a=shoot],html body #pad button[data-a=dunk]{display:block!important}html body #pad button.pick{width:34px!important;height:30px!important;opacity:.75;font-size:15px!important}';

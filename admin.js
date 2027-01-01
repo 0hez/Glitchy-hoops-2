@@ -125,12 +125,27 @@ const walk=update;update=dt=>{if(!fly)return walk(dt);if(game.mode!='mypark'){la
  const l=hypot(aim[0],aim[2])||1,fx_=aim[0]/l,fz=aim[2]/l,v=14*dt,x=input.x,y=input.y;
  fly=[clamp(fly[0]+(-y*fx_-x*fz)*v,-60,60),clamp(fly[1]+rise*9*dt,1,50),clamp(fly[2]+(-y*fz+x*fx_)*v,-40,80)];
  input.x=input.y=0;walk(dt);input.x=x;input.y=y};
-const panel=el('div',{hidden:true},flyBtn,clearBtn,...['clear','sunset','night','rain','snow'].map(w=>btn(w,()=>send({weather:w}))),el('label',{},'Court color ',tint),btn('Set court color',()=>send({court:tint.value})),btn('Default court',()=>send({court:''})),
- text,btn('Send banner',()=>cmd('banner',{text:text.value.trim()})),btn('Lock game',()=>cmd('lock',{text:text.value.trim()})),btn('Unlock',()=>cmd('unlock')));
-panel.style.cssText='display:flex;flex-direction:column;gap:6px;background:#111e;color:#fff;padding:10px;border-radius:10px;max-height:60vh;overflow:auto;width:200px';
-const mod=btn('MOD',()=>{if(!key){const k=prompt('Admin key');if(!k)return;key=k;pending=true;cmd('check');return}panel.hidden=!panel.hidden;panel.style.display=panel.hidden?'none':'flex'});
-panel.style.display='none';
-const dock=document.body.appendChild(el('div',{},mod,panel));dock.style.cssText='position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:6px';
-setInterval(()=>dock.style.display=get('ghh-admin')||location.hash=='#owner'?'flex':'none',300);
+const part=(title,...k)=>el('section',{},el('h4',{textContent:title}),el('div',{className:'mgrid'},...k));
+const songs=el('div',{className:'msongs'}),drawSongs=()=>songs.replaceChildren(...(window.MUSIC?window.MUSIC.controls(drawSongs):[]));
+const show_=on=>{panel.hidden=!on;if(on)drawSongs()};
+const ICON={clear:'☀️ Day',sunset:'🌇 Sunset',night:'🌙 Night',rain:'🌧 Rain',snow:'❄️ Snow'};
+const panel=el('div',{id:'modsheet',hidden:true},el('div',{className:'mhead'},el('b',{textContent:'MOD TOOLS'}),btn('✕',()=>show_(false))),
+ part('Weather for everyone (saved)',...Object.entries(ICON).map(([w,t])=>btn(t,()=>send({weather:w})))),
+ part('Court color',el('label',{},'Pick ',tint),btn('Set color',()=>send({court:tint.value})),btn('Default color',()=>send({court:''}))),
+ part('Park',flyBtn,clearBtn),
+ part('Players',text,btn('📣 Send banner',()=>cmd('banner',{text:text.value.trim()})),btn('Clear banner',()=>cmd('banner',{text:''})),btn('🔒 Lock game',()=>{if(confirm('Lock the game for everyone but you?'))cmd('lock',{text:text.value.trim()})}),btn('🔓 Unlock',()=>cmd('unlock'))),
+ el('section',{},el('h4',{textContent:'Sound system (everyone)'}),songs));
+const mod=btn('🛡 MOD',()=>{if(!key){const k=prompt('Admin key');if(!k)return;key=k;pending=true;cmd('check');return}show_(panel.hidden)});mod.id='modbtn';
+const dock=document.body.appendChild(el('div',{},mod));document.body.append(panel);
+document.head.appendChild(el('style')).textContent=`#modbtn{height:36px;padding:0 14px;border-radius:18px;border:1px solid #c084fc;background:#150f28e6;color:#fff;font:900 13px system-ui}
+#modsheet{position:fixed;z-index:2147483000;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);max-width:460px;margin:0 auto;max-height:68vh;overflow-y:auto;box-sizing:border-box;padding:0 12px 12px;border-radius:20px;border:1px solid #c084fc;background:#100c1ef7;color:#fff;font:600 13px system-ui}#modsheet[hidden]{display:none}
+#modsheet .mhead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 0;background:#100c1e;font-size:15px}
+#modsheet h4{margin:12px 0 6px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#c9b6ff}
+#modsheet .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}#modsheet button{min-height:42px;padding:6px 10px;border:1px solid #ffffff26;border-radius:12px;background:#ffffff14;color:#fff;font:700 13px system-ui;touch-action:manipulation}#modsheet button:disabled{opacity:.45}
+#modsheet input[type=color]{width:46px;height:34px;vertical-align:middle}#modsheet input:not([type=color]):not([type=file]){grid-column:1/-1;min-height:40px;box-sizing:border-box;padding:0 10px;border-radius:10px;border:1px solid #ffffff33;background:#0006;color:#fff;font-size:16px}
+#modsheet label{display:flex;gap:8px;align-items:center}#modsheet .msongs>*{display:block;width:100%;margin:5px 0;box-sizing:border-box;text-align:left}`;
+dock.style.cssText='position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:2147483000';
+window.sendWorld=w=>{if(key)send({weather:w})};
+setInterval(()=>{const on=get('ghh-admin')||location.hash=='#owner';dock.style.display=on?'block':'none';if(!on&&!panel.hidden)panel.hidden=true},300);
 paint();
 })();

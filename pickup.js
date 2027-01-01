@@ -31,10 +31,10 @@ function randomFit(plain){
  return sanitize({name:lastName,number:Math.random()*100|0,equipped,colors,
   look:{skin:lastSkin,hair:lastHair,hairColor:pickOne(['#17110e','#3a2416','#6b4a2a','#b8862b','#7a1f1f','#d9d9d9'])},
   body:{heightCm:h,weightKg:h-105+Math.random()*25|0,wingspanCm:h+5+Math.random()*10|0}})}
-window.randomFit=randomFit;window.fakeName=()=>pickOne(['buckets','swish','dime','handlez','splash','rim','clutch','jelly','trey'])+pickOne(['er','x','J','Kid','szn'])+(1+Math.random()*30|0);window.pickupLive=()=>!!run&&game.mode=='park';
+window.mcGame=()=>{let n=11;try{n=+localStorage.getItem('ghh-to')||11}catch{}begin('mine',0,n)};window.randomFit=randomFit;window.fakeName=()=>pickOne(['buckets','swish','dime','handlez','splash','rim','clutch','jelly','trey'])+pickOne(['er','x','J','Kid','szn'])+(1+Math.random()*30|0);window.pickupLive=()=>!!run&&game.mode=='park';
 function dress(){
  if(!saved)saved=JSON.parse(JSON.stringify(rival.profile));
- Object.assign(rival.profile,randomFit());
+ Object.assign(rival.profile,randomFit(),{name:'CPU'});
  rival.character.model='custom';rival.character.build(rival.profile)}
 function stop(){if(run){clearTimeout(run.timer);arcadeTarget=0}run=null;film.hidden=true;document.body.classList.remove('mc1v1');sheet?.remove();sheet=null}
 function restore(){if(!saved)return;Object.assign(rival.profile,saved);saved=null;rival.character.build(rival.profile)}

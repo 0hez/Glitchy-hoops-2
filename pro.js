@@ -71,7 +71,7 @@ function solid(dt){if(rival.ankle||rival.rag)return;
 // the CPU presses the same buttons you do, after a human reaction delay
 function cpuDefence(dt){if(rival.stun>0||rival.ankle||rival.rag)return;const s=game.shot,d=game.drive;
  const live=s&&!s.released?s:d&&!d.done?d:null;
- if(!live){plan=null;if(game.phase=='dribble'&&!document.body.classList.contains('mycourt')&&!rival.act&&near()<1.15&&random()<dt*(game.handler.name=='cycle'?.06:.18))rival.act={type:'steal',t:0,tried:false};return}
+ if(!live){plan=null;if(game.phase=='dribble'&&!rival.act&&near()<1.15&&random()<dt*(game.handler.name=='cycle'?.06:.18))rival.act={type:'steal',t:0,tried:false};return}
  if(!plan||plan.live!==live){plan={live,t:0,at:(s?METER_T-.3:.3)+(random()-.5)*.4,go:random()<.93};if(d&&d.kind=='dunk'&&random()<.35)d.swat=random()<.5}
  plan.t+=dt;if(plan.go&&plan.t>=plan.at){plan.go=false;if(!live.st&&near()<2.6)rival.act={type:'block',t:0}}}
 function bump(dt){if(window.DEF?.intense())return; // clamps take over

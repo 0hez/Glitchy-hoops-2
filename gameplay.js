@@ -65,7 +65,7 @@ update=dt=>{
  rival.x+=x*step;rival.z+=z*step;rival.yaw=Math.atan2(x,z);
  const at=Math.min(.35,rush.t*1.4)+rush.r*.5;rival.leap={shot:rush.shot};rival.act={type:'rush',t:at};
  if(rush.r>.08&&me.J){watch={t:0,x:rival.x,z:rival.z,from:at};
-  if(g<1.6){shove={t:0,x:x/g,z:z/g};window.stopFlip?.();game.celebrate=null;me.yaw=Math.atan2(-x,-z);AK.fadeIn=.26;startAnkle(me,me.character.dims);sfx.floor(9)}
+  if(g<1.6){shove={t:0,x:x/g,z:z/g};window.stopFlip?.();game.celebrate=null;me.yaw=Math.atan2(-x,-z);AK.fadeIn=.26;startAnkle(me,me.character.dims);me.ankle.hold=true;sfx.floor(9)}
   rush=null}};
 // both arms stretched at your head for the whole jump, then pushing through as you drop
 const reachPose=defensePose;defensePose=(k,t,contest)=>{const p=reachPose(k,t,contest);if(!rush&&!(watch&&watch.t<.3))return p;
@@ -73,6 +73,9 @@ const reachPose=defensePose;defensePose=(k,t,contest)=>{const p=reachPose(k,t,co
  return{...p,h:[0,1].map(i=>{const side=i?-1:1;return{w:[side*.13*k,y,Math.max(.3,Math.min(.75,g-.08))],f:norm([0,.2,1]),n:norm([-side*.2,-.3,1]),pole:[side,-.3,-.3]}})}};
 // no possession change until everyone who was knocked down is back up
 const poss=endPossession;endPossession=(...a)=>{if(me.ankle)return;return poss(...a)};
+// while you defend: jumping at a close three makes it much harder to score
+const contested=release;release=(...a)=>{const s=game.shot;if(s&&typeof cpu!='undefined'&&cpu&&Math.hypot(me.x,me.z-hoop[2])>6.6){const gap=Math.hypot(rival.x-me.x,rival.z-me.z),up=rival.act?.type=='block';
+  if(up&&gap<2.2&&Math.random()<Math.min(.85,.85-.4*Math.max(0,gap-.9))){s.window=-1;flash('Great contest','#3ddc6e')}}return contested(...a)};
 // no splash screen between games
 window.vsCut=()=>{};
 // heavy slam: floor-shaking thud, rim bang, then the rim and glass rattling

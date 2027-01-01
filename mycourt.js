@@ -2,10 +2,10 @@
 (()=>{const K=window.parkApi;let on=false,shooting=false,vsCpu=false,cut=false;
 const make=(tag,text,css,fn)=>{const e=document.createElement(tag);e.textContent=text;e.style.cssText=css;if(fn)e.onclick=fn;document.body.append(e);e.hidden=true;return e};
 const BTN='position:fixed;z-index:30;padding:8px 14px;border-radius:16px;border:1px solid #fff6;background:#000b;color:#fff;font:600 13px sans-serif;',TOP='top:calc(env(safe-area-inset-top) + 116px);';
-document.head.insertAdjacentHTML('beforeend','<style>body.mycourt #score,body.mycourt sb,body.mycourt #sb,body.mycourt .sb{display:none!important}.tag.cpu,.tag.cpu *{background:none!important;border:0!important;box-shadow:none!important;animation:none!important}.tag.cpu::before,.tag.cpu::after{content:none!important}.tag.cpu>:not(span){display:none!important}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>body.mycourt #score,body.mycourt sb,body.mycourt #sb,body.mycourt .sb{display:none!important}body.inmenu #phbtn,body.inmenu #bopen{display:none!important}.tag.cpu,.tag.cpu *{background:none!important;border:0!important;box-shadow:none!important;animation:none!important}.tag.cpu::before,.tag.cpu::after{content:none!important}.tag.cpu>:not(span){display:none!important}</style>');
 const shoot=make('button','Shoot Around',BTN+'right:10px;top:40%',()=>shootaround());
 const leave=make('button','Leave',BTN+TOP+'left:10px',()=>gym());
-const vs=make('button','Add Defender',BTN+TOP+'right:10px',()=>{window.mcDef=!window.mcDef;rival.place(me.x*.5,me.z-1.6,0)});
+const vs=make('button','Add Defender',BTN+TOP+'right:10px',()=>{vsCpu?window.myCourtPlay('shoot'):window.mcGame()});
 const SIGN='position:fixed;z-index:25;transform:translate(-50%,-100%);padding:4px 12px;background:#111c;color:#6ef;border:2px solid #6ef;border-radius:8px;font:800 14px sans-serif;pointer-events:none';
 const signs=[0,1,2].map(()=>make('div','MY COURT',SIGN));
 const film=make('div','','position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;color:#fff;font:900 36px sans-serif;pointer-events:none;background:radial-gradient(#6ef,#013 60%,#000)');
@@ -19,18 +19,26 @@ function gym(){shooting=false;enter('mypark');saved=[K.C,[...K.B],[...K.P]];K.C=
 function shootaround(){shooting=true;enter('practice')}
 window.myCourtVisit=uid=>{gym();window.mcOwner=uid;$('end').hidden=true};
 window.myCourtPlay=kind=>{if(kind=='shoot')return shootaround();shooting=true;enter('park')};
+let menu=false;
+window.mcMenu=tab=>{if(!on||menu)return;const back=$('back'),old=back.onclick,was={mode:game.mode,x:me.x,z:me.z,yaw:me.yaw,rx:rival.x,rz:rival.z,cpu:typeof cpu!='undefined'&&cpu};
+ menu=true;game.mode='menu';document.body.classList.add('inmenu');openPanel('builder');
+ // go straight to the player you're using (no picker screen)
+ const box=$('roster');if(box&&!box.hidden){const cards=box.querySelectorAll('.people button'),i=Object.keys(CHARS).indexOf(me.character.model);(cards[i]||cards[0])?.click();box.hidden=true}
+ if(tab){const b=[...$('tabs').children].find(b=>b.textContent==tab);b?b.click():openTab(tab)}
+ back.textContent='Done';back.onclick=()=>{if(me.character.loaded)window.keepPlayer?.();saveProfile();back.onclick=old;back.textContent='Back';show('play');document.body.classList.remove('inmenu','away');
+  setPreview('idle');game.mode=was.mode;game.turn=0;game.phase='dribble';game.ball=createBall();game.handler.reset(1);me.place(was.x,was.z,was.yaw);rival.place(was.rx,was.rz,0);input.x=input.y=0;menu=false}};
 function portal(title,then){const run=()=>{film.textContent='';film.style.display='flex';setTimeout(()=>{then();setTimeout(()=>{film.style.display='none';warp=null},120)},120)};warp={t:0,run}}
 const endP=endPossession;
 endPossession=(...a)=>{if(!on)return endP(...a);const d=window.mcDef;window.mcDef=false;try{endP(...a)}finally{window.mcDef=d}};
 const places=()=>[[13.3,window.shopFront-.5]];
 const upd=update;
-update=dt=>{if(on&&game.mode!=(vsCpu?'park':shooting?'practice':'mypark'))off();
+update=dt=>{if(on&&!menu&&game.mode!=(vsCpu?'park':shooting?'practice':'mypark'))off();
  if(warp){input.x=input.y=0;input.shoot=false;if(warp.dir&&warp.t<.8){const a=K.camYaw,d=warp.dir*.7;input.x=-d*Math.sin(a);input.y=d*Math.cos(a)}if(warp.run&&(warp.t+=dt)>.8){warp.run();warp.run=null}}
  upd(dt);
  if(on&&shooting&&!vsCpu&&typeof cpu!='undefined'&&cpu){cpu=false;game.ball=createBall();game.phase='dribble';game.shot=null;game.handler.reset(1);rival.place(me.x*.5,me.z-1.6,0)}
  const walk=game.mode=='mypark';spots=walk&&!on?places():[];
- shoot.hidden=true;leave.hidden=!on||!shooting;vs.hidden=leave.hidden||vsCpu;
- vs.textContent=window.mcDef?'Remove Defender':'Add Defender';
+ shoot.hidden=true;leave.hidden=!on||!shooting||menu;vs.hidden=leave.hidden;
+ vs.textContent=vsCpu?'Remove Defender':'Add Defender';
  if(!walk){signs.forEach(e=>e.hidden=true);return}
  const list=on?[[9,-6]]:spots,hit=list.find(p=>Math.hypot(me.x-p[0],me.z-p[1])<1),near=!!hit;
  if(!near)armed=true;else if(armed&&!warp){armed=false;on?portal('MY PARK',()=>{startMode('mypark');selecting=false;sel.hidden=true}):portal('MY COURT',gym);warp.dir=me.z>hit[1]?-1:1}};
@@ -56,7 +64,7 @@ setInterval(()=>{for(const e of document.querySelectorAll('#pad button')){const 
  if(i>=0)set(e,{position:'fixed',left:'auto',top:'auto',margin:'0',width:'66px',height:'50px',right:8+(1-i%2)*74+'px',bottom:'calc(env(safe-area-inset-bottom, 0px) + '+(306-(i>>1)*56)+'px)'})}},300);
 const tag=document.body.appendChild(document.createElement('div'));tag.id='pname';
 const oCam=makeCamera;let cam;makeCamera=(...a)=>cam=oCam(...a);
-const oR=render;render=dt=>{oR(dt);const p=document.body.classList.contains('mycourt')&&cam&&cam.project([me.x,0,me.z]);tag.hidden=!p;if(!p)return;
+const user=me.character;const oR=render;render=dt=>{oR(dt);const mineA=rival.character===user?rival:me,p=document.body.classList.contains('mycourt')&&cam&&cam.project([mineA.x,0,mineA.z]);tag.hidden=!p;if(!p)return;
  let n='';try{n=localStorage.getItem('ghh-tag')||''}catch{}
  tag.textContent=n.trim()||me.profile.name||'Player';tag.style.left=p[0]+'px';tag.style.top=p[1]+4+'px'};
 })();

@@ -46,6 +46,8 @@ function stepAnkle(a,D,dt){const c=a.ankle,T=akTimes();c.t+=dt;const t=c.t;
  let s;
  if(t<T.rise){s=fall(t*AK.fallSpeed);if(t<AK.fadeIn)s=akBlend(c.from,s,akEase(t/AK.fadeIn))}
  else{s=up(Math.max(0,t-T.rise-AK.fadeUp)*AK.upSpeed);if(t<T.rise+AK.fadeUp)s=akBlend(fall(AK.fallEnd),s,akEase((t-T.rise)/AK.fadeUp))}
+ // knocked down off a jumper: the shooting arms stay up until halfway through the fall, then come down to catch it
+ if(c.hold&&t<T.rise){const w=1-akEase((t-T.rise*.5)/(T.rise*.28));if(w>0){const turn=akMul(s.q[1],[-c.from.q[1][0],-c.from.q[1][1],-c.from.q[1][2],c.from.q[1][3]]);s={p:s.p,q:s.q.map((q,i)=>i>=3&&i<=8?akNlerp(q,akMul(turn,c.from.q[i]),w):q)}}}
  const clampX=v=>Math.max(-7,Math.min(7,v)),clampZ=v=>Math.max(-6.4,Math.min(5.2,v));
  // the last part of the get-up plays after the fade delay, then eases into the live guard stance
  const upEnd=T.up+AK.fadeUp;

@@ -30,7 +30,7 @@ let tried=0;
 function connect(){if(ws&&ws.readyState<2||Date.now()-tried<5000)return;tried=Date.now();ws=new WebSocket(location.origin.replace(/^http/,'ws'));
  ws.onopen=()=>send({t:'hello',uid:UID,p:{...human().profile,owned:[]},m:human().character.model});
  ws.onclose=()=>{for(const id of[...others.keys()])drop(id);if(match){match=null;shut();flash('Connection lost')}if(game.mode!='menu')setTimeout(connect,3000)};
- ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='saved')return window.onSaved?.(d);if(d.t=='who')return window.onWho?.(d.list);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
+ ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='saved')return window.onSaved?.(d);if(d.t=='who')return window.onWho?.(d.list);if(d.t=='court')return window.onCourt?.(d);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
   if(d.t=='body')window.onBody?.(d);else if(d.t=='hello')add(d);else if(d.t=='bye')drop(d.id);
   else if(d.t=='all'){window.gnState={busy:d.busy||[],pos:d.pos||0};for(const[id,s]of d.list){const o=others.get(id);if(o){o.s=s;o.seen=performance.now()}}}
   else if(d.t=='match'&&(window.ghOnline||waiting)){if(waiting){const go=waiting.go;waiting=null;go()}match={id:d.opp,done:false};shut();waiting=null;game.score=0;window.vsCut?.(others.get(d.opp)?.name);window.start1v1(d.host,others.get(d.opp))}
@@ -43,7 +43,7 @@ function drop(id){const o=others.get(id);o?.tag.remove();o?.character.dispose();
 // got next: wait in line for a court, or call with null to hop off
 window.netWait=(spot,go)=>{if(spot){waiting={spot,go};connect();send({t:'queue',spot})}else if(waiting){waiting=null;send({t:'unqueue'})}};
 function quit(){shut();send({t:'leave'});match=waiting=null;for(const o of others.values())o.tag.hidden=true;$('leave').click();if(game.mode!='menu')$('leave').click()}
-const pause=btn('II Pause',()=>ask(match?'Leaving counts as quitting':'Paused',btn('Resume',shut),btn('Settings',()=>{shut();window.openSettings()}),...(game.mode=='mypark'?[btn('Animations',()=>{shut();parkAnims()})]:[]),...(window.ghOnline?[btn('Back to park',()=>{shut();if(match)$('leave').click();else window.leaveShootaround()})]:[]),btn('Main menu',quit)),'gbtn');pause.style.left='10px';
+const pause=btn('II Pause',()=>ask(match?'Leaving counts as quitting':'Paused',btn('Resume',shut),btn('Settings',()=>{shut();window.openSettings()}),...(document.body.classList.contains('mycourt')?[btn('My appearance',()=>{shut();window.mcMenu()}),btn('Animations',()=>{shut();window.mcMenu('Animations')})]:game.mode=='mypark'?[btn('Animations',()=>{shut();parkAnims()})]:[]),...(window.ghOnline?[btn('Back to park',()=>{shut();if(match)$('leave').click();else window.leaveShootaround()})]:[]),btn('Main menu',quit)),'gbtn');pause.style.left='10px';
 const hide=btn('Hide buttons',()=>{const on=document.body.classList.toggle('clean');hide.textContent=on?'Show buttons':'Hide buttons'},'gbtn');hide.style.right='10px';
 document.body.append(pause,hide);
 // animation loadout from the park: same screen as MyPLAYER, and Done returns you to where you stood

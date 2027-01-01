@@ -118,6 +118,13 @@ window.clipFrame=clipFrame;
 function clipFrame(C,D,u){const L=D.legU+D.legL,arm=D.upper+D.fore,n=C.f.length-1,x=u*n,i=x|0,r=C.f[i].map((v,j)=>mix(v,C.f[min(n,i+1)][j],x-i)),lift=r[0]*L;
  const h=[1,-1].map((s,m)=>{const o=3+m*9;return{w:[s*D.shoulderX+r[o]*arm,D.top-.055+lift+r[o+1]*arm,r[o+2]*arm],pole:r.slice(o+3,o+6),f:norm(r.slice(o+6,o+9)),n:[-s,0,0]}});
  return{pose:{b:[-lift,0,0,r[1],0,0,0,r[2]],h},legs:[0,1].map(m=>r.slice(21+m*3,24+m*3).map(v=>v*L/D.k))}}
+const FOOT=[[0,0,.32],[.12,0,-.05],[.26,.05,-.46],[.4,.36,-.5],[.56,.45,-.12],[.72,.36,.34],[.86,.14,.46],[1,0,.32]];
+function runFrame(D,u){const k=D.k,drop=(.09+.04*cos(4*PI*(u-.12)))*k,sy=D.top-.055-drop;
+ const foot=(v,side)=>{let i=0;while(i<FOOT.length-2&&v>FOOT[i+1][0])i++;const a=FOOT[i],b=FOOT[i+1],t=clamp((v-a[0])/(b[0]-a[0]),0,1);return[side*.11,mix(a[1],b[1],t),mix(a[2],b[2],t)]};
+ const h=[1,-1].map(side=>{const s=-cos(2*PI*(u+(side>0?0:.5)-.02)),t=(s+1)/2;
+  return{w:[side*(D.shoulderX+mix(.1,-.01,t)*k),sy-mix(.43,.15,t)*k,mix(-.2,.33,t)*k],f:norm([0,mix(-.45,.75,t),mix(.85,.6,t)]),n:[side,0,0],pole:[-side*.35,-.2,-1]}});
+ const turn=cos(2*PI*u);
+ return{pose:{b:[drop,0,.02*k,.2,0,.11*turn,-.06*turn,-.06],h},legs:[foot(u,1),foot((u+.5)%1,-1)]}}
 const runBtn=el('button',{id:'run',type:'button',textContent:'Run'});document.body.append(runBtn);
 runBtn.onpointerdown=e=>{e.preventDefault();e.stopPropagation();running=!running;runBtn.classList.toggle('on',running)};
 style.textContent+=`#run{display:none;position:fixed;z-index:25;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 170px);width:76px;height:76px;border-radius:50%;border:3px solid #ffc08a;background:#a5481f;color:#fff;font:800 18px system-ui;touch-action:none}
@@ -142,7 +149,7 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
   if(hypot(me.vx,me.vz)>.3)me.yaw=Math.atan2(me.vx,me.vz)}
  const sp=hypot(me.vx,me.vz),C=sp<.25?IDLE:window.crawling()?CRAWL:sp>3.4?RUN:WALK;
  phase=(phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
- const W=clipFrame(C,D,phase),pose=me.blender.apply(C===IDLE?'idle':C===RUN?'run':C===CRAWL?'crawl':'walk',W.pose,dt),k=min(1,dt*18);
+ const W=C===RUN?runFrame(D,phase):clipFrame(C,D,phase),pose=me.blender.apply(C===IDLE?'idle':C===RUN?'run':C===CRAWL?'crawl':'walk',W.pose,dt),k=min(1,dt*18);
  legsNow=legsNow?legsNow.map((l,i)=>mix3(l,W.legs[i],k)):W.legs;stepFeet(me.feet,me,D,dt,[],null);placeLegs(me,D,legsNow,0);me.J=solveSkeleton(D,toRigPose(me,window.phoneOut?holdPhone(pose,D):pose,0,0,me.feet));
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
@@ -171,8 +178,15 @@ const walkUp=update;
 update=dt=>{if(cut&&game.mode!='mypark'){cut=null;hop.hidden=true}
  if(cut){cut.t+=dt;input.x=0;input.y=cut.t<4.6?cut.d:0;if(cut.t>=4.6){cut=null;hop.hidden=true}}
  walkUp(dt);if(cut)card.hidden=true};
+const VIEWS=[['Follow'],['Close',4.2,1.2,0],['Shoulder',2.5,1.45,.55],['High',10,2,0,.5],['Wide',13,1.2,0,.12],['Selfie',-3.4,1.25,0]];
+let view=0;try{view=(+localStorage.getItem('ghh-walkcam')||0)%VIEWS.length}catch{}
+const viewBtn=el('button',{id:'walkcam',type:'button',onclick:()=>{view=(view+1)%VIEWS.length;try{localStorage.setItem('ghh-walkcam',view)}catch{}flash('Camera: '+VIEWS[view][0])}});document.body.append(viewBtn);
+style.textContent+=`#walkcam{display:none;position:fixed;z-index:31;right:10px;top:calc(env(safe-area-inset-top,0px) + 232px);padding:7px 12px;border-radius:20px;border:1px solid #fff5;background:#0008;color:#fff;font:600 13px system-ui}body.walk #walkcam{display:block}`;
+setInterval(()=>{viewBtn.textContent='🎥 '+VIEWS[view][0]},250);
+function walkView(){const[,dist,ly,right,lift=0]=VIEWS[view],bx=sin(camYaw),bz=cos(camYaw),pitch=clamp(camPitch+lift,.05,1.25),flat=dist*cos(pitch),rx=bz*right,rz=-bx*right;
+ return{eye:[clamp(me.x+bx*flat+rx,-32.5,32.5),ly+dist*sin(pitch)*(dist<0?-1:1),clamp(me.z+bz*flat+rz,BOUND[2]-2,BOUND[3]+3)],look:[me.x+rx-bx*(dist<0?0:1),ly,me.z+rz-bz*(dist<0?0:1)],shift:[0,0],stiff:14}}
 const oldCam=cameraGoal;
-cameraGoal=()=>{if(game.mode!='mypark'){const g=oldCam();if(!fromPark)return g;const c=cos(camYaw),n=sin(camYaw),x=g.eye[0]-me.x,z=g.eye[2]-me.z,lx=g.look[0]-me.x,lz=g.look[2]-me.z,w=min(1,abs(camYaw));
+cameraGoal=()=>{if(game.mode=='mypark'&&view&&!portal)return walkView();if(game.mode!='mypark'){const g=oldCam();if(!fromPark)return g;const c=cos(camYaw),n=sin(camYaw),x=g.eye[0]-me.x,z=g.eye[2]-me.z,lx=g.look[0]-me.x,lz=g.look[2]-me.z,w=min(1,abs(camYaw));
   return{...g,eye:[me.x+x*c+z*n,g.eye[1]+(camPitch-.36)*5,me.z-x*n+z*c],look:[me.x+(lx*c+lz*n)*(1-w),g.look[1],me.z+(lz*c-lx*n)*(1-w)]}}const bx=sin(camYaw),bz=cos(camYaw),flat=7.6*cos(camPitch);
  return{eye:[clamp(me.x+bx*flat,-32.5,32.5),1.2+7.6*sin(camPitch),clamp(me.z+bz*flat,BOUND[2]-2,BOUND[3]+3)],look:[me.x-bx,1.2,me.z-bz],shift:[0,0],stiff:14}};
 // drag the right half of the screen to turn the camera; the left half still walks
@@ -212,9 +226,9 @@ drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=!walking&&
 const oldPlayer=updatePlayer;updatePlayer=dt=>{if(!fromPark)return oldPlayer(dt);const x=input.x,y=input.y,c=cos(camYaw),n=sin(camYaw);input.x=x*c+y*n;input.y=y*c-x*n;oldPlayer(dt);input.x=x;input.y=y};
 window.parkInfo=()=>({map,off:fromPark?off:[0,0]});
 window.parkPose=(a,dt)=>{const D=a.character.dims,sp=hypot(a.vx,a.vz),C=sp<.25?IDLE:sp>3.4?RUN:WALK;a.phase=(a.phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
- const W=clipFrame(C,D,a.phase),pose=a.blender.apply(C===IDLE?'idle':C===RUN?'run':'walk',W.pose,dt);stepFeet(a.feet,a,D,dt,[],null);placeLegs(a,D,W.legs,0);const J=solveSkeleton(D,toRigPose(a,a.phone?holdPhone(pose,D):pose,0,0,a.feet));a.hands=J.hands;return J.bones};
+ const W=C===RUN?runFrame(D,a.phase):clipFrame(C,D,a.phase),pose=a.blender.apply(C===IDLE?'idle':C===RUN?'run':'walk',W.pose,dt);stepFeet(a.feet,a,D,dt,[],null);placeLegs(a,D,W.legs,0);const J=solveSkeleton(D,toRigPose(a,a.phone?holdPhone(pose,D):pose,0,0,a.feet));a.hands=J.hands;return J.bones};
 // right hand up with the phone, eyes on it; legs and body keep the walk or idle clip
-function holdPhone(p,D){const b=p.b.slice(),k=D.k;b[7]=.34;return{...p,b,h:[{w:[.12*k,D.top-.36*k,.3*k],f:norm([-.25,.45,.85]),n:norm([-.2,.75,-.6]),pole:[1,-.9,-.2]},p.h[1]]}}
+function holdPhone(p,D){const b=p.b.slice(),k=D.k;b[7]=.34;return{...p,b,h:[{w:[D.shoulderX+.04*k+(b[1]||0),D.top-.34*k-b[0],.38*k+(b[2]||0)],f:norm([.18,.45,.88]),n:norm([.2,.75,-.6]),pole:[-1,-.75,-.2]},p.h[1]]}}
 // main menu tile
 const tile=el('button',{className:'tile',type:'button',onclick:()=>{unlockAudio();play('mypark')}},el('b',{textContent:'My Park'}),el('span',{textContent:'Walk the park, play, and portal to other maps'}));
 tile.style.setProperty('--hue','#ff7a2f');$('carousel').prepend(tile);

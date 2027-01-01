@@ -1,5 +1,5 @@
 'use strict';
-// Phone: who is in the game, where they are, join their park or MyCourt. Owner also manages songs here.
+// Phone: who is in the game, where they are, join their park or MyCourt. Nothing else lives here: owner tools are in MOD and the developer tool.
 (()=>{
 const NAMES={city:'City Blocks',night:'Cilantro Beach',alps:'Alpine Village'};
 const make=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
@@ -16,16 +16,14 @@ document.head.append(make('style',{textContent:`#phbtn{position:fixed;z-index:60
 #phone .home{flex:none;width:110px;height:22px;margin:0 auto;border:0;background:linear-gradient(#fff,#fff) center/100% 5px no-repeat}
 #cut{position:fixed;inset:0;z-index:2147483002;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;font:900 30px system-ui;background:radial-gradient(circle,#ff9a3d,#3b0764 55%,#000);animation:cut 1.6s forwards}
 @keyframes cut{0%{clip-path:circle(0)}35%,75%{clip-path:circle(150%)}100%{clip-path:circle(150%);opacity:0}}`}));
-const list=make('div'),songs=make('div',{className:'songs'}),clock=make('b'),phone=make('div',{id:'phone'}),open=make('button',{id:'phbtn',type:'button',textContent:'📱',title:'Players'});
-phone.append(make('div',{className:'screen'},make('div',{className:'bar'},clock,make('span',{className:'island'}),make('span',{textContent:'5G ▮'})),make('h3',{textContent:'Who’s On'}),make('div',{className:'body'},list,songs),
+const list=make('div'),clock=make('b'),phone=make('div',{id:'phone'}),open=make('button',{id:'phbtn',type:'button',textContent:'📱',title:'Players'});
+phone.append(make('div',{className:'screen'},make('div',{className:'bar'},clock,make('span',{className:'island'}),make('span',{textContent:'5G ▮'})),make('h3',{textContent:'Who’s On'}),make('div',{className:'body'},list),
  make('button',{type:'button',className:'home',title:'Put phone away',onclick:()=>toggle(false)})));
 for(const e of[phone,open])for(const t of['pointerdown','touchstart','keydown','keyup'])e.addEventListener(t,v=>v.stopPropagation());
 document.body.append(open,phone);
 let timer=0,shown='',picked='',last=[];
 const ask=()=>{clock.textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});window.net?.ready()?window.net.send({t:'who'}):window.net?.connect()};
-function drawSongs(){let owner=false;try{owner=!!localStorage.getItem('ghh-admin')}catch{}
- songs.replaceChildren(...(owner?[make('h3',{textContent:'Songs (owner)'}),...window.MUSIC.controls(drawSongs)]:[]))}
-function toggle(on){window.phoneOut=on;phone.classList.toggle('up',on);clearInterval(timer);if(!on)return;shown=picked='';list.textContent='Loading…';drawSongs();ask();timer=setInterval(ask,1500)}
+function toggle(on){window.phoneOut=on;phone.classList.toggle('up',on);clearInterval(timer);if(!on)return;shown=picked='';list.textContent='Loading…';ask();timer=setInterval(ask,1500)}
 open.onclick=()=>toggle(!window.phoneOut);
 // the phone in your character's hand
 window.drawPhoneProp=(c,a)=>{const h=a.hands?.[0];if(!h)return;const s=Math.sin(a.yaw),o=Math.cos(a.yaw),m=[o,0,-s,0,1,0,s,0,o];

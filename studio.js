@@ -49,6 +49,22 @@ function draw(){bar.style.display=mode?'flex':'none';if(!mode)return;
   bar.replaceChildren(...top,pick,el('span',{textContent:all?'Moving a slider changes everyone.':'Changes show live.'}),
    ...Object.entries(KEYS).map(([k,t])=>{const[lo,hi]=DATA.body[k];return el('label',{},t,el('input',{type:'range',min:lo,max:hi,step:k=='shoulder'?.01:1,value:body[k],oninput:e=>{body[k]=+e.target.value;if(!all)applyBody(target,body);live()}}))}),
    B(all?'Unlock everyone':'Let them edit again',()=>{send(target,null);flash('Unlocked')}),...rigUI())}}
+// Body shaper: make any part fatter, skinnier, longer or move it. [id, label, bone, keep this side still (-1 back, 1 front)]
+const SHAPES=[['head','Head',2],['back','Upper back',1,1],['chest','Chest',1,-1],['torso','Whole upper body',1],['low','Lower back',0,1],['belly','Belly',0,-1],['hips','Hips',0],
+ ['lua','Left upper arm',6],['lfa','Left forearm',7],['lhd','Left hand',8],['rua','Right upper arm',3],['rfa','Right forearm',4],['rhd','Right hand',5],
+ ['lth','Left thigh',12],['lsh','Left shin',13],['lft','Left foot',14],['rth','Right thigh',9],['rsh','Right shin',10],['rft','Right foot',11]];
+let shape='back';
+function reshape(D,B,F,bind,kids){for(const[id,,b,keep]of SHAPES){const v=F['s'+id];if(!v)continue;const[size=100,length=100,mx=0,my=0,mz=0]=v,k=size/100,kl=length/100,o=bind[b],m=b*16;
+  const end={3:4,4:5,6:7,7:8,9:10,10:11,12:13,13:14}[b],raw=end!=null?bind[end].map((x,i)=>x-o[i]):b==5||b==8?[0,-1,0]:b>10&&b%3==2?[0,0,1]:[0,1,0],l=Math.hypot(...raw)||1,u=raw.map(x=>x/l);
+  // scale in the part's own space: thickness across it, length along it. "keep" holds one surface still so only the other grows.
+  const pivot=[o[0],o[1],o[2]+(keep||0)*.09];
+  const linear=c=>keep?c.map((x,i)=>x*(i==2?k:i==1?kl:1)):c.map((x,i)=>k*x+(kl-k)*u[i]*(u[0]*c[0]+u[1]*c[1]+u[2]*c[2]));
+  const R=[0,1,2].map(c=>[B[m+c*4],B[m+c*4+1],B[m+c*4+2]]),rot=p=>[0,1,2].map(r=>R[0][r]*p[0]+R[1][r]*p[1]+R[2][r]*p[2]);
+  const moved=linear(pivot),t=rot([pivot[0]-moved[0]+mx/100,pivot[1]-moved[1]+my/100,pivot[2]-moved[2]+mz/100]);
+  const cols=[[1,0,0],[0,1,0],[0,0,1]].map(e=>rot(linear(e)));
+  // parts further down the limb slide along so a longer arm or leg stays joined up
+  if(end!=null&&kl!=1){const d=rot(raw.map(x=>x*(kl-1)));for(const c of kids(b).slice(1))for(let r=0;r<3;r++)B[c*16+12+r]+=d[r]}
+  for(let c=0;c<3;c++)for(let r=0;r<3;r++)B[m+c*4+r]=cols[c][r];for(let r=0;r<3;r++)B[m+12+r]+=t[r]}}
 // Body ligament editor: bend any joint of your player or a coded player, live
 const PARTS=[[1,'Back'],[2,'Head / neck'],[6,'Left shoulder'],[7,'Left elbow'],[8,'Left wrist'],[3,'Right shoulder'],[4,'Right elbow'],[5,'Right wrist'],[12,'Left hip'],[13,'Left knee'],[14,'Left ankle'],[9,'Right hip'],[10,'Right knee'],[11,'Right ankle']];
 let rigs={},who='me',part=10;try{rigs=JSON.parse(localStorage.getItem('ghh-rig'))||{}}catch{}
@@ -65,11 +81,17 @@ const solve=solveSkeleton;solveSkeleton=(D,q)=>{const J=solve(D,q),F=D.fix;if(!F
  const turn=(b,axis,ang)=>{const l=Math.hypot(...axis);if(!ang||l<1e-6)return;const[x,y,z]=axis.map(v=>v/l),c=Math.cos(ang),s=Math.sin(ang),o=pt(b);
   const rot=v=>{const d=(x*v[0]+y*v[1]+z*v[2])*(1-c);return[v[0]*c+(y*v[2]-z*v[1])*s+x*d,v[1]*c+(z*v[0]-x*v[2])*s+y*d,v[2]*c+(x*v[1]-y*v[0])*s+z*d]};
   for(const k of kids(b)){for(const col of[0,4,8]){const i=k*16+col;B.set(rot([B[i],B[i+1],B[i+2]]),i)}const i=k*16+12;B.set(rot([B[i]-o[0],B[i+1]-o[1],B[i+2]-o[2]]).map((v,r)=>v+o[r]),i)}};
- for(const[id,[bend=0,side=0,twist=0,str=0]]of Object.entries(F)){const b=+id,col=i=>[B[b*16+i],B[b*16+i+1],B[b*16+i+2]];
+ for(const[id,[bend=0,side=0,twist=0,str=0]]of Object.entries(F)){if(id[0]=='s')continue;const b=+id,col=i=>[B[b*16+i],B[b*16+i+1],B[b*16+i+2]];
   if(str&&[4,7,10,13].includes(b)){const p=pt(b-1),m=pt(b),e=pt(b+1),u=m.map((v,i)=>v-p[i]),d=e.map((v,i)=>v-m[i]),x=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]];
    turn(b,x,Math.atan2(Math.hypot(...x),d[0]*u[0]+d[1]*u[1]+d[2]*u[2])*str/100)}
   turn(b,col(0),bend*Math.PI/180);turn(b,col(8),side*Math.PI/180);turn(b,col(4),twist*Math.PI/180)}
+ reshape(D,B,F,bind,kids);
  return J};
+function shapeUI(cur,save,sel){const vals=cur()['s'+shape]||[100,100,0,0,0];
+ const slider=(t,i,lo,hi)=>el('label',{},t,el('input',{type:'range',min:lo,max:hi,step:1,value:vals[i],oninput:e=>{vals[i]=+e.target.value;save({...cur(),['s'+shape]:vals})}}));
+ return[el('span',{textContent:'Shape: pick any part, then change its size or place.'}),sel(SHAPES.map(([id,t])=>[id,t]),shape,v=>shape=v),
+  slider('Skinny ↔ Fat',0,40,220),slider('Shorter ↔ Longer',1,50,160),slider('Move left ↔ right',2,-40,40),slider('Move down ↔ up',3,-40,40),slider('Move back ↔ front',4,-40,40),
+  B('Reset this shape',()=>{const r=cur();delete r['s'+shape];save(r);draw()})]}
 let rigWait=0;
 function rigUI(){const k=rigKey(who),sel=(list,v,f)=>{const s=el('select',{onchange:()=>{f(s.value);draw()}},...list.map(([a,t])=>el('option',{value:a,textContent:t})));s.value=v;return s};
  const save=v=>{rigs[k]=v;(ui.rig||={})[k]=v;try{localStorage.setItem('ghh-rig',JSON.stringify(rigs))}catch{}assign();clearTimeout(rigWait);rigWait=setTimeout(publish,500)};
@@ -77,7 +99,7 @@ function rigUI(){const k=rigKey(who),sel=(list,v,f)=>{const s=el('select',{oncha
  const slider=(t,i,lo,hi)=>el('label',{},t,el('input',{type:'range',min:lo,max:hi,step:1,value:vals[i]||0,oninput:e=>{vals[i]=+e.target.value;save({...cur(),[part]:vals})}}));
  return[el('span',{textContent:'Ligaments: pick who, then the body part.'}),sel([['me','My player'],...Object.keys(DATA.models).filter(m=>m!='custom').map(m=>[m,(typeof CHARS!='undefined'&&CHARS[m])||m])],who,v=>who=v),
   sel(PARTS,part,v=>part=+v),slider('Bend',0,-120,120),slider('Side',1,-90,90),slider('Twist',2,-90,90),...([4,7,10,13].includes(part)?[slider('Straighten',3,0,100)]:[]),
-  B('Reset part',()=>{const r=cur();delete r[part];save(r);draw()}),B('Reset whole body',()=>{save({});draw()})]}
+  B('Reset part',()=>{const r=cur();delete r[part];save(r);draw()}),...shapeUI(cur,save,sel),B('Reset whole body',()=>{save({});draw()})]}
 const world=drawWorld;drawWorld=(c,s)=>{cam=c;world(c,s)};
 const mine=e=>bar.contains(e.target)||e.target.closest?.('#stdock')&&!(mode=='labels'&&e.target==mod);
 addEventListener('pointerdown',e=>{if(!mode||mine(e))return;

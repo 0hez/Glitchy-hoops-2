@@ -32,6 +32,14 @@ async function play(req,res,id){try{if(!cache.has(id)){cache.set(id,fetchSong(id
   let start=0,end=b.length-1,code=200;if(m&&+m[1]<b.length){start=+m[1];if(m[2])end=Math.min(end,+m[2]);code=206;head['Content-Range']=`bytes ${start}-${end}/${b.length}`}
   head['Content-Length']=end-start+1;res.writeHead(code,head);res.end(b.subarray(start,end+1))}catch{cache.delete(id);res.writeHead(404);res.end('Not found')}}
 const dropSong=async src=>{const id=src.slice(6),m=await read('song_'+id);if(!m)return;cache.delete(id);for(let i=0;i<m.n;i++)await remove('song_'+id+'_'+i);await remove('song_'+id)};
+// one saved MyCourt per player. Only the device that made it (or the admin) can change it.
+async function court(p,d){const id=String(d.uid||'');if(!/^[a-z0-9]{8,32}$/.test(id))return;const k='court_'+id,c=await read(k)||{h:'',lists:{}};
+ const out=()=>({t:'court',uid:id,lists:c.lists,cur:c.cur});if(d.op!='set')return send(p,out());
+ const h=crypto.createHash('sha256').update(String(d.secret||'')).digest('hex'),admin=!!process.env.ADMIN_KEY&&d.key===process.env.ADMIN_KEY;
+ if(!admin&&(!d.secret||(c.h&&c.h!==h)))return;if(!c.h&&!admin)c.h=h;
+ const i=d.idx|0;if(i<0||i>9||!Array.isArray(d.list))return;const list=cleanProps(d.list);if(!list||JSON.stringify(list).length>20000)return;c.lists[i]=list;if(Number.isInteger(d.cur))c.cur=d.cur;
+ await write(k,c);for(const o of players.values())if(o!==p&&o.hello)send(o,out())}
+const cleanProps=a=>a.length<=150&&a.filter(o=>o&&/^[A-Za-z ]{1,20}$/.test(o.t)&&[o.x,o.z,o.s,o.r].every(Number.isFinite)&&/^#[0-9a-f]{6}$/i.test(o.c)).map(({t,x,z,r,s,c})=>({t,x:Math.round(x*100)/100,z:Math.round(z*100)/100,r:(r|0)&3,s:Math.min(4,Math.max(.3,s)),c}));
 const flush=async()=>{clearTimeout(timer);timer=null;if(!loaded)return;try{await write('state',state)}catch(e){console.error(e.message);keep()}};
 const keep=()=>{if(!timer)timer=setTimeout(flush,2000)};
 const load=async()=>{try{const s=await read('state');if(s)Object.assign(state,s);loaded=true;state.durable=!!(URL_||process.env.DATA_DIR);
@@ -70,13 +78,14 @@ const apply=(cmd,d)=>{
   const list=d.list.filter(o=>o&&/^[A-Za-z ]{1,20}$/.test(o.t)&&[o.x,o.z,o.s,o.r].every(Number.isFinite)&&/^#[0-9a-f]{6}$/i.test(o.c)).map(({t,x,z,r,s,c})=>({t,x:Math.round(x*100)/100,z:Math.round(z*100)/100,r:(r|0)&3,s:Math.min(4,Math.max(.3,s)),c}));
   const all={...state.props,[d.map]:list};if(Object.keys(all).length>20||JSON.stringify(all).length>60000)return false;state.props=all}
  else if(cmd=='cfg'&&d.cfg&&typeof d.cfg=='object')state.cfg=d.cfg;
+ else if(cmd=='npc'&&d.npc&&typeof d.npc=='object'){const ids=Object.keys(d.npc.cleared||{}).filter(k=>/^[a-z0-9_]{1,16}:[A-Za-z0-9 ]{1,24}$/i.test(k)).slice(0,80);state.npc={n:Math.max(0,Math.min(16,d.npc.n|0)),cleared:Object.fromEntries(ids.map(k=>[k,1]))}}
  else if(cmd=='music'){
   if(d.list!==null&&!(Array.isArray(d.list)&&d.list.length<=60&&d.list.every(t=>t&&/^(music\d+\.mp3|songs\/[a-f0-9]{16})$/.test(t.src))))return false;
   const next=d.list&&d.list.map(t=>({src:t.src,title:String(t.title||'Song').slice(0,60),artist:String(t.artist||'').slice(0,60)}));
   for(const t of state.music||[])if(t.src.startsWith('songs/')&&!next?.some(n=>n.src==t.src))dropSong(t.src).catch(e=>console.error(e.message));
   state.music=next}
  else if(cmd=='gift'&&d.amount>0)state.gift={id:Date.now(),amount:Math.min(100000,Math.round(d.amount))};
- else if(cmd=='restore'&&!state.rev&&d.saved){const s=d.saved;Object.assign(state,{lock:!!s.lock,msg:text(s.msg),banner:text(s.banner),cfg:s.cfg||{},world:s.world,ui:s.ui,bodies:s.bodies,props:s.props,gift:s.gift||null})}
+ else if(cmd=='restore'&&!state.rev&&d.saved){const s=d.saved;Object.assign(state,{lock:!!s.lock,msg:text(s.msg),banner:text(s.banner),cfg:s.cfg||{},world:s.world,ui:s.ui,bodies:s.bodies,props:s.props,npc:s.npc,gift:s.gift||null})}
  else return false;state.rev++;keep();return true};
 const roster=()=>[...players.values()].filter(p=>p.hello).map(p=>({name:String(p.hello.p?.name||'Player').slice(0,14),at:p.opp?'in a match':p.s?'on '+String(p.s.map).slice(0,12):'in menus'}));
 const MAX=200,players=new Map();let next=1;
@@ -103,6 +112,7 @@ new WebSocketServer({server,maxPayload:100000}).on('connection',ws=>{if(players.
    send(p,{t:'admin',ok,cmd:d.cmd,changed,online:players.size,players:roster()})}
   else if(d.t=='acct')playerSave(p,d);
   else if(d.t=='s')p.s=d.s;
+  else if(d.t=='court')queue=queue.then(()=>court(p,d)).catch(e=>console.error(e.message));
   else if(d.t=='who')send(p,{t:'who',list:[...players.values()].filter(o=>o.hello).map(o=>{const s=o.s,map=String(s?.map||''),mc=map.startsWith('mc:');
     return{id:o.id,you:o===p,id:o.id,uid:o.hello.uid,name:String(o.hello.p?.name||'Player').slice(0,14),match:!!o.opp,mc:mc?map.slice(3):null,park:s?.pk&&!mc?{map,x:+s.x||0,z:+s.z||0}:null,playing:!!s}})});
   else if(d.t=='queue'){if(state.lock&&!p.admin)return;const spot=String(d.spot);if(p.spot!==spot){p.spot=spot;p.qt=++seq}pair(spot)}

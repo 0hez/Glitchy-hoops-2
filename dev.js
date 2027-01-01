@@ -60,7 +60,7 @@ function picker(key,label,value,set){let[h,s,v]=hex2hsv(value),wait=0,cur=value;
  paint();return el('details',{open:openColor==key,ontoggle:e=>{if(e.target.open)openColor=key;else if(openColor==key)openColor=''}},el('summary',{},chip,label),pad,...bars.map(b=>b.row),el('label',{},'Hex ',code))}
 function courtSec(){const id=profile.court,o=S.court[id]||{},c={...DATA.courts[id],...o},set=v=>{S.court[id]={...S.court[id],...v};save();setCourt(id)};
  const col=(t,k)=>picker('court-'+k,t,hex(c[k]),x=>set({[k]:rgb(x)}));
- const sky=(t,sun,sunColor,night,exposure)=>btn(t,()=>set({sun,sunColor,night,exposure}));
+ const sky=(t,sun,sunColor,night,exposure)=>btn(t,()=>{set({sun,sunColor,night,exposure});window.sendWorld?.({Sunset:'sunset',Night:'night'}[t]||'clear')});
  return[...sec('Court',pick('Park',Object.entries(DATA.courts).map(([i,v])=>[i,v.name]),id,v=>{profile.court=v;setCourt(v);saveProfile()}),col('Floor','floorA'),col('Floor 2','floorB'),col('Lines and paint','paint'),
    pick('Floor design',[0,1,2,3].map(n=>[n,'Style '+n]),c.floorType,v=>set({floorType:+v})),pick('Scenery',[['','City'],['alps','Alps'],['halong','Ha Long Bay'],['iceland','Iceland']],c.pano||'',v=>set({pano:v||undefined})),btn('Reset court',()=>{delete S.court[id];setCourt(id)})),
   ...sec('Sky and weather',sky('Day',[-.35,.75,-.4],[1,.93,.82],0,1),sky('Sunset',[-.85,.2,.3],[1,.52,.28],0,1),sky('Night',[.3,.55,.6],[.22,.3,.52],1,1),sky('Overcast',[0,1,0],[.45,.48,.52],0,.85),
@@ -81,6 +81,7 @@ function draw(){if(pane.hidden)return;if(!open_())return loginForm();
  const match=sec('Match',tog('green','Always green'),tog('freezeCpu','Freeze CPU'),tog('noShoot','CPU never shoots'),tog('freezeClock','Freeze shot clock'),
   btn('+2 me',()=>game.score+=2),btn('+2 CPU',()=>game.oppScore+=2),btn('Zero score',()=>game.score=game.oppScore=0),btn('Win now',()=>{if(game.mode!='menu'&&!game.over)endGame(true,'Dev win')}),btn('Lose now',()=>{if(game.mode!='menu'&&!game.over)endGame(false,'Dev loss')}),
   range('Game speed',.25,2,.05,S.speed,v=>S.speed=v),range('Camera distance',.5,2,.05,S.zoom,v=>S.zoom=v),range('Camera height',-2,4,.1,S.height,v=>S.height=v),btn('Reset camera',()=>{S.zoom=1;S.height=0}));
+ const music=el('div',{}),fill=()=>music.replaceChildren(...(window.MUSIC?window.MUSIC.controls(fill):[]));fill();
  const misc=sec('General',tog('vc','Endless VC'),tog('noTags','Hide name banners'),btn('Home',goHome));
  const G=window.GHH,m=G.mods||{names:{},looks:{},players:{},tiles:{},rep:{},lvNames:{}},id=S.ed||'ch01',lv=S.lv||0,D0=DATA.models[id],T=DATA.anims;
  const text=(t,v,fn)=>el('label',{},t+' ',el('input',{type:'text',value:v,maxLength:40,onchange:e=>{fn(e.target.value.trim()||undefined);draw()}}));
@@ -101,7 +102,7 @@ function draw(){if(pane.hidden)return;if(!open_())return loginForm();
    btn('Import',()=>{const t=prompt('Paste mods.json');if(t)try{G.importMods(t)}catch{alert('That file text is not valid')}}),btn('Erase my edits',()=>{if(confirm('Erase all edits on this phone?'))G.resetMods()}))];
  editor.push(...fold('Soundtrack songs','music',...window.MUSIC.controls(draw)));
  const parts=w=='play'?[match,courtSec(),playerSec(),unlock]:w=='courts'?[courtSec(),playerSec(),unlock]:w=='select'?[unlock,playerSec(),courtSec()]:[unlock,playerSec(),courtSec(),match];
- pane.replaceChildren(...[master,...(S.on?[...parts,editor,misc]:[])].flat());pane.scrollTop=top;pane.dataset.w=w}
+ pane.replaceChildren(...[master,...(S.on?[...parts,editor,sec('Sound system (everyone)',music),misc]:[])].flat());pane.scrollTop=top;pane.dataset.w=w}
 function c2(){me.character.devLook=rival.character.devLook=null}
 setInterval(()=>{if(!pane.hidden&&(window.GHH.picked&&open_()||pane.dataset.w!=(open_()?where():'login')))draw()},400);
 })();

@@ -17,7 +17,7 @@ window.courtView=view;
 const MOVES=['cross','between','behind','hesi','snatch'];let made=0;
 const BASE=['hoop','bucket','swish','dime','handlez','splash','rim','clutch','ankle','jelly'],END=['er','x','J','Kid','szn','god'];
 function actor(x,z){const n=made++,styles=Object.keys(DATA.anims.dribbleStyle),m=i=>MOVES[(n+i)%5];const prof=window.randomFit(true),character=createCharacter();character.build(prof);
- return{name:window.fakeName(),lv:1+n*3%8,style:styles[n%styles.length],moves:[m(0),m(1+(n/5|0)%4),m(3+(n/20|0)%2)],air:0,x,z,vx:0,vz:0,yaw:PI,stanceW:0,stanceF:0,character,handler:createHandler(),feet:createFeet(x,z),blender:createBlender(),J:null}}
+ return{name:'CPU',lv:1+n*3%8,style:styles[n%styles.length],moves:[m(0),m(1+(n/5|0)%4),m(3+(n/20|0)%2)],air:0,x,z,vx:0,vz:0,yaw:PI,stanceW:0,stanceF:0,character,handler:createHandler(),feet:createFeet(x,z),blender:createBlender(),J:null}}
 const spot=()=>[Math.random()*8-4,Math.random()*3+.2];
 const rnd=(a,b)=>a+Math.random()*(b-a),rimD=a=>Math.hypot(a.x-hoop[0],a.z-hoop[2]);
 function plan(g){const r=Math.random();g.kind=r<.4?'dunk':r<.75?'three':'mid';g.state='dribble';g.t=0;g.next=.3;g.cut=0;g.burst=0;g.final=0;g.d=null;g.go=rnd(3.5,6.5);
@@ -104,9 +104,14 @@ window.courtTaken=taken;
 let cleared={};try{cleared=JSON.parse(localStorage.getItem('ghh-clear'))||{}}catch{}
 const courtId=i=>window.parkApi.map+':'+window.parkApi.C[i]?.[0];
 window.courtCleared=i=>!!cleared[courtId(i)];
+const boss=()=>{try{return!!localStorage.getItem('ghh-admin')}catch{return false}};
+let shared=null;
+// players see only what the owner put there; with nothing published there are no computer people at all
+const hidden=id=>boss()?!!cleared[id]:!shared||!!shared.cleared?.[id];
+const share=()=>{if(boss()&&window.net?.ready())window.net.send({t:'admin',key:localStorage.getItem('ghh-admin'),cmd:'npc',npc:{n:want,cleared}})};
 window.nearCourt=()=>{if(game.mode!='mypark'||selecting||document.body.classList.contains('mycourt'))return -1;
  let best=-1,d=13;window.parkApi.C.forEach((c,i)=>{const q=Math.hypot(me.x-c[1],me.z-c[2]);if(q<d){d=q;best=i}});return best};
-window.clearCourt=i=>{if(i!==window.nearCourt()){flash('Walk closer to that court first');return}const id=courtId(i);if(cleared[id])delete cleared[id];else{cleared[id]=1}try{localStorage.setItem('ghh-clear',JSON.stringify(cleared))}catch{}};
+window.clearCourt=i=>{if(i!==window.nearCourt()){flash('Walk closer to that court first');return}const id=courtId(i);if(cleared[id])delete cleared[id];else{cleared[id]=1}setTimeout(share);try{localStorage.setItem('ghh-clear',JSON.stringify(cleared))}catch{}};
 // ---------- people hanging around and strolling the park
 const MAX=16,walkers=[];window.npcList=()=>walkers;let want=6,walkMap='';try{const n=localStorage.getItem('ghh-npcs');if(n!=null&&localStorage.getItem('ghh-admin'))want=Math.min(MAX,Math.max(0,+n||0))}catch{}
 const onCourt=(x,z)=>window.parkApi.C.find(c=>Math.abs(x-c[1])<8.3&&Math.abs(z-c[2])<8.8);
@@ -137,9 +142,12 @@ function drawWalkers(cam,dt,now){
 // ---------- NPC count control
 document.head.insertAdjacentHTML('beforeend',`<style>#npcs{position:fixed;z-index:30;left:10px;top:calc(env(safe-area-inset-top,0px) + 112px);display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:20px;border:1px solid #ffd76a;background:linear-gradient(135deg,#1b1233ee,#090611ee);color:#ffe9ad;font:900 italic 13px 'Big Shoulders Display',system-ui;letter-spacing:1px}#npcs[hidden]{display:none}
 #npcs button{width:28px;height:28px;border-radius:50%;border:1px solid #6b55a0;background:#150f28;color:#fff;font:900 16px system-ui;touch-action:manipulation}</style>`);
-const label=el('span',{}),set=n=>{want=Math.min(MAX,Math.max(0,n));label.textContent='NPCs '+want;try{localStorage.setItem('ghh-npcs',want)}catch{}};
-const panel=el('div',{id:'npcs',hidden:true},el('button',{type:'button',textContent:'−',onclick:()=>set(want-2)}),label,el('button',{type:'button',textContent:'+',onclick:()=>set(want+2)}));
-document.body.append(panel);set(want);
+const label=el('span',{}),set=(n,mine)=>{want=Math.min(MAX,Math.max(0,n));label.textContent='NPCs '+want;if(mine)share();try{localStorage.setItem('ghh-npcs',want)}catch{}};
+const panel=el('div',{id:'npcs',hidden:true},el('button',{type:'button',textContent:'−',onclick:()=>set(want-2,true)}),label,el('button',{type:'button',textContent:'+',onclick:()=>set(want+2,true)}));
+document.body.append(panel);set(boss()?want:0);
+const heard=window.onServer;window.onServer=d=>{heard?.(d);if(d.t!='state')return;
+ if(d.npc){shared=d.npc;if(boss()){for(const k in cleared)delete cleared[k];Object.assign(cleared,d.npc.cleared)}set(d.npc.n)}
+ else{shared=null;if(boss())share();else set(0)}};
 setInterval(()=>{panel.hidden=!(localStorage.getItem('ghh-admin')&&game.mode=='mypark'&&!selecting&&!document.body.classList.contains('mycourt')&&!document.querySelector('#shop,.box,#gate,#acct,#to,#spot:not([hidden])'))},200);
 const oldWorld=drawWorld;
 drawWorld=(cam,shadow)=>{oldWorld(cam,shadow);
@@ -148,7 +156,7 @@ drawWorld=(cam,shadow)=>{oldWorld(cam,shadow);
  if(!inPark||!window.randomFit)return;
  const{map,off}=window.parkInfo(),used=taken(),keep=tintFor;tintFor={};
  // every open court plays and is always drawn; the moves are worked out less often (30 a second close up, 12 far away)
- for(const c of window.parkApi.C){const id=map+':'+c[0];if(cleared[id]||used.has(c[1]+','+c[2]))continue;
+ for(const c of window.parkApi.C){const id=map+':'+c[0];if(hidden(id)||used.has(c[1]+','+c[2]))continue;
   let g=games.get(id);if(!g){if(now-built<150)continue;built=now;games.set(id,g=newGame());step(g,.03);g.acc=Math.random()*.03}
   const V=view([c[1],c[2]]),mid=V.point([0,1,0]),every=Math.hypot(mid[0]-cam.eye[0],mid[2]-cam.eye[2])<25?1/30:1/12;
   g.acc+=dt;if(g.acc>=every){step(g,Math.min(g.acc,.1));g.acc=0}
