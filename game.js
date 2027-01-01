@@ -351,7 +351,7 @@ function updateMenu(dt){
  else{const p=idlePose(k,game.clock);pose=p;game.ball.p=toWorld(me,p.ballLocal);game.ball.spin=mmul(axisAngle(UP,11*dt),game.ball.spin)}
  pose=me.blender.apply(key,pose,dt);stepFeet(me.feet,me,D,dt,events,air);if(legs)placeLegs(me,D,legs,jump);
  me.J=solveSkeleton(D,toRigPose(me,pose,jump,yawAdd,me.feet));me.cap=null}
-function solidBodies(){if(!hasDefender())return;const flipping=window.flipping?.();if(!flipping&&(rival.rag||rival.ankle||me.ankle||(game.drive&&game.drive.hit&&game.drive.u<1)))return;const x=rival.x-me.x,z=rival.z-me.z,g=hypot(x,z),gap=flipping?.92:.78;
+function solidBodies(){if(!hasDefender())return;const flipping=window.flipping?.();if(!flipping&&(rival.rag||rival.ankle||(game.drive&&game.drive.hit&&game.drive.u<1)))return;const x=rival.x-me.x,z=rival.z-me.z,g=hypot(x,z),gap=flipping?.92:.78;
  if(g>=gap)return;const n=g>.001?[x/g,z/g]:[0,-1],push=gap-(g||0);
  // split the correction so neither body walks through the other, including during a fall-back
  if(flipping){rival.x+=n[0]*push;rival.z+=n[1]*push}
