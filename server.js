@@ -112,6 +112,7 @@ new WebSocketServer({server,maxPayload:100000}).on('connection',ws=>{if(players.
    send(p,{t:'admin',ok,cmd:d.cmd,changed,online:players.size,players:roster()})}
   else if(d.t=='acct')playerSave(p,d);
   else if(d.t=='s')p.s=d.s;
+  else if(d.t=='chat'){const text=String(d.text||'').trim().slice(0,80),now=Date.now();if(!p.hello||!text||now-(p.said||0)<700)return;p.said=now;for(const o of players.values())send(o,{t:'chat',id:p.id,you:o===p,text})}
   else if(d.t=='court')queue=queue.then(()=>court(p,d)).catch(e=>console.error(e.message));
   else if(d.t=='who')send(p,{t:'who',list:[...players.values()].filter(o=>o.hello).map(o=>{const s=o.s,map=String(s?.map||''),mc=map.startsWith('mc:');
     return{id:o.id,you:o===p,id:o.id,uid:o.hello.uid,name:String(o.hello.p?.name||'Player').slice(0,14),match:!!o.opp,mc:mc?map.slice(3):null,park:s?.pk&&!mc?{map,x:+s.x||0,z:+s.z||0}:null,playing:!!s}})});

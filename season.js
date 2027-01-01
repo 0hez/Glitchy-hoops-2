@@ -26,7 +26,7 @@ const events=onBallEvents;onBallEvents=ev=>{const s=game.score,vc=profile.vc,on=
  if(three&&owns(4)&&window.backflipMove?.on()&&!window.flipping?.())window.startFlip()};
 const end=endGame;endGame=(w,t)=>{const vc=profile.vc,on=paid();end(w,t);if(on){profile.vc=vc;saveProfile();header()}};
 // ---------- REP rewards
-const R=window.REWARDS=['Starting level','250 VC + Blue backpack','500 VC','1,000 VC + Backflip','2,000 VC + Gold backpack','4,000 VC + Scooter','8,000 VC + Gold scooter','16,000 VC + Jetpack'];
+const R=window.REWARDS=['Starting level','250 VC','500 VC','1,000 VC + Backflip','2,000 VC + Gold backpack','4,000 VC + Scooter','8,000 VC + Gold scooter','16,000 VC + Jetpack'];
 const owns=n=>window.myLevel()>=n;
 const flip=window.startFlip;window.startFlip=()=>{if(!cpu&&owns(4)&&window.backflipMove?.on())flip()};
 const css=document.createElement('style');css.textContent=`#rank{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(#2140a8,#05060c 70%);color:#fff;font:900 italic 30px system-ui;text-align:center;padding:20px}
@@ -51,12 +51,12 @@ const upd=update;update=dt=>{const x=me.x,z=me.z;upd(dt);
  me.J=solveSkeleton(D,toRigPose(me,relaxedPose(D.k,0,game.clock),0,0,me.feet));[me.vx,me.vz]=v;
  const h=ride=='jet'?1.4+Math.sin(game.clock*3)*.1:.14;
  if(me.J.bones)for(let i=13;i<me.J.bones.length;i+=16)me.J.bones[i]+=h};
-const world=drawWorld;drawWorld=(c,s)=>{world(c,s);if(game.mode=='menu'||cpu||!ride&&!owns(2))return;
+const world=drawWorld;drawWorld=(c,s)=>{world(c,s);if(game.mode=='menu'||cpu||!ride&&!owns(5))return;
  obj.use({VP:c.VP,eye:c.eye,ball:s.ball,pl:s.a,pl2:s.b});
  const F=actorFwd(me.yaw),Rt=actorRight(me.yaw),m=[...Rt,0,1,0,...F],k=me.character.dims.k,h=ride=='jet'?1.4:ride?.14:0;
  const box=(side,y,f,w,t,l,col)=>drawObj(cube,[me.x+Rt[0]*side+F[0]*f,y,me.z+Rt[2]*side+F[2]*f],[w,t,l],6,m,col);
  const gold=[.9,.62,.08],dark=[.03,.03,.04];
- if(owns(2))box(0,1.25*k+h,-.24,.34,.42,.16,owns(5)?gold:[.04,.16,.6]);
+ if(owns(5))box(0,1.25*k+h,-.24,.34,.42,.16,gold);
  if(ride=='scooter'){const col=owns(7)?gold:[.6,.03,.04];box(0,.13,.05,.17,.05,.85,col);box(0,.09,.52,.07,.18,.18,dark);box(0,.09,-.4,.07,.18,.18,dark);box(0,.62,.5,.05,1,.05,col);box(0,1.12,.5,.55,.05,.05,dark)}
  if(ride=='jet')for(const side of[-.14,.14]){box(side,1.2*k+h,-.34,.13,.5,.13,[.5,.52,.56]);box(side,.85*k+h,-.34,.09,.22+Math.random()*.15,.09,[1,.45,.03])}};
 })();

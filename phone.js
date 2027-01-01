@@ -12,23 +12,46 @@ document.head.append(make('style',{textContent:`#phbtn{position:fixed;z-index:60
 #phone .p{background:#ffffff17;border:1px solid #ffffff1f;border-radius:18px;padding:8px;margin:7px 0}#phone .row{display:flex;gap:10px;align-items:center;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
 #phone img{width:46px;height:46px;flex:none;border-radius:50%;background:#33294a;border:2px solid #ff9a4d}#phone small{display:block;opacity:.65;font-size:11px;font-weight:500}
 #phone .join{display:block;margin:5px 0 0 56px;padding:3px 9px;border:0;border-radius:20px;background:#ff7a2f;color:#fff;font:700 9px system-ui}
-#phone .songs button{display:block;width:100%;margin:4px 0;padding:8px;border:0;border-radius:10px;background:#ffffff1f;color:#fff;font:600 12px system-ui}#phone input{max-width:100%}
+#phone .songs button{display:block;width:100%;margin:4px 0;padding:8px;border:0;border-radius:10px;background:#ffffff1f;color:#fff;font:600 12px system-ui}#phone input,#phone textarea{box-sizing:border-box;width:100%;padding:9px;border:0;border-radius:12px;background:#fff;color:#111;font:500 16px system-ui;user-select:text;-webkit-user-select:text}#phone textarea{height:240px}#phone form{margin:8px 0}
+#phone.typing{top:calc(env(safe-area-inset-top,0px) + 6px);bottom:auto;height:min(400px,50vh)}#phone.typing textarea{height:150px}
+#phone .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#phone .apps{grid-template-columns:repeat(3,1fr)}#phone .key{padding:10px 0;border:0;border-radius:14px;background:#ffffff1f;color:#fff;font:700 20px system-ui}#phone .wide{display:block;width:100%;color:#fff}
 #phone .home{flex:none;width:110px;height:22px;margin:0 auto;border:0;background:linear-gradient(#fff,#fff) center/100% 5px no-repeat}
 #cut{position:fixed;inset:0;z-index:2147483002;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;font:900 30px system-ui;background:radial-gradient(circle,#ff9a3d,#3b0764 55%,#000);animation:cut 1.6s forwards}
 @keyframes cut{0%{clip-path:circle(0)}35%,75%{clip-path:circle(150%)}100%{clip-path:circle(150%);opacity:0}}`}));
-const list=make('div'),clock=make('b'),phone=make('div',{id:'phone'}),open=make('button',{id:'phbtn',type:'button',textContent:'📱',title:'Players'});
-phone.append(make('div',{className:'screen'},make('div',{className:'bar'},clock,make('span',{className:'island'}),make('span',{textContent:'5G ▮'})),make('h3',{textContent:'Who’s On'}),make('div',{className:'body'},list),
- make('button',{type:'button',className:'home',title:'Put phone away',onclick:()=>toggle(false)})));
+const title=make('h3'),body=make('div',{className:'body'}),list=make('div'),clock=make('b'),phone=make('div',{id:'phone'}),open=make('button',{id:'phbtn',type:'button',textContent:'📱',title:'Phone'});
+phone.append(make('div',{className:'screen'},make('div',{className:'bar'},clock,make('span',{className:'island'}),make('span',{textContent:'5G ▮'})),title,body,
+ make('button',{type:'button',className:'home',title:'Home / put away',onclick:()=>view=='home'?toggle(false):show('home')})));
 for(const e of[phone,open])for(const t of['pointerdown','touchstart','keydown','keyup'])e.addEventListener(t,v=>v.stopPropagation());
 document.body.append(open,phone);
-let timer=0,shown='',picked='',last=[];
-const ask=()=>{clock.textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});window.net?.ready()?window.net.send({t:'who'}):window.net?.connect()};
-function toggle(on){window.phoneOut=on;phone.classList.toggle('up',on);clearInterval(timer);if(!on)return;shown=picked='';list.textContent='Loading…';ask();timer=setInterval(ask,1500)}
+let timer=0,shown='',picked='',last=[],view='home';
+const btn=(textContent,onclick,className='key')=>make('button',{type:'button',textContent,onclick,className});
+const field=(placeholder,go,extra)=>{const i=make('input',{placeholder,autocomplete:'off',enterKeyHint:'go',...extra});
+ i.onfocus=()=>phone.classList.add('typing');i.onblur=()=>phone.classList.remove('typing');
+ return make('form',{onsubmit:e=>{e.preventDefault();const v=i.value.trim();if(v)go(v,i)}},i)};
+const web=u=>window.open(u,'_blank','noopener');
+const APPS={
+ who:['👥','Who’s On',()=>[list]],
+ msg:['💬','Messages',()=>{const log=make('div');return[make('small',{textContent:'Shows above your head in the park or court'}),field('Message…',(v,i)=>{
+  if(window.net?.ready())window.net.send({t:'chat',text:v});else window.onChat?.({you:true,text:v});log.append(make('div',{className:'p',textContent:v}));i.value=''}),log]}],
+ web:['🌐','Web',()=>[field('Search the web',v=>web('https://duckduckgo.com/?q='+encodeURIComponent(v))),
+  ...[['YouTube','https://m.youtube.com'],['Wikipedia','https://m.wikipedia.org'],['NBA','https://www.nba.com'],['Twitch','https://m.twitch.tv']].map(([n,u])=>btn(n,()=>web(u),'p wide'))]],
+ notes:['📝','Notes',()=>{const t=make('textarea',{placeholder:'Type a note…'});try{t.value=localStorage.getItem('ghh-notes')||''}catch{}
+  t.oninput=()=>{try{localStorage.setItem('ghh-notes',t.value)}catch{}};t.onfocus=()=>phone.classList.add('typing');t.onblur=()=>phone.classList.remove('typing');return[t]}],
+ calc:['🧮','Calculator',()=>{const out=make('div',{className:'p',textContent:'0'});let q='';
+  return[out,make('div',{className:'grid'},...'789/456*123-C0.+='.split('').map(k=>btn(k,()=>{
+   if(k=='C')q='';else if(k=='='){try{q=String(+Function('return '+q)().toFixed(6))}catch{q=''}}else q+=k;out.textContent=q||'0'})))]}]};
+function show(id){view=id;shown=picked='';title.textContent=APPS[id]?.[1]||'Apps';
+ body.replaceChildren(...(APPS[id]?APPS[id][2]():[make('div',{className:'grid apps'},...Object.entries(APPS).map(([k,[icon,name]])=>make('button',{type:'button',className:'key',onclick:()=>show(k)},icon,make('small',{textContent:name}))))]));
+ if(id=='who'){list.textContent='Loading…';ask()}}
+const ask=()=>{if(view!='who')return;clock.textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});window.net?.ready()?window.net.send({t:'who'}):window.net?.connect()};
+function toggle(on){window.phoneOut=on;phone.classList.toggle('up',on);clearInterval(timer);if(!on){document.activeElement?.blur();return}show('home');clock.textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});timer=setInterval(ask,1500)}
 open.onclick=()=>toggle(!window.phoneOut);
 // the phone in your character's hand
-window.drawPhoneProp=(c,a)=>{const h=a.hands?.[0];if(!h)return;const s=Math.sin(a.yaw),o=Math.cos(a.yaw),m=[o,0,-s,0,1,0,s,0,o];
- obj.use({VP:c.VP,eye:c.eye,style:0});drawObj(cube,[h[0],h[1]+.05,h[2]],[.085,.165,.018],6,m,[.02,.02,.03]);drawObj(cube,[h[0]-s*.011,h[1]+.05,h[2]-o*.011],[.072,.145,.004],7,m,[.45,.6,1])};
-const world=drawWorld;drawWorld=(c,sh)=>{world(c,sh);if(window.phoneOut&&game.mode=='mypark')window.drawPhoneProp(c,{hands:me.J?.hands,yaw:me.yaw})};
+window.drawPhoneProp=(c,a)=>{const h=a.hands?.[0],w=a.arms?.[0]?.[2],e=a.head;if(!h||!w||!e)return;
+ const unit=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l)},u=unit(h.map((q,i)=>q-w[i])),to=e.map((q,i)=>q-h[i]),d=to[0]*u[0]+to[1]*u[1]+to[2]*u[2],n=unit(to.map((q,i)=>q-u[i]*d)),
+ r=[u[1]*n[2]-u[2]*n[1],u[2]*n[0]-u[0]*n[2],u[0]*n[1]-u[1]*n[0]],m=[...r,...u,...n],at=k=>h.map((q,i)=>q+n[i]*k+u[i]*.01);
+ obj.use({VP:c.VP,eye:c.eye,style:0});drawObj(cube,at(.022),[.072,.145,.012],6,m,[.02,.02,.03]);drawObj(cube,at(.029),[.063,.132,.003],7,m,[.45,.6,1])};
+const world=drawWorld;drawWorld=(c,sh)=>{world(c,sh);if(window.phoneOut&&game.mode=='mypark')window.drawPhoneProp(c,{hands:me.J?.hands,arms:me.J?.arms,head:me.J?.head})};
 function go(title,then){toggle(false);
  // leave any line or match first
  window.net.send({t:'unqueue'});window.net.send({t:'leave'});window.ghOnline=null;

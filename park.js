@@ -149,7 +149,7 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
   if(hypot(me.vx,me.vz)>.3)me.yaw=Math.atan2(me.vx,me.vz)}
  const sp=hypot(me.vx,me.vz),C=sp<.25?IDLE:window.crawling()?CRAWL:sp>3.4?RUN:WALK;
  phase=(phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
- const W=C===RUN?runFrame(D,phase):clipFrame(C,D,phase),pose=me.blender.apply(C===IDLE?'idle':C===RUN?'run':C===CRAWL?'crawl':'walk',W.pose,dt),k=min(1,dt*18);
+ const W=clipFrame(C,D,phase),pose=me.blender.apply(C===IDLE?'idle':C===RUN?'run':C===CRAWL?'crawl':'walk',W.pose,dt),k=min(1,dt*18);
  legsNow=legsNow?legsNow.map((l,i)=>mix3(l,W.legs[i],k)):W.legs;stepFeet(me.feet,me,D,dt,[],null);placeLegs(me,D,legsNow,0);me.J=solveSkeleton(D,toRigPose(me,window.phoneOut?holdPhone(pose,D):pose,0,0,me.feet));
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
@@ -226,7 +226,7 @@ drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=!walking&&
 const oldPlayer=updatePlayer;updatePlayer=dt=>{if(!fromPark)return oldPlayer(dt);const x=input.x,y=input.y,c=cos(camYaw),n=sin(camYaw);input.x=x*c+y*n;input.y=y*c-x*n;oldPlayer(dt);input.x=x;input.y=y};
 window.parkInfo=()=>({map,off:fromPark?off:[0,0]});
 window.parkPose=(a,dt)=>{const D=a.character.dims,sp=hypot(a.vx,a.vz),C=sp<.25?IDLE:sp>3.4?RUN:WALK;a.phase=(a.phase+(C===IDLE?dt/IDLE.dur:sp*dt/(C.stride*(D.legU+D.legL))))%1;
- const W=C===RUN?runFrame(D,a.phase):clipFrame(C,D,a.phase),pose=a.blender.apply(C===IDLE?'idle':C===RUN?'run':'walk',W.pose,dt);stepFeet(a.feet,a,D,dt,[],null);placeLegs(a,D,W.legs,0);const J=solveSkeleton(D,toRigPose(a,a.phone?holdPhone(pose,D):pose,0,0,a.feet));a.hands=J.hands;return J.bones};
+ const W=clipFrame(C,D,a.phase),pose=a.blender.apply(C===IDLE?'idle':C===RUN?'run':'walk',W.pose,dt);stepFeet(a.feet,a,D,dt,[],null);placeLegs(a,D,W.legs,0);const J=solveSkeleton(D,toRigPose(a,a.phone?holdPhone(pose,D):pose,0,0,a.feet));a.hands=J.hands;a.arms=J.arms;a.head=J.head;return J.bones};
 // right hand up with the phone, eyes on it; legs and body keep the walk or idle clip
 function holdPhone(p,D){const b=p.b.slice(),k=D.k;b[7]=.34;return{...p,b,h:[{w:[D.shoulderX+.04*k+(b[1]||0),D.top-.34*k-b[0],.38*k+(b[2]||0)],f:norm([.18,.45,.88]),n:norm([.2,.75,-.6]),pole:[-1,-.75,-.2]},p.h[1]]}}
 // main menu tile

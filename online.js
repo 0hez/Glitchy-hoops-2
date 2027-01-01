@@ -30,7 +30,7 @@ let tried=0;
 function connect(){if(ws&&ws.readyState<2||Date.now()-tried<5000)return;tried=Date.now();ws=new WebSocket(location.origin.replace(/^http/,'ws'));
  ws.onopen=()=>send({t:'hello',uid:UID,p:{...human().profile,owned:[]},m:human().character.model});
  ws.onclose=()=>{for(const id of[...others.keys()])drop(id);if(match){match=null;shut();flash('Connection lost')}if(game.mode!='menu')setTimeout(connect,3000)};
- ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='saved')return window.onSaved?.(d);if(d.t=='who')return window.onWho?.(d.list);if(d.t=='court')return window.onCourt?.(d);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
+ ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t=='saved')return window.onSaved?.(d);if(d.t=='chat')return window.onChat?.(d);if(d.t=='who')return window.onWho?.(d.list);if(d.t=='court')return window.onCourt?.(d);if(d.t=='state'||d.t=='admin')return window.onServer?.(d);
   if(d.t=='body')window.onBody?.(d);else if(d.t=='hello')add(d);else if(d.t=='bye')drop(d.id);
   else if(d.t=='all'){window.gnState={busy:d.busy||[],pos:d.pos||0};for(const[id,s]of d.list){const o=others.get(id);if(o){o.s=s;o.seen=performance.now()}}}
   else if(d.t=='match'&&(window.ghOnline||waiting)){if(waiting){const go=waiting.go;waiting=null;go()}match={id:d.opp,done:false};shut();waiting=null;game.score=0;window.vsCut?.(others.get(d.opp)?.name);window.start1v1(d.host,others.get(d.opp))}
@@ -82,14 +82,14 @@ let cam=null,last=performance.now();const oldWorld=drawWorld;
 drawWorld=(c,shadow)=>{oldWorld(c,shadow);window.drawOthers(c)};
 window.drawOthers=c=>{cam=c;const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
  const{map,off}=here(),keepTint=tintFor;tintFor={};
- for(const o of others.values()){const s=o.s;if(game.mode=='menu'||(window.v1v1()&&o===others.get(match?.id))||!s||s.map!=map||now-o.seen>3000){o.tag.hidden=true;continue}
+ for(const[cid,o]of others){o.cid=cid;const s=o.s;if(game.mode=='menu'||(window.v1v1()&&o===others.get(match?.id))||!s||s.map!=map||now-o.seen>3000){o.tag.hidden=true;continue}
   const k=Math.min(1,dt*10),x=s.x-off[0],z=s.z-off[1];if(hypot(x-o.x,z-o.z)>4){o.x=x;o.z=z;o.feet=createFeet(x,z)}
   o.x+=(x-o.x)*k;o.z+=(z-o.z)*k;Object.assign(o,{vx:s.vx,vz:s.vz,yaw:s.yaw});
   let bones,tag=[o.x,o.z];if(s.j?.length==240&&s.o){const V=window.courtView(s.o),local=Float32Array.from(s.j,(v,i)=>v-(i%16==12?s.o[0]:i%16==14?s.o[1]:0));bones=V.bones(local);
    const at=V.point([s.x-s.o[0],0,s.z-s.o[1]]);tag=[at[0],at[2]];
    if(s.c?.j?.length==240){const key=JSON.stringify(s.c.p);if(o.cpuKey!==key){o.cpuKey=key;o.cpu||=createCharacter();o.cpu.build(sanitize(s.c.p))}o.cpu.draw(c,V.bones(s.c.j))}
    obj.use({VP:c.VP,eye:c.eye,style:0});drawObj(sphere,V.point([s.ball[0]-s.o[0],s.ball[1],s.ball[2]-s.o[1]]),[BR,BR,BR],2,identity3)}else{o.phone=s.ph;bones=parkPose(o,dt);if(s.ph)window.drawPhoneProp?.(c,o)}
-  o.character.draw(c,bones);window.setBan(o.tag,o.name+(s.afk?' (AFK)':''),s.ban);window.placeBan(o.tag,cam,...tag)}
+  o.character.draw(c,bones);window.setBan(o.tag,o.name+(s.afk?' (AFK)':''),s.ban);window.placeBan(o.tag,cam,...tag);window.chatPlace?.(o.cid,c,...tag)}
  tintFor=keepTint;
  const spots=[...others.values()].filter(o=>o.s?.fire&&o.s.map==map&&now-o.seen<3000).map(o=>o.s.fire);if(streak>2&&window.ghOnline)spots.push(off);
  if(game.mode!='menu')for(const f of spots)burn(c,+f[0]-off[0],+f[1]-off[1],now/1000)};
