@@ -31,7 +31,7 @@ const squared=()=>{const dx=rival.x-me.x,dz=rival.z-me.z,hx=hoop[0]-me.x,hz=hoop
 // ---------- hooks used by versus.js
 window.DEF={
  intense:()=>intense(),locked:()=>S.land>0||S.stumble>0,
- stance:a=>{a.stanceW=intense()?.66:.6;a.stanceF=.04;return true},
+ stance:a=>{a.stanceW=intense()?.52:.48;a.stanceF=.07;return true},
  // returns true when it has moved the defender itself
  move(a,dt,want){
   const held=intense(),busy=S.plant>0||S.stumble>0||S.whiff>0||S.land>0;
@@ -49,9 +49,9 @@ toRigPose=(a,pose,jump,yaw,feet)=>{
  if(def||off){const k=a.character.dims.k,b=[...pose.b];let h=pose.h;
   if(off){b[3]+=.18*S.clamp;b[4]+=.22*S.clamp*S.side;b[5]+=.55*S.clamp*S.side}
   else{const c=S.crouch,st=sat(S.stumble/C.stumbleTime),r=S.raise;
-   b[0]+=.16*k*c+.22*k*st;b[3]+=.14*c+.5*st;b[4]+=.3*st*Math.sin(game.clock*14);
+   b[0]+=.06*k*c+.22*k*st;b[3]+=.04*c+.5*st;b[4]+=.3*st*Math.sin(game.clock*14);
    h=h.map((q,i)=>{const s=i?-1:1;let w=q.w,f=q.f;
-    if(c>0){w=mix3(w,[s*.78*k,1.15*k,.3],c);f=norm(mix3(f,[s,.1,.5],c))}
+    if(c>0){w=mix3(w,[s*.54*k,1.18*k,.28],c);f=norm(mix3(f,[s*.2,.2,.5],c))}
     if(r>0){w=mix3(w,[s*.2*k,2.25*k,.28],r);f=norm(mix3(f,[0,1,.1],r))}
     return{...q,w,f}})}
   pose={b,h}}

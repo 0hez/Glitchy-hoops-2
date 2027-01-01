@@ -129,8 +129,8 @@ function idlePose(k,t){const br=sin(t*1.9),hip=.012+br*.004;
  return{b:[hip,.025*sin(t*.55),0,.015+br*.008,.02*sin(t*.55),.05*sin(t*.4),-.12*sin(t*.4)-.06,-.03],
   h:[{w:spinW,f:norm([0,1,.12]),n:[-.15,-.1,1],pole:[-.6,-1,.1]},restHand(-1,k,hip,sin(t*.9)*.05)],
   ballLocal:[spinW[0],spinW[1]+.19+BR,spinW[2]+.02]}}
-function defensePose(k,t,contest){const up=n=>smooth(clamp((sin(t*2.4+n*PI)-.25)/.45,0,1)),sway=.025*sin(t*5.2),low={b:[.5*k,sway,0,.46,0,0,0,-.34],h:[1,-1].map((s,n)=>({w:[s*(.86-.08*up(n))*k,mix(.92,1.72,up(n))*k,.34],f:norm([s*.42,mix(.05,1,up(n)),.28]),n:[0,0,1],pole:[s,-.42,-.12]}))};
- if(contest<=0)return low;const hi={b:[.08*k,0,0,.08,0,0,0,-.22],h:[{w:[.18*k,2.28*k,.32],f:[0,1,.18],n:[0,0,1],pole:[-1,0,.25]},{w:[-.34*k,1.42*k,.34],f:norm([0,.45,1]),n:[1,0,0]}]};return mixPose(low,hi,contest)}
+function defensePose(k,t,contest){const up=n=>smooth(clamp((sin(t*2.3+n*Math.PI)-.35)/.4,0,1)),low={b:[.3*k,.012*sin(t*4.2),0,.14,0,0,0,-.06],h:[1,-1].map((s,n)=>({w:[s*(.5-.05*up(n))*k,mix(1.12,1.48,up(n))*k,.26],f:norm([s*.22,mix(.25,.8,up(n)),.45]),n:[0,0,1],pole:[s,-.28,-.18]}))};
+ if(contest<=0)return low;const hi={b:[.12*k,0,0,.06,0,0,0,-.1],h:[{w:[.16*k,2.18*k,.28],f:[0,1,.15],n:[0,0,1],pole:[-1,0,.2]},{w:[-.28*k,1.38*k,.3],f:norm([0,.4,1]),n:[1,0,0]}]};return mixPose(low,hi,contest)}
 // Full-body block: load, leave the floor, reach, swipe through, then absorb the landing.
 function blockPose(k,t){const e=(a,b)=>smooth(clamp((t-a)/(b-a),0,1)),load=e(0,.14),rise=e(.1,.34),ext=e(.28,.48),thru=e(.46,.64),land=e(.62,.86);
  const hip=(.52*k)*(1-rise)+(.2*k)*land,lean=-.08*load+.2*ext-.06*land,hand=s=>{

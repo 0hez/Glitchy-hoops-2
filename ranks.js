@@ -8,7 +8,7 @@ const need=window.stepNeed=i=>Math.round(B[i/3|0]+(B[(i/3|0)+1]-B[i/3|0])*(i%3)/
 window.totalRep=()=>Object.keys(CHARS).reduce((t,k)=>t+(window.GHH.store[k]?.rep||0),0);
 const step=window.myStep=()=>{let i=0;while(i<23&&window.totalRep()>=need(i+1))i++;return i};
 window.myBan=()=>{const b=Math.floor(+get('ghh-ban')||0),i=step(),t=(i/3|0)+1;return b&&b<t?b+.2:t+(i%3)/10};
-const ITEM={3:['pack','Blue backpack'],9:['flip','Backflip'],12:['gold','Gold backpack'],15:['scooter','Scooter'],18:['gscooter','Gold scooter'],21:['jet','Jetpack']};
+const ITEM={9:['flip','Backflip'],12:['gold','Gold backpack'],15:['scooter','Scooter'],18:['gscooter','Gold scooter'],21:['jet','Jetpack']};
 const reward=window.reward=i=>{const t=i/3|0,s=i%3,vc=s?100*(s+1)/2*(t+1):t?250*2**(t-1):0,it=ITEM[i];return{vc,id:it?.[0]||(vc?'vc':''),text:[vc?vc.toLocaleString()+' VC':'',it?.[1]].filter(Boolean).join(' + ')||'Starting rank'}};
 // ---------- shapes
 const pw=(v,e)=>Math.sign(v)*Math.abs(v)**e;
@@ -49,7 +49,8 @@ function paint(cv,now){const id=cv.dataset.id,g=cv.getContext('2d'),S=cv.width,y
 window.preview3d=(id,size=110)=>{const c=el('canvas',{className:'p3',width:size*2,height:size*2});c.dataset.id=id;c.style.cssText=`position:static;inset:auto;z-index:auto;background:none;transform:none;width:${size}px;height:${size}px;flex:none`;return c};
 let last=0;(function loop(now){requestAnimationFrame(loop);if(now-last<66)return;last=now;for(const c of document.querySelectorAll('canvas.p3')){const r=c.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<innerHeight)paint(c,now)}})(0);
 // ---------- backpacks live in the player's appearance, off until picked
-const PACKS=[['pack','Blue backpack',3],['gold','Gold backpack',12]];
+const PACKS=[['gold','Gold backpack',12]];
+if(get('ghh-pack')=='pack')put('ghh-pack','');
 const seen=id=>(get('ghh-seen')||'').split(',').includes(id),fresh=()=>PACKS.filter(([id,,i])=>step()>=i&&!seen(id));
 for(const p of[PANELS.builder,PANELS.locker])p.tabs.Backpack=['hero','idle'];
 const draw=renderTab;renderTab=()=>{if(ui.tab!='Backpack')return draw();
@@ -67,6 +68,6 @@ setInterval(()=>{const dot=fresh().length>0;for(const b of document.querySelecto
  const r=reward(i);put('ghh-step',i);profile.vc+=r.vc;saveProfile();header();
  const art=el('div');art.innerHTML=window.banSVG(N[i/3|0],(i/3|0)+1+(i%3)/10,'up'+i);
  const o=el('div',{id:'rank'},'RANK UP',art,el('span',{textContent:`${N[i/3|0]} ${RN[i%3]}`}),window.preview3d(r.id||'vc',150),el('span',{textContent:r.text}),el('button',{type:'button',textContent:'Collect',onclick:()=>o.remove()}));document.body.append(o);sfx.green()},700);
-const world=drawWorld;drawWorld=(c,s)=>{world(c,s);const id=get('ghh-pack'),menu=game.mode=='menu';if(!id||cpu||menu&&ui.tab!='Backpack')return;
+const world=drawWorld;drawWorld=(c,s)=>{world(c,s);const id=get('ghh-pack'),menu=game.mode=='menu';if(!id||id=='pack'||cpu||menu&&ui.tab!='Backpack')return;
  obj.use({VP:c.VP,eye:c.eye,ball:s.ball,pl:s.a,pl2:s.b});window.drawGear(id,1.25*me.character.dims.k,window.rideLift||0)};
 })();

@@ -77,7 +77,7 @@ function step(g,dt){
  move(B,meet?hoop[0]:S[0]+dx/l*gap,meet?hoop[2]+.9:S[1]+dz/l*gap,g.state=='flip'?0:2.8,dt);B.yaw=Math.atan2(A.x-B.x,A.z-B.z);
  if(!g.hit)apart(A,B,g.state=='flip'?.92:.78);
  const up=g.state=='shot'?Math.sin(Math.min(1,g.t/g.st.len)*PI):meet?Math.sin(Math.min(1,g.t/1.5)*PI):0,jump=up>.6?(up-.6)*.9:0;
- B.stanceW=.6;B.stanceF=.04;solve(B,B.blender.apply('guard',defensePose(B.character.dims.k,g.clock,up),dt),jump,dt,[],jump>.03?jump:null)}
+ B.stanceW=.5;B.stanceF=.07;solve(B,B.blender.apply('guard',defensePose(B.character.dims.k,g.clock,up),dt),jump,dt,[],jump>.03?jump:null)}
 function apart(A,B,gap=.78){const x=B.x-A.x,z=B.z-A.z,d=Math.hypot(x,z);if(d>=gap)return;const n=d>.001?[x/d,z/d]:[1,0];A.x-=n[0]*(gap-d)*.5;A.z-=n[1]*(gap-d)*.5;B.x+=n[0]*(gap-d)*.5;B.z+=n[1]*(gap-d)*.5}
 function next(g,scored){const A=g.p[g.o];if(!scored)g.o=1-g.o;g.seen=null;g.hit=0;g.p[g.o].handler.reset(1);A.handler.reset(1);plan(g)}
 // a net under every rim, batched into one draw; it flares when a basket drops

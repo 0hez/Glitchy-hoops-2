@@ -24,7 +24,7 @@ body.nohud button:not(#eye),body.nohud #pad,body.nohud #dpad,body.nohud #run,bod
 const T=[['Rookie','#b8c4d8'],['Pro','#35c45a'],['Star','#3b8cff'],['All-Star','#19c7b4'],['Elite','#a44dff'],['Superstar','#f0303f'],['Master','#ff8f3d'],['Legend','#f6c030']];
 const ROMAN=['I','II','III','IV','V','VI','VII','VIII'],NEED=[0,100,300,700,1500,3000,5000,8000];
 const total=()=>Object.keys(CHARS).reduce((t,k)=>t+(window.GHH.store[k]?.rep||0),0);
-const rewards=()=>window.REWARDS||['Starting level','250 VC + Blue backpack','500 VC','1,000 VC + Backflip','2,000 VC + Gold backpack','4,000 VC + Scooter','8,000 VC + Gold scooter','16,000 VC + Jetpack'];
+const rewards=()=>window.REWARDS||['Starting level','250 VC','500 VC','1,000 VC + Backflip','2,000 VC + Gold backpack','4,000 VC + Scooter','8,000 VC + Gold scooter','16,000 VC + Jetpack'];
 const rep=el('div',{id:'rep',hidden:true});document.body.append(rep);
 let openedFrom='menu';
 function closeRep(e){
