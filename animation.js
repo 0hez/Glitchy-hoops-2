@@ -129,22 +129,40 @@ function idlePose(k,t){const br=sin(t*1.9),hip=.012+br*.004;
  return{b:[hip,.025*sin(t*.55),0,.015+br*.008,.02*sin(t*.55),.05*sin(t*.4),-.12*sin(t*.4)-.06,-.03],
   h:[{w:spinW,f:norm([0,1,.12]),n:[-.15,-.1,1],pole:[-.6,-1,.1]},restHand(-1,k,hip,sin(t*.9)*.05)],
   ballLocal:[spinW[0],spinW[1]+.19+BR,spinW[2]+.02]}}
-function defensePose(k,t,contest){const up=n=>smooth(clamp((sin(t*1.7+n*PI)-.55)/.35,0,1)),low={b:[.3*k,.02*sin(t*5),0,.3,0,0,0,-.24],h:[1,-1].map((s,n)=>({w:[s*(.66-.14*up(n))*k,mix(1.0,1.75,up(n))*k,.32],f:norm([s*.4,mix(.1,1,up(n)),.3]),n:[0,0,1]}))};
- if(contest<=0)return low;const hi={b:[.02,0,0,.04,0,0,0,-.18],h:[{w:[.2*k,2.22*k,.3],f:[0,1,.2],n:[0,0,1],pole:[-1,0,.3]},{w:[-.38*k,1.3*k,.3],f:norm([0,.5,1]),n:[1,0,0]}]};return mixPose(low,hi,contest)}
+function defensePose(k,t,contest){const up=n=>smooth(clamp((sin(t*2.4+n*PI)-.25)/.45,0,1)),sway=.025*sin(t*5.2),low={b:[.5*k,sway,0,.46,0,0,0,-.34],h:[1,-1].map((s,n)=>({w:[s*(.86-.08*up(n))*k,mix(.92,1.72,up(n))*k,.34],f:norm([s*.42,mix(.05,1,up(n)),.28]),n:[0,0,1],pole:[s,-.42,-.12]}))};
+ if(contest<=0)return low;const hi={b:[.08*k,0,0,.08,0,0,0,-.22],h:[{w:[.18*k,2.28*k,.32],f:[0,1,.18],n:[0,0,1],pole:[-1,0,.25]},{w:[-.34*k,1.42*k,.34],f:norm([0,.45,1]),n:[1,0,0]}]};return mixPose(low,hi,contest)}
+// Full-body block: load, leave the floor, reach, swipe through, then absorb the landing.
+function blockPose(k,t){const e=(a,b)=>smooth(clamp((t-a)/(b-a),0,1)),load=e(0,.14),rise=e(.1,.34),ext=e(.28,.48),thru=e(.46,.64),land=e(.62,.86);
+ const hip=(.52*k)*(1-rise)+(.2*k)*land,lean=-.08*load+.2*ext-.06*land,hand=s=>{
+  const cock=[s*.34*k,1.28*k,.02],peak=[s*.12*k,2.42*k,.46],swipe=[s*.06*k,1.62*k,.58],down=[s*.42*k,1.15*k,.28];
+  let w=mix3([s*.7*k,1.05*k,.3],cock,load);w=mix3(w,peak,rise);w=mix3(w,swipe,thru);w=mix3(w,down,land);
+  return{w,f:norm([0,mix(.15,1,rise)*(1-thru*.7),mix(.4,.2,land)]),n:[0,0,1],pole:[s,-.25,-.2]}};
+ return{b:[hip,0,0,lean,0,0,0,-.12*rise],h:[hand(1),hand(-1)],jump:Math.sin(Math.PI*clamp((t-.08)/.7,0,1))*(rise>.2?.72:.2)*(1-land)}}
 const mixPose=(a,b,t)=>({b:a.b.map((v,i)=>mix(v,b.b[i],t)),h:[mixHand(a.h[0],b.h[0],t),mixHand(a.h[1],b.h[1],t)]});
 // ---------- Jump shot
 const lerpObj=(a,b,t)=>Object.fromEntries(Object.keys(a).filter(k=>typeof a[k]=='number').map(k=>[k,mix(a[k],b[k],t)]));
-function shotStyle(an){const T=DATA.anims;return{...T.jumpBase[an.jumpBase],...lerpObj(T.release[an.release1],T.release[an.release2],an.releaseBlend)}}
+const JUMPSHOTS={
+ classic:{name:'Classic Set Shot',len:1.16,dip:.24,jump:.42,setU:2.08,setF:.22,side:.14,relU:2.38,relF:.4,kick:.08,lean:0,follow:.72,hold:.62},
+ quick:{name:'Quick Release',len:.9,dip:.15,jump:.3,setU:1.9,setF:.3,side:.12,relU:2.16,relF:.5,kick:.04,lean:.02,follow:.55,hold:.56},
+ high:{name:'High Arc',len:1.3,dip:.3,jump:.58,setU:2.3,setF:.1,side:.13,relU:2.66,relF:.26,kick:.12,lean:-.04,follow:.86,hold:.64},
+ pocket:{name:'Low Pocket',len:1.02,dip:.2,jump:.36,setU:1.72,setF:.34,side:.16,relU:2.22,relF:.46,kick:.06,lean:.06,follow:.6,hold:.58},
+ fade:{name:'Fadeaway',len:1.2,dip:.22,jump:.4,setU:2.12,setF:.16,side:.18,relU:2.42,relF:.3,kick:.18,lean:.4,follow:.7,hold:.62},
+ kick:{name:'Leg Kick',len:1.12,dip:.23,jump:.46,setU:2.1,setF:.2,side:.14,relU:2.4,relF:.38,kick:.58,lean:.12,follow:.74,hold:.62},
+ onemotion:{name:'One Motion',len:1.0,dip:.12,jump:.4,setU:2.02,setF:.24,side:.13,relU:2.34,relF:.4,kick:.1,lean:0,follow:.68,hold:.54},
+ twomotion:{name:'Two Motion',len:1.34,dip:.28,jump:.44,setU:2.18,setF:.18,side:.15,relU:2.4,relF:.36,kick:.08,lean:0,follow:.8,hold:.7},
+ side:{name:'Side Release',len:1.14,dip:.22,jump:.4,setU:2.06,setF:.2,side:.34,relU:2.34,relF:.36,kick:.1,lean:.08,tw:.22,follow:.7,hold:.62},
+ stepback:{name:'Step-Back',len:1.22,dip:.26,jump:.38,setU:2.04,setF:.18,side:.16,relU:2.36,relF:.34,kick:.22,lean:.3,spread:.16,follow:.66,hold:.63}};
+function shotStyle(an){const J=JUMPSHOTS[an?.jumpShot]||JUMPSHOTS.classic;return{...J}}
 const SET=.62,keyedV=(keys,t)=>[0,1,2].map(i=>keyed(keys.map(([a,v])=>[a,v[i]]),t));
 const shotJump=(st,u)=>st.jump*max(0,1-((u-.62)/.26)**2);
 function shotFrame(st,D,u,from){const k=D.k,jump=shotJump(st,u),hip=keyed([[0,.1],[.24,st.dip+.05],[.45,.01],[.84,0],[.92,.18],[1,.08]],u)*k,lift=jump-hip;
  const set=[st.side,st.setU*k,st.setF],rel=[st.side*.85,st.relU*k,st.relF];
- const ball=keyedV([[0,from],[.2,[.14,1.02*k-hip,.34]],[.36,[.15,1.42*k+lift,.34]],[.54,[set[0],set[1]+lift,set[2]]],[.62,[set[0],set[1]+lift+.03,set[2]]],[.68,[rel[0],rel[1]+lift,rel[2]]]],u);
+ const hold=st.hold||SET,ball=keyedV([[0,from],[.2,[.14,1.02*k-hip,.34]],[.36,[.15,1.42*k+lift,.34]],[hold-.08,[set[0],set[1]+lift,set[2]]],[hold,[set[0],set[1]+lift+.03,set[2]]],[hold+.06,[rel[0],rel[1]+lift,rel[2]]]],u);
  const sn=keyedV([[0,[1,.2,-.2]],[.2,[.5,-.1,-.85]],[.4,[.1,-.8,-.6]],[.54,[0,-.92,-.4]],[.68,[0,-.55,-.83]]],u),sf=keyedV([[0,[-.2,0,1]],[.2,[0,.3,1]],[.4,[0,.4,-.2]],[.54,[0,.2,-1]],[.62,[0,.3,-1]],[.68,[0,1,-.2]]],u);
  const shoot=grip(ball,sn,1,sf),guide=grip(ball,keyedV([[0,[-1,.3,0]],[.3,[-1,-.15,-.2]],[.66,[-1,0,0]]],u),-1,[0,1,-.1]);
  shoot.pole=keyedV([[0,[-1,-.4,-.6]],[.36,[-.35,-.8,.6]],[.62,[-.3,-.2,1]]],u);guide.pole=[1,-.5,.2];
- const follow={w:[rel[0]*.9,rel[1]+lift-.07,rel[2]-.04],f:norm([0,-.75,1]),n:norm([0,-1,-.75]),pole:[-.4,-.3,1]};
- const off={w:[-.3*k,rel[1]+lift-.28,.3],f:[0,1,0],n:[1,0,0],pole:[1,-.5,.2]},w=smooth((u-.66)/.08),down=smooth((u-.86)/.14);
+ const follow={w:[rel[0]*.9,rel[1]+lift-.07-(st.follow||.7)*.04,rel[2]-.04],f:norm([0,-.55-(st.follow||.7)*.3,1]),n:norm([0,-1,-.75]),pole:[-.4,-.3,1]};
+ const off={w:[-.3*k,rel[1]+lift-.28,.3],f:[0,1,0],n:[1,0,0],pole:[1,-.5,.2]},w=smooth((u-(st.hold||SET)-.04)/.08),down=smooth((u-.86)/.14);
  const h=[mixHand(mixHand(shoot,follow,w),guardHand(1,k,hip),down*.6),mixHand(mixHand(guide,off,w),guardHand(-1,k,hip),down)];
  const air=keyed([[0,0],[.3,0],[.55,1],[.82,1],[1,0]],u),sp=(st.spread||0)*air,legs=(st.kick||sp)&&jump>.03?[[.17+sp,0,(st.kick||0)*air],[-.17-sp,0,-(st.kick||0)*.4*air]]:null;
  return{legs,pose:{b:[hip,0,0,keyed([[0,.2],[.24,.24],[.4,.03],[.62,-.03],[1,.06]],u)-(st.lean||0)*air,0,keyed([[0,0],[.35,.16],[.8,.12],[1,0]],u)+(st.tw||0)*air,-.08,keyed([[0,0],[.5,-.12],[1,0]],u)],h},ball,jump}}
@@ -161,18 +179,52 @@ const DUNKS={mine:{two:false,hang:1,arch:-.2,tilt:0,cock:[.24,1.9,-.2]}};
 // Layup: gather to the hip, step right-left, jump off the left foot with the right knee up, finger roll
 const LAY_R=[[0,[.17,0,0]],[.1,[.17,.18,.25]],[.2,[.17,0,.38]],[.32,[.17,0,-.16]],[.43,[.17,.2,-.2]],[.56,[.16,.6,.32]],[.71,[.17,.54,.28]],[.85,[.2,.16,.1]],[.93,[.24,0,.02]]];
 const LAY_L=[[0,[-.17,0,0]],[.1,[-.17,0,-.28]],[.24,[-.17,.22,-.06]],[.36,[-.17,0,.32]],[.45,[-.17,0,.02]],[.56,[-.17,.04,-.16]],[.8,[-.18,.14,-.1]],[.93,[-.24,0,.04]]];
-function layupFrame(D,u,from,side){const k=D.k,J=.74*k;
- const jump=keyed([[0,0],[.42,0],[.52,J*.72],[.64,J],[.72,J*.98],[.84,J*.55],[.92,0],[1,0]],u),hip=keyed([[0,.1],[.2,.16],[.4,.22],[.48,0],[.86,0],[.93,.28],[1,.1]],u)*k,lift=jump-hip;
- const start=[from[0]*side,from[1],from[2]]; // everything below is authored right-handed
- const ball=keyedV([[0,start],[.2,[.22,1.04*k-hip,.3]],[.4,[.3,1.18*k-hip,.2]],[.54,[.28,1.85*k+lift,.26]],[LAYUP_RELEASE,[.16,D.reach+lift+.02,.34]]],u);
- const shoot=grip(ball,keyedV([[0,[.8,.3,-.2]],[.3,[.3,-.3,-.9]],[.54,[0,-.85,-.5]],[.68,[0,-.95,-.25]]],u),1,keyedV([[0,[-.2,0,1]],[.4,[0,.4,.8]],[.68,[0,.75,.65]]],u));shoot.pole=[.6,-.6,.5];
+const TWO_LAY_R=[[0,[.17,0,0]],[.2,[.18,0,.22]],[.36,[.19,0,.08]],[.52,[.18,.28,-.08]],[.68,[.18,.3,-.12]],[.84,[.2,.08,.06]],[.93,[.22,0,.04]]];
+const TWO_LAY_L=[[0,[-.17,0,0]],[.2,[-.18,0,.22]],[.36,[-.19,0,.08]],[.52,[-.18,.28,-.08]],[.68,[-.18,.3,-.12]],[.84,[-.2,.08,.06]],[.93,[-.22,0,.04]]];
+const LAYUPS={
+ finger:{name:'Finger Roll'},
+ floater:{name:'Floater'},
+ euro:{name:'Euro Step'},
+ reverse:{name:'Reverse Layup'},
+ power:{name:'Power Layup'}};
+function myLayups(){try{return JSON.parse(localStorage.getItem('ghh.layups')||'[]').filter(i=>LAYUPS[i])}catch{return[]}}
+// Right-hand finishes. Each package has its own gather, steps, takeoff and release.
+const LAY_FEET={
+ finger:{R:[[0,[.17,0,0]],[.12,[.18,.16,.28]],[.24,[.18,0,.42]],[.36,[.17,0,-.18]],[.46,[.16,.22,-.16]],[.58,[.15,.62,.34]],[.72,[.16,.5,.26]],[.86,[.2,.12,.08]],[.94,[.24,0,.02]]],
+  L:[[0,[-.17,0,0]],[.12,[-.17,0,-.26]],[.26,[-.18,.2,-.02]],[.38,[-.17,0,.34]],[.48,[-.16,0,.04]],[.58,[-.16,.06,-.18]],[.8,[-.18,.12,-.08]],[.94,[-.24,0,.04]]]},
+ floater:{R:[[0,[.17,0,0]],[.14,[.17,.1,.18]],[.28,[.17,0,.26]],[.42,[.17,0,-.08]],[.52,[.17,.16,-.04]],[.64,[.16,.38,.12]],[.78,[.17,.28,.08]],[.9,[.2,.06,.04]],[.96,[.22,0,.02]]],
+  L:[[0,[-.17,0,0]],[.14,[-.17,0,-.16]],[.3,[-.17,.12,0]],[.44,[-.17,0,.2]],[.54,[-.17,0,.02]],[.64,[-.17,.04,-.08]],[.84,[-.18,.08,-.04]],[.96,[-.22,0,.02]]]},
+ euro:{R:[[0,[.17,0,0]],[.12,[.28,.14,.22]],[.24,[.34,0,.3]],[.38,[.12,0,-.22]],[.5,[.08,.2,-.28]],[.62,[.18,.58,.18]],[.76,[.2,.4,.1]],[.88,[.22,.1,.04]],[.95,[.24,0,.02]]],
+  L:[[0,[-.17,0,0]],[.12,[-.22,0,-.18]],[.26,[-.34,.18,.08]],[.4,[-.28,0,.36]],[.52,[-.1,0,.1]],[.62,[-.16,.08,-.2]],[.82,[-.2,.12,-.06]],[.95,[-.24,0,.04]]]},
+ reverse:{R:[[0,[.17,0,0]],[.12,[.2,.14,.24]],[.26,[.22,0,.36]],[.4,[.08,0,-.2]],[.52,[-.06,.24,-.22]],[.64,[-.1,.5,-.08]],[.78,[-.04,.34,-.16]],[.9,[.16,.1,-.02]],[.96,[.22,0,.02]]],
+  L:[[0,[-.17,0,0]],[.12,[-.18,0,-.22]],[.28,[-.2,.18,-.04]],[.42,[-.08,0,.28]],[.54,[.1,0,.08]],[.64,[.12,.08,-.22]],[.82,[.04,.12,-.1]],[.96,[-.2,0,.02]]]},
+ power:{R:[[0,[.17,0,0]],[.16,[.18,0,.2]],[.3,[.19,0,.1]],[.44,[.18,.08,-.06]],[.56,[.18,.34,-.1]],[.7,[.18,.36,-.12]],[.84,[.2,.1,.04]],[.94,[.22,0,.03]]],
+  L:[[0,[-.17,0,0]],[.16,[-.18,0,.2]],[.3,[-.19,0,.1]],[.44,[-.18,.08,-.06]],[.56,[-.18,.34,-.1]],[.7,[-.18,.36,-.12]],[.84,[-.2,.1,.04]],[.94,[-.22,0,.03]]]}};
+function layupFrame(D,u,from,side,style){const id=LAYUPS[style]?style:'finger',k=D.k;
+ const spec={
+  finger:{jump:.76,rel:.68,lean:.08,twist:.16,gather:[.22,1.02,.28],rise:[.3,1.22,.22],high:[.26,1.88,.28],end:[.14,D.reach+.04,.36],knee:1},
+  floater:{jump:.92,rel:.62,lean:-.04,twist:.06,gather:[.18,1.08,.26],rise:[.2,1.38,.18],high:[.16,2.12,.16],end:[.1,D.reach+.22,.22],knee:.45},
+  euro:{jump:.78,rel:.68,lean:.16,twist:.48,gather:[.34,1.0,.22],rise:[.08,1.2,.18],high:[.22,1.86,.3],end:[.18,D.reach+.02,.38],knee:1},
+  reverse:{jump:.8,rel:.7,lean:-.18,twist:-.62,gather:[.2,1.04,.18],rise:[-.08,1.24,.08],high:[-.22,1.8,.02],end:[-.18,D.reach+.02,-.08],knee:.85},
+  power:{jump:.7,rel:.66,lean:.12,twist:.08,gather:[.16,1.12,.3],rise:[.12,1.46,.26],high:[.1,2.02,.3],end:[.08,D.reach+.08,.32],knee:.35}}[id];
+ const J=spec.jump*k,finish=id=='reverse'?-side:side;
+ const jump=keyed([[0,0],[.4,0],[.52,J*.7],[.64,J],[.74,J*.96],[.86,J*.5],[.93,0],[1,0]],u);
+ const hip=keyed([[0,.1],[.22,.18],[.4,.24],[.5,0],[.86,0],[.94,.26],[1,.1]],u)*k,lift=jump-hip;
+ const start=[from[0]*finish,from[1],from[2]];
+ const ball=keyedV([[0,start],[.18,[spec.gather[0],spec.gather[1]*k-hip,spec.gather[2]]],[.38,[spec.rise[0],spec.rise[1]*k-hip,spec.rise[2]]],[.54,[spec.high[0],spec.high[1]*k+lift,spec.high[2]]],[spec.rel,[spec.end[0],spec.end[1]+lift,spec.end[2]]]],u);
+ const over=id=='power'||id=='floater';
+ const shoot=grip(ball,keyedV([[0,[.8,.3,-.2]],[.28,[.35,-.25,-.85]],[.52,over?[0,-.55,-.7]:[0,-.85,-.45]],[spec.rel,over?[0,-.35,-.9]:[0,-.95,-.2]]],u),1,keyedV([[0,[-.2,0,1]],[.4,[0,.35,.85]],[spec.rel,over?[0,.9,.2]:[0,.7,.7]]],u));
+ shoot.pole=[.55,-.55,.45];
  const guide=grip(ball,[-.95,.15,.1],-1,[0,.2,1]);guide.pole=[1,-.6,-.3];
- const roll={w:[.15,D.reach+lift-.06,.36],f:norm([0,.55,.85]),n:norm([0,.8,-.55]),pole:[.6,-.4,.5]},guard={w:[-.44*k,1.48*k+lift,.28],f:norm([.1,.75,.65]),n:[1,0,0],pole:[1,-.8,-.3]};
- const h0=mixHand(mixHand(shoot,roll,smooth((u-.68)/.07)),restHand(1,k,hip),smooth((u-.84)/.16)),h1=mixHand(mixHand(guide,guard,smooth((u-.52)/.1)),restHand(-1,k,hip),smooth((u-.82)/.18));
- let pose={b:[hip,0,0,keyed([[0,.2],[.4,.28],[.55,.02],[.68,-.06],[.92,.28],[1,.14]],u),0,keyed([[0,0],[.55,.18],[.75,.1],[1,0]],u),-.06,keyed([[0,0],[.6,-.24],[.85,0]],u)],h:[h0,h1]},legs=legsAt([LAY_R,LAY_L],u),b=ball;
- if(side<0){const flip=v=>[-v[0],v[1],v[2]],hand=h=>({w:flip(h.w),f:flip(h.f),n:flip(h.n),pole:h.pole&&flip(h.pole)});
+ const releaseHand=over?{w:[.08,spec.end[1]+lift-.02,spec.end[2]+.02],f:norm([0,.2,1]),n:norm([0,-.2,1]),pole:[.5,-.3,.6]}:{w:[.14,D.reach+lift-.05,.34],f:norm([0,.55,.85]),n:norm([0,.85,-.45]),pole:[.6,-.4,.5]};
+ const guard={w:[-.42*k,1.46*k+lift,.26],f:norm([.1,.75,.65]),n:[1,0,0],pole:[1,-.8,-.3]};
+ const h0=mixHand(mixHand(shoot,releaseHand,smooth((u-spec.rel)/.07)),restHand(1,k,hip),smooth((u-.86)/.14));
+ const h1=mixHand(mixHand(guide,guard,smooth((u-.5)/.1)),restHand(-1,k,hip),smooth((u-.84)/.16));
+ let pose={b:[hip,0,0,keyed([[0,.18],[.38,.3],[.54,.04],[spec.rel,-.04],[.92,.26],[1,.12]],u)+spec.lean*.15,0,keyed([[0,0],[.5,spec.twist],[.74,spec.twist*.6],[1,0]],u),-.05,keyed([[0,0],[.58,-.18*spec.knee],[.86,0]],u)],h:[h0,h1]};
+ let legs=legsAt([LAY_FEET[id].R,LAY_FEET[id].L],u),b=ball;
+ if(finish<0){const flip=v=>[-v[0],v[1],v[2]],hand=h=>({w:flip(h.w),f:flip(h.f),n:flip(h.n),pole:h.pole&&flip(h.pole)});
   const p=pose.b;pose={b:[p[0],-p[1],p[2],p[3],-p[4],-p[5],-p[6],p[7]],h:[hand(h1),hand(h0)]};legs=[flip(legs[1]),flip(legs[0])];b=flip(ball)}
- return{pose,ball:b,jump,legs}}
+ return{pose,ball:b,jump,legs,two:id=='power',release:spec.rel}}
 // ---------- Celebrations layered over whatever the body is doing
 const CELEBRATE_T=1.8;
 function celebratePose(kind,D,t,base){const k=D.k,w=smooth(t/.28)*smooth((CELEBRATE_T-t)/.35),p=mixPose(base,base,0);

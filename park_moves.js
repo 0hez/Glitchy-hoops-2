@@ -44,12 +44,30 @@ addEventListener('load',()=>{
  if(window.CFG)CFG.chargeClothes=true;
  for(const s of Object.values(DATA.clothing))for(const x of Object.values(s))if(x.price)x.price*=8;
  const green=onGreen;onGreen=()=>{green();if(on&&game.shot&&!game.drive){flip={t:0,shot:game.shot,wait:0};game.celebrate=null}};
- const step=updatePlayer;updatePlayer=dt=>{step(dt);if(!flip)return;if(flip.shot){const s=flip.shot,r=s.releaseU??.6;flip.wait+=dt;if(s.u<r+(1-r)*(typeof cpu!='undefined'&&cpu?.05:.6)&&flip.wait<1.2)return;flip.shot=null}flip.t+=dt;flip.at||=[me.x,me.z];[me.x,me.z]=flip.at;me.vx=me.vz=0;
+  const step=updatePlayer;updatePlayer=dt=>{step(dt);if(!flip)return;if(flip.shot){const s=flip.shot,r=s.releaseU??.6;flip.wait+=dt;if(s.u<Math.min(1,r+.12)&&flip.wait<1.2)return;flip.form=shotFrame(s.st||shotStyle(me.profile.animations),me.character.dims,.8,s.from||[.2,1.2,.3]);flip.shot=null}flip.t+=dt;flip.at||=[me.x,me.z];
+  // solid bodies: the falling player slides off the defender instead of passing through
+  if(typeof rival!='undefined'&&hasDefender()){const x=me.x-rival.x,z=me.z-rival.z,g=Math.hypot(x,z);if(g<.92&&g>1e-4){me.x=rival.x+x/g*.92;me.z=rival.z+z/g*.92}flip.at=[me.x,me.z]}
+  [me.x,me.z]=flip.at;me.vx=me.vz=0;
   const D=me.character.dims,t=flip.t;if(game.mode=='mypark'){flip=null;return}
-  const P=poseFbx(D,(D.parts||(D.parts=bodyParts(D))).limbs,me.yaw,me.x,me.z,t),B=me.J.bones,e=Math.max(0,Math.min(1,t/.08,(FLIP.dur-t)/.15));
-  for(let j=0;j<240;j++)B[j]+=(P.out[j]-B[j])*e;
-  me.J.pelvis=P.pos[0];me.J.neck=P.pos[2];me.J.head=add(P.pos[2],rot(P.Rm[2],[0,D.head-D.top-.06,0]));
-  if(t>=FLIP.dur){const F=actorFwd(me.yaw);me.x+=F[0]*P.travel;me.z+=F[2]*P.travel;flip=null}};
+  const form=flip.form||shotFrame(shotStyle(me.profile.animations),D,.8,[.2,1.2,.3]);
+  const hold=shot=>{const pose={b:[...shot.pose.b],h:shot.pose.h.map(h=>({...h,w:[...h.w],f:[...h.f],n:[...h.n],pole:h.pole&&[...h.pole]}))};return pose};
+  // fall back with the follow-through locked, then flail once the body is about halfway to the floor
+  const u=Math.min(1,t/1.15),drop=u*u,stand=D.pelvis,floor=.32,half=stand+(1.22-stand)*.5;
+  const pelvisY=1.22-(1.22-floor)*drop,halfway=pelvisY<=half;
+  const feet=me.feet.map(f=>({...f,p:[...f.p]}));
+  if(!halfway){const back=Math.min(1,u/.5),pose=hold(form);
+   pose.b[3]=-.2-1.25*back;pose.b[0]=.02;pose.b[2]=-.22*back;pose.b[7]=-.18*back;
+   const jump=Math.max(0,pelvisY-stand);feet.forEach(f=>{f.p[1]+=jump*.85});
+   const rq=toRigPose(me,pose,jump,0,feet);me.J=solveSkeleton(D,rq);return}
+  const flail=Math.min(1,(half-pelvisY)/Math.max(.08,half-floor)),from=me.J,pose=hold(form),k=D.k,wave=Math.sin(t*18);
+  pose.b[3]=-1.45;pose.b[0]=.34+.22*flail;pose.b[2]=-.42;pose.b[4]=.28*wave;pose.b[7]=-.32;
+  pose.h=[{w:[.72*k,1.15*k-.2*flail+.22*wave,-.15-.25*flail],f:norm([.4,.4,-.5]),n:[0,0,1],pole:[1,-.2,-.5]},
+          {w:[-.78*k,1.05*k-.15*flail-.2*wave,-.2-.2*flail],f:norm([-.35,.35,-.45]),n:[0,0,1],pole:[-1,-.2,-.5]}];
+  const jump=Math.max(0,pelvisY-stand+pose.b[0]*.15);feet.forEach((f,i)=>{f.p[1]+=.08+.12*flail;f.p[2]+=(i?-.22:.28)*flail});
+  const J=solveSkeleton(D,toRigPose(me,pose,jump,0,feet)),e=Math.min(1,flail/.28);
+  if(from&&from.bones&&e<1)for(let j=0;j<240;j++)J.bones[j]=from.bones[j]+(J.bones[j]-from.bones[j])*e;
+  me.J=J;
+  if(u>=1||t>1.35)flip=null};
  // drag the player (right side of the screen) to spin him
  let x=null;addEventListener('pointerdown',e=>{if(game.mode=='menu'&&e.clientX>innerWidth*.62&&!e.target.closest('button,input,#pick'))x=e.clientX},true);
  addEventListener('pointermove',e=>{if(x===null)return;game.turn+=(e.clientX-x)*.012;game.turnV=0;x=e.clientX},true);

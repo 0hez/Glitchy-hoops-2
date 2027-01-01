@@ -1,7 +1,7 @@
 'use strict';
 // Three switchable MyCOURTs, built for this game's WebGL2 renderer (textured triangles, canvas textures)
 (()=>{
-const NAMES=['Cosmic Arena','Sunset Rooftop','Penthouse Loft'],KEY='ghh-court';
+const NAMES=['Cosmic Arena','Grocery Store','Penthouse Loft'],KEY='ghh-court';
 let seed=1;const rnd=(a=0,b=1)=>a+(seed=seed*16807%2147483647)/2147483647*(b-a);
 const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
 const fill=(g,c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
@@ -11,8 +11,7 @@ const grad=(g,h,stops,w)=>{const q=g.createLinearGradient(0,0,0,h);stops.forEach
 const floor=i=>cv(900,1000,(g,W,H)=>{const X=x=>(x+9)*50,Z=z=>(z+8)*50;
  const key=()=>fill(g,['#1a2470','#d98a6c88','#b91c1c'][i],X(-2.45),Z(-7.15),245,Z(-1.65)-Z(-7.15));
  if(i==0){fill(g,'#0c1838',0,0,W,H);for(let n=0;n<70;n++)glow(g,X(rnd(-6,6)),Z(rnd(-6,6)),rnd(40,170),['#1d63ff55','#6b21a866','#c026d344'][n%3]);for(let n=0;n<500;n++)fill(g,'#cfe0ff',rnd(0,W),rnd(0,H),2,2)}
- else if(i==1){grad(g,H,['#d98a6c','#7c788e','#4f6d8a'],W);for(let n=0;n<5000;n++)fill(g,n%2?'#0000001c':'#ffffff18',rnd(0,W),rnd(0,H),rnd(1,6),2);
-  g.fillStyle='#1a0f1430';for(const z of[-6,1]){g.beginPath();g.moveTo(0,Z(z));g.lineTo(W,Z(z+4));g.lineTo(W,Z(z+5.5));g.lineTo(0,Z(z+2));g.fill()}}
+ else if(i==1){for(let y=0;y<H;y+=28)for(let x=0;x<W;x+=28){fill(g,(x+y)/28%2?'#d5dbe2':'#c3cad2',x,y,27,27);fill(g,'#eef2f5',x,y,27,2)}}
  if(i==2){for(let x=0;x<W;x+=18)for(let y=-rnd(0,200);y<H;){const l=rnd(90,220);fill(g,`hsl(32,${rnd(45,55)}%,${rnd(42,52)}%)`,x,y,17,l-1);y+=l}}
  key();g.strokeStyle=['#0a0a0a','#e04f33','#f8fafc'][i];g.lineWidth=6;
  g.strokeRect(X(-7.6),Z(-7.15),760,Z(11)-Z(-7.15));g.strokeRect(X(-2.45),Z(-7.15),245,Z(-1.65)-Z(-7.15));
@@ -54,10 +53,41 @@ class MyCourtManager{
   for(const s of[-1,1]){for(let z=-9.6;z<15;z+=2.6)this.box('#090d16',s*13,5,z,.09,10,.09);for(let y=1;y<10;y+=2.2)this.box('#090d16',s*13,y,3,.08,.08,26);
    for(const z of[-9.3,7])this.box('#1f1c1a',s*(z<0?6.5:13),5,z,.9,10,.7);this.hoopSide(s);this.box('#0c0c10',s*5,.35,-8.7,3.6,.22,.6)}
   for(const s of[-.4,.4])this.box('#111316',s,6.5,-6.6,.08,5,.08)}
- court1(){this.sky(beach());this.flat(this.col('#e8dcc4'),-34,34,-24,26,-.08);this.flat(this.col('#1e5aa8'),-34,34,-30,-19,-.05);
-  this.box('#2b2523',-12.6,4,0,.8,8,19);this.box('#5a352b',-12.1,.3,0,.3,.6,19);for(let i=0;i<8;i++)this.box('#26201d',10.5+Math.cos(i*.785)*.35,5,-9+Math.sin(i*.785)*.35,1,10,1);
-  for(let i=0;i<14;i++){const a=i/13*1.45,y=Math.sin(a)*3.4,z=-8.6+(1-Math.cos(a))*2.2;this.box(i%2?'#f2f2f2':'#111316',0,y+.15,z,.3-i*.01,.34,.3)}
-  this.box('#2b2b30',0,3.5,-6.9,.14,.14,.9)}
+ court1(){ // indoor grocery: keep the court at the same place as the other MyCOURTs
+  const tile=cv(256,256,(g,W,H)=>{for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32){fill(g,(x+y)/32%2?'#d9dde3':'#c5ccd4',x,y,31,31);fill(g,'#eef1f4',x,y,31,2)}});
+  const goods=cv(256,256,(g,W,H)=>{fill(g,'#f4f1ea',0,0,W,H);const cols=['#d62828','#f4a261','#2a9d8f','#264653','#e9c46a','#1d3557','#ffffff','#6a994e'];
+   for(let y=8;y<H;y+=28)for(let x=6;x<W;x+=22){fill(g,cols[(x+y)%cols.length],x,y,18,22);fill(g,'#ffffff55',x+2,y+2,6,4)}});
+  const frost=cv(128,128,(g,W,H)=>{grad(g,H,['#d7f3ff','#8ecae6','#4d7ea8'],W);g.strokeStyle='#ffffffaa';g.lineWidth=3;g.strokeRect(4,4,120,120)});
+  this.flat(tile,-16,16,-12,18,-.02,'floor');
+  this.flat(this.col('#f7f4ee'),-16,16,-12,18,8.6);
+  this.wall(this.col('#f3efe6'),-16,16,0,8.6,-12.05);
+  this.wall(this.col('#efeae0'),-16,16,0,8.6,18.05);
+  for(const s of[-1,1])this.box('#f6f2ea',s*16,4.3,3,.3,8.6,30.2);
+  // fluorescent strips
+  for(const z of[-8,-3,2,7,12])for(const x of[-8,0,8]){this.box('#f4fbff',x,8.35,z,3.4,.08,.28,0);this.box('#dfe7ee',x,8.48,z,3.6,.06,.36)}
+  // hanging aisle signs
+  const sign=(text,x,y,z,w=2.4)=>{const t=cv(256,64,(g,W,H)=>{fill(g,'#0b6b3a',0,0,W,H);g.fillStyle='#fff';g.font='900 28px sans-serif';g.textAlign='center';g.fillText(text,W/2,42)});this.wall(t,x-w/2,x+w/2,y,y+.42,z,0)};
+  sign('PRODUCE',-11.2,3.6,-11.7);sign('DAIRY',11.2,3.6,-11.7);sign('CHECKOUT',0,3.8,17.6,3.2);sign('FROZEN',-11.4,3.5,8);
+  // back wall freezers and stock
+  for(let i=0;i<6;i++){const x=-12.5+i*5;this.box('#9aa3ad',x,1.35,-11.55,4.4,2.7,.7);this.wall(frost,x-2,x+2,.25,2.45,-11.18,0);this.box('#e8eef2',x,2.78,-11.5,4.4,.12,.62)}
+  // side aisles: gondola shelves stocked with products, kept off the court
+  const aisle=(x,z0,z1)=>{const z=(z0+z1)/2,d=z1-z0;this.box('#b7bec6',x,1.35,z,.7,2.7,d);
+   for(let y=.35;y<2.6;y+=.55)this.box('#d5dbe1',x,y,z,.78,.06,d);
+   for(let zz=z0+.35;zz<z1-.2;zz+=.42)for(let y=.42;y<2.5;y+=.55)this.box(['#c1121f','#f77f00','#2a9d8f','#1d3557','#f1faee','#e9c46a'][(zz*10+y*7|0)%6],x+(x>0?-.48:.48),y+.22,zz,.16,.28,.28)};
+  aisle(-12.4,-10.6,6.5);aisle(12.4,-10.6,6.5);aisle(-12.4,8.2,15.4);aisle(12.4,8.2,15.4);
+  // endcaps
+  for(const s of[-1,1]){this.box('#cfd6dd',s*10.6,1.1,-10.3,1.6,2.2,.7);this.wall(goods,s*10.6-.7,s*10.6+.7,.2,2,-9.92)}
+  // checkout lanes near the entrance, clear of the baseline
+  for(let i=0;i<3;i++){const x=-4.2+i*4.2;this.box('#2b2d33',x,.55,15.4,2.4,1.1,1.5);this.box('#111318',x,.95,14.7,2.2,.12,.7);this.box('#8d99ae',x+.7,1.25,15.7,.5,.4,.4,0);
+   this.box('#1b4332',x,1.7,16.15,1.1,.5,.08,0);this.box('#111',x-1.5,.08,15.4,.08,.04,2.2);this.box('#111',x+1.5,.08,15.4,.08,.04,2.2)}
+  // carts and a pallet
+  const cart=(x,z)=>{this.box('#c0c7d1',x,.55,z,.7,.08,.95);this.box('#c0c7d1',x,.85,z-.4,.7,.55,.06);for(const sx of[-.28,.28])for(const sz of[-.38,.38])this.box('#222',x+sx,.12,z+sz,.1,.12,.1);
+   this.box('#adb5bd',x,.7,z,.62,.28,.8)};
+  cart(-8.6,13.6);cart(-7.6,13.8);cart(8.8,13.5);
+  this.box('#8d6a3f',9.4,.18,11.6,1.4,.28,1.1);this.box('#e9c46a',9.4,.55,11.6,1.2,.46,.9);
+  // produce bins by the near corner, still outside the painted court
+  for(let i=0;i<4;i++){this.box('#6b4f2a',-14.2,.4,-6+i*1.3,1.3,.8,1.1);this.box(['#d62828','#f4a261','#80b918','#f72585'][i],-14.2,.88,-6+i*1.3,1.1,.16,.9)}
+  this.hoopSide(-1);this.hoopSide(1)}
  court2(){this.flat(this.col('#111316'),-13,13,-10,22,-.004,'floor');this.flat(this.col('#737373'),-13,13,-17,-9,.01);
   this.wall(this.col('#262626'),-13,13,0,10,-17.1);this.wall(teal(),-7,7,.6,8.5,-17,0);
   for(const s of[-1,1]){this.box('#262626',s*13.2,5,-1,.3,10,32);for(let z=-7;z<12;z+=4.5){this.box('#8fc4d0',s*13,6,z,.04,1.6,2.4,0);this.box('#3b2618',s*12.95,1.8,z+2,.1,3.6,1)}
@@ -76,10 +106,10 @@ class MyCourtManager{
    [gl.FRAGMENT_SHADER,'in vec3 w;in vec2 v;uniform sampler2D t;uniform float lit;uniform vec3 tint;out vec4 o;void main(){vec4 s=texture(t,v);if(s.a<.5)discard;vec3 b=pow(s.rgb,vec3(2.2));if(lit>.5){vec3 n=normalize(cross(dFdx(w),dFdy(w)));b*=tint*(.75+.35*abs(dot(n,normalize(vec3(.4,.8,.45)))));}o=vec4(pow(b,vec3(1./2.05)),0.);}']]){const h=gl.createShader(t);gl.shaderSource(h,'#version 300 es\nprecision highp float;'+s);gl.compileShader(h);gl.attachShader(p,h)}gl.linkProgram(p);return p}
  draw(VP){const was=gl.getParameter(gl.CURRENT_PROGRAM),cull=gl.isEnabled(gl.CULL_FACE);gl.activeTexture(gl.TEXTURE0);const old=gl.getParameter(gl.TEXTURE_BINDING_2D);
   if(this.built!=this.idx)this.build();this.pg||=this.program();const U=n=>gl.getUniformLocation(this.pg,n);gl.useProgram(this.pg);gl.disable(gl.CULL_FACE);
-  gl.uniformMatrix4fv(U('VP'),false,VP);gl.uniform3fv(U('tint'),[[.75,.8,1.15],[1.15,1.03,.9],[1.05,.98,.9]][this.idx]);
+  gl.uniformMatrix4fv(U('VP'),false,VP);gl.uniform3fv(U('tint'),[[.75,.8,1.15],[1.08,1.1,1.04],[1.05,.98,.9]][this.idx]);
   const pass=(group,flip)=>{gl.uniform1f(U('flip'),flip);for(const b of this.batches)if(b.group==group){gl.uniform1f(U('lit'),b.lit);gl.bindTexture(gl.TEXTURE_2D,b.tex);gl.bindVertexArray(b.vao);gl.drawArrays(gl.TRIANGLES,0,b.n)}};
   // glossy floors: draw the room mirrored, then lay a slightly see-through floor over it
-  pass('world',-1);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendColor(0,0,0,[.76,.97,.84][this.idx]);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);pass('floor',1);gl.disable(gl.BLEND);pass('world',1);
+  pass('world',-1);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendColor(0,0,0,[.76,.9,.84][this.idx]);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);pass('floor',1);gl.disable(gl.BLEND);pass('world',1);
   gl.bindTexture(gl.TEXTURE_2D,old);gl.bindVertexArray(null);gl.useProgram(was);if(cull)gl.enable(gl.CULL_FACE)}
 }
 window.lodge=new MyCourtManager();
