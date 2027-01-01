@@ -23,7 +23,7 @@ function open(use,back){close();let cur=me.character.model;if(!CHARS[cur])cur='c
  const ids=Object.keys(CHARS).sort((a,b)=>lvOf(a)-lvOf(b)),img=id=>el('img',{src:id+'_card.png',alt:'',onerror(){this.style.visibility='hidden'}});
  const hero=el('div',{className:'mkh'}),grid=el('div',{className:'mkg'});
  const show=()=>{hero.replaceChildren(img(cur),el('b',{textContent:CHARS[cur]}));[...grid.children].forEach((c,i)=>c.classList.toggle('on',ids[i]==cur))};
- for(const id of ids){const c=btn('',()=>{if(locked(id))return;cur=id;show()});c.append(img(id),CHARS[id],el('small',{textContent:'Level '+lvOf(id)}));if(lvOf(id)>myLevel()&&!window.beaten?.(id))c.className='lk';grid.append(c)}
+ for(const id of ids){const c=btn('',()=>{if(locked(id))return;cur=id;show()});c.append(img(id),CHARS[id],el('small',{textContent:'Rank '+lvOf(id)}));if(id!='custom'&&!window.beaten?.(id))c.className='lk';grid.append(c)}
  const key=(s,col,t,f)=>{const b=btn('',f);b.append(el('i',{textContent:s,style:'color:'+col}),t);return b};
  scr=el('div',{id:'mk'},el('h1',{},el('i',{textContent:'GH'}),'Select Player'),el('div',{className:'mkb'},hero,grid),
   el('div',{className:'mkf'},key('✕','#6aa8ff','Select',()=>{close();use(cur)}),key('○','#ff6a6a','Back',()=>{close();back()}),
