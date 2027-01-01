@@ -53,7 +53,7 @@ toRigPose=(a,pose,jump,yaw,feet)=>{
    h=h.map((q,i)=>{const s=i?-1:1;let w=q.w,f=q.f;
     if(c>0){w=mix3(w,[s*.46*k,i?1.02*k:1.44*k,.34],c);f=norm(mix3(f,i?[-.12,.04,1]:[.04,.8,.4],c))}
     if(r>0){w=mix3(w,[s*.3*k,1.88*k,.3],r);f=norm(mix3(f,[0,1,.12],r))}
-    return{...q,w,f,pole:i?[.95,-.55,.25]:[-.9,-.4,.4]}})}
+    return{...q,w,f,pole:q.pole||(i?[.95,-.55,.25]:[-.9,-.4,.4])}})}
   pose={b,h}}
  const out=rigPose(a,pose,jump,yaw,feet);
  if(def){const w=out.arms.map(m=>[m.wrist[0],m.wrist[1]+jump+.1,m.wrist[2]]);S.hand=w[0][1]>w[1][1]?w[0]:w[1]}
