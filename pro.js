@@ -15,11 +15,14 @@ const oldDef=defensePose;
 defensePose=(k,t,contest)=>{const p=oldDef(k,t,contest),a=rival;if(game.mode=='menu'||a.rag||a.ankle||!game.ball.p)return p;
  const d=sub(game.ball.p,[a.x,0,a.z]);if(hypot(d[0],d[2])>2.6&&!(a.act&&a.act.type=='block'))return p;
  const r=dot(d,actorRight(a.yaw)),f=dot(d,actorFwd(a.yaw)),y=game.ball.p[1],act=a.act,i=r>=0?0:1;
- if(act&&act.type=='block'){const bp=blockPose(k,act.t),hit=smooth(clamp((act.t-.28)/.16,0,1))*(1-smooth(clamp((act.t-.5)/.2,0,1)));
-  bp.h=bp.h.map((h,n)=>n==i?{...h,w:mix3(h.w,[clamp(r,-.35,.35),clamp(y,1.9*k,2.45*k),clamp(f,.32,.78)],hit)}:h);return bp}
- p.h=p.h.map((h,j)=>{const s=j?-1:1,live=[h.w[0]+sin(t*4+j*2)*.03,h.w[1]+sin(t*5+j*3)*.035,h.w[2]+cos(t*3.5+j)*.025];let w=live,n=h.n;
-  if(j==i){const u=act&&act.type=='steal'?sin(PI*min(1,act.t/.4)):.22;w=mix3(live,[clamp(r,-.55,.55),clamp(y,.55*k,1.55*k),clamp(f,.22,.7)],u)}
-  if(!(j==i&&act&&act.type=='steal')){w[0]=s*Math.max(.22*k,Math.abs(w[0]));w[1]=clamp(w[1],.9*k,1.72*k)}
+ if(act&&act.type=='block'){const T=act.t,side=i?-1:1,J=cpu?sin(PI*ai.jump)*.5:sin(PI*min(1,T/.7))*.45,e=(a,b)=>smooth(clamp((T-a)/(b-a),0,1));
+  const cock=[side*.45*k,2.1*k+J,-.18],hit=[clamp(r,-.45,.45),clamp(y-J,1.7*k,2.25*k)+J,clamp(f,.3,.75)],thru=[-side*.3*k,1.2*k+J,.6];
+  p.h=p.h.map((h,n)=>{if(n!=i)return{...h,w:mix3(h.w,a.leap?[-side*.22*k,2.1*k+J,.4]:[-side*.55*k,1.35*k+J,.3],e(0,.15)*(1-e(.5,.7)))};
+   let w=mix3(h.w,cock,e(0,.14));w=mix3(w,hit,e(.14,.26));w=mix3(w,thru,e(.26,.42));w=mix3(w,h.w,e(.52,.7));
+   return{w,f:norm(mix3([0,1,.1],[-side*.5,-.6,1],e(.18,.42))),n:[0,0,1],pole:[side,-.4,-.2]}});
+  const sw=e(.14,.38)*(1-e(.5,.7));p.b=[...p.b];p.b[3]+=.28*sw;p.b[5]+=-side*.35*sw;return p}
+ p.h=p.h.map((h,j)=>{const s=j?-1:1,live=[h.w[0]+sin(t*6+j*2)*.09,h.w[1]+sin(t*8+j*3)*.12,h.w[2]+cos(t*5+j)*.08];let w=live,n=h.n;
+  if(j==i){const u=act&&act.type=='steal'?sin(PI*min(1,act.t/.4)):.3;w=mix3(live,[clamp(r,-.7,.7),clamp(y,.55*k,1.7*k),clamp(f,.2,.85)],u)}
   return{...h,w,n}});
  if(act&&act.type=='steal'){const u=sin(PI*min(1,act.t/.4));p.b=[...p.b];p.b[0]+=.08*u;p.b[3]+=.3*u;p.b[5]+=(i?.25:-.25)*u}
  return p};
@@ -31,9 +34,7 @@ function doBlock(){if(window.DEF?.locked()||!cpu||cool>0||rival.ankle)return;coo
 function doSteal(){if(!cpu||cool>0||rival.ankle||rival.stun>0)return;cool=1.1;rival.act={type:'steal',t:0,tried:false}}
 window.doBlock=doBlock;window.doSteal=doSteal;window.knockLoose=()=>knockLoose(); // the controller presses these
 const timed=()=>{const a=rival.act;return a&&a.type=='block'&&a.t>.06&&a.t<.6&&clearBlock()&&!rival.ankle&&!(rival.stun>0)};
-function swat(){rival.act={type:'block',t:Math.max(rival.act?.t||0,.3)};const away=norm([game.ball.p[0]-rival.x,.15,game.ball.p[2]-rival.z]),side=actorRight(rival.yaw),shot=norm([hoop[0]-game.ball.p[0],0,hoop[2]-game.ball.p[2]]),kick=(random()-.5)*2.1;
- Object.assign(game.ball,{blocked:true,lucky:false,age:0,stage:0,grazed:0,scored:false,locked:false,v:[away[0]*4.6+side[0]*kick-shot[0]*1.8,2.2+random()*.9,away[2]*4.6+side[2]*kick-shot[2]*1.8],w:[14*Math.sign(kick||1),3,-9]});
- game.phase='flight';game.celebrate=null;window.stopFlip?.();flash('BLOCKED!','#ff5d4a');sfx.floor(8);sfx.rim?.(6)}
+function swat(){rival.act={type:'block',t:.24};Object.assign(game.ball,{blocked:true,lucky:false,age:0,stage:0,grazed:0,scored:false,locked:false,v:add(mul(actorFwd(rival.yaw),4.5),actorRight(rival.yaw),(random()<.5?-1:1)*2.5)});game.ball.v[1]=-.8;game.phase='flight';game.celebrate=null;flash('BLOCKED!','#ff5d4a');sfx.floor(8)}
 // while you defend, shots are only blocked by your timing, never by chance
 function noAuto(fn){const c=contestAmount;contestAmount=()=>min(c(),.72);try{fn()}finally{contestAmount=c}}
 const oldRel=release,oldLay=layupRelease,oldSlam=slam,oldPost=posterize;
@@ -65,8 +66,8 @@ function stepLoose(dt){const b=game.ball;loose.t+=dt;const ev=[];stepBall(b,dt,e
 function solid(dt){if(rival.ankle||rival.rag)return;
  if(!cpu&&!(rival.stun>0)&&!(rival.lag>0)&&game.phase=='dribble'){const dx=hoop[0]-me.x,dz=hoop[2]-me.z,d=hypot(dx,dz)||1,q=window.DIFF?.gap??.85,tx=me.x+dx/d*q-rival.x,tz=me.z+dz/d*q-rival.z,g=hypot(tx,tz);
   if(g>.15){const s=min(g,(rival.recover>0?3.6:2.8)*(window.DIFF?.speed??1)*dt)/g;rival.x+=tx*s;rival.z+=tz*s}}
- const x=rival.x-me.x,z=rival.z-me.z,g=hypot(x,z),gap=window.flipping?.()?.92:.78;if(g>=gap||g<.001||(!window.flipping?.()&&game.phase!='dribble'))return;
- const p=(gap-g)/g;if(!me.burst&&!window.flipping?.()){me.x-=x*p*.65;me.z-=z*p*.65}rival.x+=x*p*.35;rival.z+=z*p*.35}
+ const x=rival.x-me.x,z=rival.z-me.z,g=hypot(x,z),gap=.7;if(g>=gap||g<.001||game.phase!='dribble')return;
+ const p=(gap-g)/g;if(!me.burst){me.x-=x*p*.65;me.z-=z*p*.65}rival.x+=x*p*.35;rival.z+=z*p*.35}
 // the CPU presses the same buttons you do, after a human reaction delay
 function cpuDefence(dt){if(rival.stun>0||rival.ankle||rival.rag)return;const s=game.shot,d=game.drive;
  const live=s&&!s.released?s:d&&!d.done?d:null;
@@ -79,7 +80,7 @@ function bump(dt){if(window.DEF?.intense())return; // clamps take over
  bumpCool=.9;rival.act={type:'bump',t:0};
  if(random()<.3+(hypot(me.vx,me.vz)-2.5)*.12){rival.stun=.35;flash('Blow by','#ffd23f')}else{me.vx*=.1;me.vz*=.1;sfx.squeak()}}
 updateRival=dt=>{if(rival.stun>0||rival.ankle||rival.rag)rival.beat=true;else if(rival.beat){rival.beat=false;rival.recover=1.6}
- rival.recover=max(0,(rival.recover||0)-dt);solid(dt);const a=rival.act;if(a){a.t+=dt;if(a.t>(a.type=='block'?.92:.7))rival.act=null}
+ rival.recover=max(0,(rival.recover||0)-dt);solid(dt);const a=rival.act;if(a){a.t+=dt;if(a.t>.7)rival.act=null}
  if(!cpu)cpuDefence(dt);else{if(input.shoot&&!shootHeld&&(game.shot||game.drive))doBlock();shootHeld=input.shoot}
  const act=rival.act;
  if(act&&act.type=='steal'&&!act.tried&&act.t>.16){act.tried=true;const exposed=game.handler.name!='cycle';

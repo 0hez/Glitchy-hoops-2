@@ -31,7 +31,7 @@ const squared=()=>{const dx=rival.x-me.x,dz=rival.z-me.z,hx=hoop[0]-me.x,hz=hoop
 // ---------- hooks used by versus.js
 window.DEF={
  intense:()=>intense(),locked:()=>S.land>0||S.stumble>0,
- stance:a=>{a.stanceW=intense()?.52:.48;a.stanceF=.07;return true},
+ stance:a=>{if(!intense())return false;a.stanceW=.55;a.stanceF=.08;return true},
  // returns true when it has moved the defender itself
  move(a,dt,want){
   const held=intense(),busy=S.plant>0||S.stumble>0||S.whiff>0||S.land>0;
@@ -45,15 +45,15 @@ window.DEF={
 // ---------- procedural stance, hands-up, stumble and hip-ride, layered on any pose
 const rigPose=toRigPose;
 toRigPose=(a,pose,jump,yaw,feet)=>{
- const def=a===rival&&active()&&!a.rag&&!a.ankle&&!(a.act&&a.act.type=='block'),off=a===me&&S.clamp>0;
+ const def=a===rival&&active()&&!a.rag&&!a.ankle,off=a===me&&S.clamp>0;
  if(def||off){const k=a.character.dims.k,b=[...pose.b];let h=pose.h;
   if(off){b[3]+=.18*S.clamp;b[4]+=.22*S.clamp*S.side;b[5]+=.55*S.clamp*S.side}
   else{const c=S.crouch,st=sat(S.stumble/C.stumbleTime),r=S.raise;
-   b[0]+=.06*k*c+.22*k*st;b[3]+=.04*c+.5*st;b[4]+=.3*st*Math.sin(game.clock*14);
+   b[0]+=.16*k*c+.22*k*st;b[3]+=.14*c+.5*st;b[4]+=.3*st*Math.sin(game.clock*14);
    h=h.map((q,i)=>{const s=i?-1:1;let w=q.w,f=q.f;
-    if(c>0){w=mix3(w,[s*.46*k,i?1.02*k:1.44*k,.34],c);f=norm(mix3(f,i?[-.12,.04,1]:[.04,.8,.4],c))}
-    if(r>0){w=mix3(w,[s*.3*k,1.88*k,.3],r);f=norm(mix3(f,[0,1,.12],r))}
-    return{...q,w,f,pole:q.pole||(i?[.95,-.55,.25]:[-.9,-.4,.4])}})}
+    if(c>0){w=mix3(w,[s*.78*k,1.15*k,.3],c);f=norm(mix3(f,[s,.1,.5],c))}
+    if(r>0){w=mix3(w,[s*.2*k,2.25*k,.28],r);f=norm(mix3(f,[0,1,.1],r))}
+    return{...q,w,f}})}
   pose={b,h}}
  const out=rigPose(a,pose,jump,yaw,feet);
  if(def){const w=out.arms.map(m=>[m.wrist[0],m.wrist[1]+jump+.1,m.wrist[2]]);S.hand=w[0][1]>w[1][1]?w[0]:w[1]}

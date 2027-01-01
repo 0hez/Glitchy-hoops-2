@@ -3,7 +3,7 @@
 // CPU 1v1) the CPUs there step aside and everyone sees that player instead. Also draws what other
 // players are doing, turned the same way as the court they are on.
 (()=>{
-const games=new Map(),ANIM=()=>(typeof profile!='undefined'?profile:defaultProfile()).animations;let last=performance.now(),built=0;
+const games=new Map(),ANIM=()=>defaultProfile().animations;let last=performance.now(),built=0;
 const spin=(x,z,a)=>[x*Math.cos(a)+z*Math.sin(a),z*Math.cos(a)-x*Math.sin(a)];
 // how a court whose centre is `at` sits in the space the camera is drawing right now
 function view(at){
@@ -40,7 +40,7 @@ function step(g,dt){
   solve(A,A.blender.apply('dribble'+A.handler.count,r.pose,dt),0,dt,r.events,null);
   if(g.t>g.go&&A.handler.name=='cycle'&&(gap>1.2||g.t>g.go+1.5)){g.from=local(A,g.ball);g.t=0;g.rel=null;
    if(g.kind=='dunk'){g.state='dunk';g.start=[A.x,A.z];g.contact=Math.random()<.5;g.d={start:[A.x,A.z],side3:Math.random()<.5?-1:1,fallIn:null};const n=Object.keys(DUNKS);g.dunk=n[Math.random()*n.length|0]}
-   else{g.state='shot';g.st=shotStyle(ANIM(),rimD(A)>6.6)}}
+   else{g.state='shot';g.st=shotStyle(ANIM())}}
  }else if(g.state=='dunk'){
   const u=Math.min(1,g.t/1.5),m=smooth(u/SLAM);A.yaw=face;A.vx=A.vz=0;A.x=mix(g.start[0],hoop[0],m);A.z=mix(g.start[1],hoop[2]+.5,m);
   const keep=dunkYaw,f=dunkFrame(g.dunk,D,u,g.from,false);A.yaw+=dunkYaw;dunkYaw=keep;
@@ -71,14 +71,14 @@ function step(g,dt){
  const d=g.d;if(g.hit&&!d.fell){hangStep(dt,B.character.dims,B,A,d,g.ball);return}
  if(B.rag){ragdollStep(dt,B.character.dims,B,A,d);return}
  if(B.ankle){stepAnkle(B,B.character.dims,dt);return}
- if(g.state=='flip'){const x=B.x-A.x,z=B.z-A.z,d=Math.hypot(x,z);if(d<.7){const n=d>.001?[x/d,z/d]:[0,-1];B.x=A.x+n[0]*.7;B.z=A.z+n[1]*.7}}
+ if(g.state=='flip')apart(A,B);
  const S=g.seen||(g.seen=[A.x,A.z]),lag=Math.min(1,dt*2.4);S[0]+=(A.x-S[0])*lag;S[1]+=(A.z-S[1])*lag;
  const dx=hoop[0]-A.x,dz=hoop[2]-A.z,l=Math.hypot(dx,dz)||1,gap=Math.min(1,l*.5),meet=g.state=='dunk'&&g.contact;
  move(B,meet?hoop[0]:S[0]+dx/l*gap,meet?hoop[2]+.9:S[1]+dz/l*gap,g.state=='flip'?0:2.8,dt);B.yaw=Math.atan2(A.x-B.x,A.z-B.z);
- if(!g.hit&&g.state!='flip')apart(A,B,.78);else if(!g.hit){const x=B.x-A.x,z=B.z-A.z,d=Math.hypot(x,z);if(d<.7){const n=d>.001?[x/d,z/d]:[0,-1];B.x=A.x+n[0]*.7;B.z=A.z+n[1]*.7}}
+ if(!g.hit)apart(A,B);
  const up=g.state=='shot'?Math.sin(Math.min(1,g.t/g.st.len)*PI):meet?Math.sin(Math.min(1,g.t/1.5)*PI):0,jump=up>.6?(up-.6)*.9:0;
- B.stanceW=.5;B.stanceF=.07;solve(B,B.blender.apply('guard',defensePose(B.character.dims.k,g.clock,up),dt),jump,dt,[],jump>.03?jump:null)}
-function apart(A,B,gap=.78){const x=B.x-A.x,z=B.z-A.z,d=Math.hypot(x,z);if(d>=gap)return;const n=d>.001?[x/d,z/d]:[1,0];A.x-=n[0]*(gap-d)*.5;A.z-=n[1]*(gap-d)*.5;B.x+=n[0]*(gap-d)*.5;B.z+=n[1]*(gap-d)*.5}
+ solve(B,B.blender.apply('guard',defensePose(B.character.dims.k,g.clock,up),dt),jump,dt,[],jump>.03?jump:null)}
+function apart(A,B,gap=.7){const x=B.x-A.x,z=B.z-A.z,d=Math.hypot(x,z);if(d>=gap)return;const n=d>.001?[x/d,z/d]:[0,-1];B.x=A.x+n[0]*gap;B.z=A.z+n[1]*gap}
 function next(g,scored){const A=g.p[g.o];if(!scored)g.o=1-g.o;g.seen=null;g.hit=0;g.p[g.o].handler.reset(1);A.handler.reset(1);plan(g)}
 // a net under every rim, batched into one draw; it flares when a basket drops
 const rest=(()=>{const n=createNet();return n.lines.flat().map(i=>Array.from(n.pts[i].p))})();
