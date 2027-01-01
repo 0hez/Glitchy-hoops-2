@@ -31,18 +31,19 @@ requestAnimationFrame(tick);
 // ---------- controller settings: swap action buttons and pick the right-stick-down move
 const NAMES=['Cross ✕','Circle ○','Square □','Triangle △','L1','R1','L2','R2'],ACTIONS=[['Shoot / steal',2],['Dunk / block',3],['Sprint',7],['Size-up',4]];
 let set={};try{set=JSON.parse(localStorage.getItem('ghh-pad'))||{}}catch{}
-const apply=()=>{window.padDown=set.down||''},save=()=>{apply();try{localStorage.setItem('ghh-pad',JSON.stringify(set))}catch{}};apply();
+const apply=()=>{window.padDown=set.down||'';window.padMap=set.rs||{}},save=()=>{apply();try{localStorage.setItem('ghh-pad',JSON.stringify(set))}catch{}};apply();
 const real=navigator.getGamepads?.bind(navigator);
 if(real)navigator.getGamepads=()=>[...real()].map(p=>{if(!p||game.mode==='menu'||cursor)return p;const b=[...p.buttons];
  for(const[,i]of ACTIONS)if(set[i]!=null)b[i]=p.buttons[set[i]];return{connected:p.connected,axes:p.axes,buttons:b}});
 const el_=(t,o)=>Object.assign(document.createElement(t),o);
 const open_=el_('button',{textContent:'🎮 Controls'}),box=el_('div',{hidden:true});
 open_.style.cssText='position:fixed;z-index:70;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);padding:8px 10px;border-radius:10px;border:0;background:#000b;color:#fff';
-box.style.cssText='position:fixed;z-index:71;left:16px;right:16px;top:15%;padding:16px;border-radius:14px;background:#111;color:#fff;font:16px system-ui';
+box.style.cssText='position:fixed;z-index:71;left:16px;right:16px;top:8%;max-height:80%;overflow:auto;padding:16px;border-radius:14px;background:#111;color:#fff;font:16px system-ui';
 const row=(label,opts,value,pick)=>{const s=el_('select',{});for(const[v,n]of opts)s.append(el_('option',{value:v,textContent:n}));s.value=value;s.onchange=()=>{pick(s.value);save()};
  const l=el_('label',{textContent:label+' '});l.style.cssText='display:flex;justify-content:space-between;margin:10px 0';l.append(s);return l};
 open_.onclick=()=>{box.replaceChildren(...ACTIONS.map(([n,i])=>row(n,NAMES.map((x,k)=>[k,x]),set[i]??i,v=>set[i]=+v)),
  row('Right stick down',[['','Default (crouch cross)'],['cross','Crossover'],['between','Between legs'],['behind','Behind back'],['hesi','Hesi']],set.down||'',v=>set.down=v),
+ ...[['-2','Right stick up'],['4','Flick to off hand'],['0','Flick to ball hand']].map(([k,n])=>row(n,[['','2K default'],['cross','Crossover'],['between','Between legs'],['behind','Behind back'],['inout','In and out'],['spin','Spin'],['drop','Drop'],['snatch','Snatch back']],set.rs?.[k]||'',v=>(set.rs??={})[k]=v)),
  el_('button',{textContent:'Done',onclick:()=>box.hidden=true}));box.hidden=false};
 document.body.append(open_,box);
 setInterval(()=>{open_.hidden=game.mode!=='menu'},300);

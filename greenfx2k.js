@@ -10,16 +10,16 @@ const path=(c,pts,col,w,fill)=>{c.beginPath();pts.forEach((p,i)=>c[i?'lineTo':'m
 const dot=(c,x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,Math.max(0,r),0,TAU);c.fill()},pol=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
 const each=(n,f)=>{for(let i=0;i<n;i++)f(i,i/n*TAU)};
 const NEW={
- shock:['Shockwave',(c,u)=>each(3,i=>{const v=u*1.5-i*.22;if(v<0||v>1)return;c.strokeStyle=i?G:L;c.lineWidth=.05*(1-v);c.beginPath();c.ellipse(0,0,.6*v,.24*v,0,0,TAU);c.stroke()})],
- star:['Starburst',(c,u)=>{each(12,(i,a)=>path(c,[pol(a,.1+u*.25),pol(a,.2+u*(i%2?.45:.3))],i%2?G:L,.03*(1-u)));path(c,Array.from({length:10},(_,i)=>pol(i*TAU/10-Math.PI/2,i%2?.06:.16)),G,0,true)}],
- fire:['Green Fire',(c,u,t)=>each(9,i=>{const x=(i-4)*.07,h=(.38-Math.abs(i-4)*.05)*(1+.3*Math.sin(t*18+i*2));path(c,[[x-.07,.12],[x+Math.sin(t*12+i)*.05,.12-h],[x+.07,.12]],i%2?G:D,0,true);dot(c,x,.07,.04,L)})],
- bolt:['Lightning',(c,u,t)=>each(6,(i,a)=>{const s=Math.floor(t*14)+i*7;path(c,[0,1,2,3,4].map(j=>pol(a+(j?R(s+j)-.5:0)*.6,j*.11*(.5+u*.6))),i%2?G:L,.022)})],
- vortex:['Vortex',(c,u,t)=>each(3,(i,a)=>path(c,Array.from({length:24},(_,j)=>{const q=pol(a+j*.27+t*9,j*.019);return[q[0],q[1]*.55]}),i?G:L,.028))],
- shards:['Emerald Shards',(c,u)=>each(16,(i,a)=>{const r=.08+u*(.3+.25*R(i)),[x,y]=pol(a,r),y2=y*.6+u*u*.25,s=.06*(1-u*.5);path(c,[[x,y2-s],[x+s*.5,y2],[x,y2+s],[x-s*.5,y2]],i%3?G:L,0,true)})],
- bubbles:['Bubbles',(c,u)=>each(18,i=>{const x=(R(i)-.5)*.8,y=.15-u*(.25+.5*R(i+30)),r=.025+.05*R(i+60);c.strokeStyle=G;c.lineWidth=.014;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();dot(c,x-r*.35,y-r*.35,r*.22,L)})],
- crown:['Green Crown',(c,u)=>{const y=-.1*Math.min(1,u*3);path(c,[[-.3,y+.12],[-.34,y-.14],[-.15,y],[0,y-.24],[.15,y],[.34,y-.14],[.3,y+.12]],G,0,true);[[-.34,-.17],[0,-.28],[.34,-.17]].forEach(p=>dot(c,p[0],y+p[1],.04,L))}],
- atom:['Atom',(c,u,t)=>{each(3,i=>{const tilt=i*Math.PI/3;c.strokeStyle=D;c.lineWidth=.018;c.beginPath();c.ellipse(0,0,.42,.14,tilt,0,TAU);c.stroke();const a=t*11+i*2,x=Math.cos(a)*.42,y=Math.sin(a)*.14;dot(c,x*Math.cos(tilt)-y*Math.sin(tilt),x*Math.sin(tilt)+y*Math.cos(tilt),.045,L)});dot(c,0,0,.07,G)}],
- works:['Fireworks',(c,u)=>[[-.28,.05,0],[.28,-.02,.2],[0,-.2,.4]].forEach(([x,y,d],k)=>{const v=(u-d)/.55;if(v<0||v>1)return;each(14,(i,a)=>{const q=pol(a,.28*Math.sqrt(v));dot(c,x+q[0],y+q[1]+v*v*.1,.025*(1-v),(i+k)%3?G:L)})})]};
+ wings:['Angel Wings',(c,u,t)=>{for(const s of[-1,1])each(6,i=>{const f=Math.sin(t*14)*.06;path(c,[[s*.05,.05],[s*(.2+i*.07),-.2+i*.06-f],[s*(.14+i*.05),.01+i*.035]],i%2?G:L,0,true)})}],
+ lotus:['Lotus Bloom',(c,u)=>{const o=Math.min(1,u*2.2);each(7,i=>{const a=-Math.PI/2+(i-3)*.42*o,tip=pol(a,.4),l=pol(a-.28,.2),r=pol(a+.28,.2);path(c,[[0,.1],[l[0],l[1]+.1],[tip[0],tip[1]+.1],[r[0],r[1]+.1]],i%2?D:G,0,true)});dot(c,0,.08,.05,L)}],
+ hex:['Hex Shield',(c,u)=>[[0,0],[-.2,-.115],[.2,-.115],[-.2,.115],[.2,.115],[0,-.23],[0,.23]].forEach((p,i)=>{if(u<i*.05)return;path(c,Array.from({length:7},(_,k)=>{const q=pol(k*TAU/6,.12);return[p[0]+q[0],p[1]+q[1]]}),i?G:L,.022)})],
+ wave:['Sound Wave',(c,u,t)=>each(15,i=>{const x=(i-7)*.055,h=.03+.22*Math.abs(Math.sin(t*15+i*1.7))*(1-Math.abs(i-7)/9);path(c,[[x,-h],[x,h]],i%3?G:L,.032)})],
+ serpent:['Green Dragon',(c,u,t)=>{const at=j=>{const a=t*8-j*.22;return[Math.cos(a)*.38,Math.sin(a*2)*.14]};for(let j=22;j>=0;j--){const q=at(j);dot(c,q[0],q[1],.055*(1-j/28),j%3?G:D)}const h=at(0);dot(c,h[0],h[1],.028,L)}],
+ comets:['Twin Comets',(c,u,t)=>[0,Math.PI].forEach(o=>each(12,j=>{const a=t*10+o-j*.13;dot(c,Math.cos(a)*.36,Math.sin(a)*.18,.055*(1-j/12),j<2?L:G)}))],
+ pixels:['8-Bit Burst',(c,u)=>each(24,(i,a)=>{const r=Math.round((.08+u*.4*(.5+R(i)))/.05)*.05,q=pol(a,r);c.fillStyle=i%3?G:L;c.fillRect(q[0]-.025,q[1]*.6-.025,.05,.05)})],
+ check:['Green Check',(c,u)=>{const o=1+Math.max(0,.25-u)*3;c.strokeStyle=G;c.lineWidth=.05;c.beginPath();c.arc(0,0,.24*o,0,TAU);c.stroke();path(c,[[-.12*o,0],[-.03*o,.1*o],[.14*o,-.1*o]],L,.065)}],
+ cash:['Money Rain',(c,u,t)=>each(12,i=>{const x=(R(i)-.5)*.8,y=-.3+((u*1.4+R(i+9))%1)*.5;c.save();c.translate(x,y);c.rotate(Math.sin(t*7+i)*.6);c.fillStyle=G;c.fillRect(-.065,-.035,.13,.07);dot(c,0,0,.022,L);c.restore()})],
+ clover:['Lucky Clover',(c,u)=>{c.rotate(u*4);each(4,(i,a)=>{const q=pol(a,.14);for(const s of[-.5,.5]){const p=pol(a+s,.2);dot(c,p[0],p[1],.085,G)}dot(c,q[0],q[1],.08,D)});dot(c,0,0,.05,L)}]};
 for(const id in NEW)DATA.anims.greenFx[id]={name:NEW[id][0]};
 addEventListener('DOMContentLoaded',()=>{
 let live=null,view=null,last=performance.now();

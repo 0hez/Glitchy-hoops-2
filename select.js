@@ -65,7 +65,7 @@ const label=()=>{roll.textContent='🎲 '+(lock?lock[0]:'Random');change.hidden=
 const choose=k=>{lock=k;try{localStorage.setItem('ghh-roll',k[0])}catch{}label();go(k[1],k[2])};
 const go=(body,fit)=>{const p=me.profile,old=p.equipped;menu(0);clear();
  if(body){p.look.hair=Math.random()*DATA.hair.length|0;p.look.hairColor=any(['#17110e','#3b2416','#8a5a2b','#c9a24a','#7a1f1f']);p.look.skin=any(['#f1c7a5','#d9a074','#b5784f','#8a5433','#5c3a28','#3f2719'])}
- let pick=null;if(fit){pick={};for(const s of['top','bottom','shoes']){const id=any(Object.keys(DATA.clothing[s]).filter(k=>k!='none'));if(id)pick[s]=id}p.equipped={...old,...pick}}
+ let pick=null;if(fit){pick={};for(const s of['top','bottom','shoes']){const id=window.deal('shop-'+s,Object.keys(DATA.clothing[s]).filter(k=>k!='none'));if(id)pick[s]=id}p.equipped={...old,...pick}}
  me.character.build(p);p.equipped=old;saveProfile();if(!pick)return;
  const total=Object.values(pick).length&&Object.entries(pick).reduce((n,[s,id])=>n+(p.owned.includes(id)?0:DATA.clothing[s][id].price||0),0);
  bar.replaceChildren(el('button',{type:'button',textContent:total?'Buy '+total+' VC':'Wear it',onclick:()=>{if(p.vc<total){flash('Not enough VC');return}p.vc-=total;for(const s in pick){if(!p.owned.includes(pick[s]))p.owned.push(pick[s]);p.equipped[s]=pick[s]}saveProfile();me.character.build(p);clear()}}),

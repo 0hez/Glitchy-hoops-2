@@ -25,12 +25,12 @@ function randomFit(plain){
   let ids=Object.keys(DATA.clothing[slot]).filter(id=>id!='none'||!['top','bottom','shoes'].includes(slot));
   if(plain)ids=ids.filter(id=>!DATA.clothing[slot][id]?.drip); // crowd NPCs skip printed clothes: each needs its own texture
   if(!ids.length)continue;if(['head','sleeve','extra'].includes(slot)&&Math.random()<.4)ids=['none'];
-  const id=equipped[slot]=pickOne(ids);const it=DATA.clothing[slot][id];if(it?.colors&&!it.drip)colors[id]=[pickOne(COLORS),pickOne(COLORS),pickOne(COLORS)]}
+  const id=equipped[slot]=window.deal(slot,ids);const it=DATA.clothing[slot][id];if(it?.colors&&!it.drip)colors[id]=[pickOne(COLORS),pickOne(COLORS),pickOne(COLORS)]}
  lastSkin=pickOne(DATA.skins.filter(s=>s!=lastSkin));lastHair=pickOne(DATA.hair.map((_,i)=>i).filter(i=>i!=lastHair));lastName=window.fakeName();
- const h=185+Math.random()*19|0;
+ const type=DATA.bodyTypes[window.deal('body',DATA.bodyTypes.map((_,i)=>i))].body;
  return sanitize({name:lastName,number:Math.random()*100|0,equipped,colors,
-  look:{skin:lastSkin,hair:lastHair,hairColor:pickOne(['#17110e','#3a2416','#6b4a2a','#b8862b','#7a1f1f','#d9d9d9'])},
-  body:{heightCm:h,weightKg:h-105+Math.random()*25|0,wingspanCm:h+5+Math.random()*10|0}})}
+  look:{face:window.deal('face',DATA.faces.map((_,i)=>i)),skin:lastSkin,hair:lastHair,hairColor:pickOne(['#17110e','#3a2416','#6b4a2a','#b8862b','#7a1f1f','#d9d9d9'])},
+  body:{...type}})}
 window.mcGame=()=>{let n=11;try{n=+localStorage.getItem('ghh-to')||11}catch{}begin('mine',0,n)};window.randomFit=randomFit;window.fakeName=()=>pickOne(['buckets','swish','dime','handlez','splash','rim','clutch','jelly','trey'])+pickOne(['er','x','J','Kid','szn'])+(1+Math.random()*30|0);window.pickupLive=()=>!!run&&game.mode=='park';
 function dress(){
  if(!saved)saved=JSON.parse(JSON.stringify(rival.profile));

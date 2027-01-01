@@ -64,7 +64,7 @@ const armReg=s=>u=>u<.13?REGION.shoulder:u<.5?(s>0?REGION.upperR:REGION.upperL):
 const legReg=u=>u<.1?REGION.hips:u<.42?REGION.thigh:u<.56?REGION.knee:REGION.shin;
 // Blob = small ellipsoid used for face details, ears, hair tufts and the hood
 function blob(B,inside,c,r,o,n=10){const part=[];for(let j=0;j<=6;j++){const a=-PI/2+PI*j/6,q=max(.04,cos(a));part.push({s:j/6,c:[c[0],c[1]+sin(a)*r[1],c[2]],rx:r[0]*q,rz:r[2]*q,w:o.w})}loft(B,inside,part,{rings:6,seg:n,reg:o.reg,zone:o.zone})}
-function headMesh(D){
+function headMesh(D,F){F=F||{gap:1,eye:1,nose:1,mouth:1,lip:1,brow:1,beard:0};
  const B=meshBuilder(),inside=[],H=D.head,w={2:1},R=REGION.head;
  const prof=[[-.135,.022,.028,.048],[-.115,.052,.06,.033],[-.085,.072,.082,.02],[-.045,.086,.097,.008],[0,.095,.108,0],[.045,.099,.111,-.004],[.085,.088,.1,-.008],[.115,.064,.073,-.008],[.132,.022,.026,-.008]];
  const part=prof.map(([y,rx,rz,cz],i)=>({s:i/(prof.length-1),c:[0,H+y,cz],rx,rz,w}));
@@ -73,14 +73,17 @@ function headMesh(D){
  for(let i=0;i<B.v.length/32;i++){const o=i*32,x=B.v[o],y=B.v[o+1]-H,z=B.v[o+2],front=clamp(z/.09,0,1),g=(cy,s)=>Math.exp(-((y-cy)**2)/(s*s));
   B.v.splice(o+17,12, x*.3*g(-.09,.045),0,0, 0,0,0, 0,0,.018*front*g(.035,.022), Math.sign(x)*.02*g(-.03,.035)*front,0,.008*g(-.03,.035)*front*min(1,abs(x)*20))}
  const nose=(u,y,z,rx,rz)=>({s:u,c:[0,H+y,z],rx,rz,w});
- const n0=B.v.length/32;loft(B,inside,[nose(0,.03,.098,.008,.008),nose(.6,-.012,.11,.012,.014),nose(1,-.035,.105,.019,.013)],{rings:6,seg:10,reg:R,capB:true});
+ const n0=B.v.length/32;loft(B,inside,[nose(0,.03,.098,.008,.008),nose(.6,-.012,.11,.012*F.nose,.014),nose(1,-.035,.105,.019*F.nose,.013)],{rings:6,seg:10,reg:R,capB:true});
  for(let i=n0;i<B.v.length/32;i++){const o=i*32;B.v.splice(o+20,3,(B.v[o])*.35,0,max(0,H+.02-B.v[o+1])*.4)}
- for(const s of[-1,1]){blob(B,inside,[s*.036,H+.012,.096],[.0135,.0065,.008],{w,reg:R,zone:1},12);blob(B,inside,[s*.035,H+.012,.103],[.0055,.0058,.003],{w,reg:R,zone:2},12);
-  for(const[dy,r]of[[.0075,.0032],[-.0068,.0022]])tube(B,inside,[[s*.021,H+.012,.102],[s*.036,H+.012+dy,.108],[s*.051,H+.013,.099]],()=>r,w,{seg:8,n:10,reg:R});
+ for(const s of[-1,1]){blob(B,inside,[s*.036*F.gap,H+.012,.096],[.0135*F.eye,.0065*F.eye,.008],{w,reg:R,zone:1},12);blob(B,inside,[s*.035*F.gap,H+.012,.103],[.0055*F.eye,.0058*F.eye,.003],{w,reg:R,zone:2},12);
+  for(const[dy,r]of[[.0075,.0032],[-.0068,.0022]])tube(B,inside,[[s*(.036*F.gap-.015*F.eye),H+.012,.102],[s*.036*F.gap,H+.012+dy*F.eye,.108],[s*(.036*F.gap+.015*F.eye),H+.013,.099]],()=>r,w,{seg:8,n:10,reg:R});
   blob(B,inside,[s*.009,H-.037,.112],[.0045,.0028,.004],{w,reg:R,zone:3},8);
-  blob(B,inside,[s*.037,H+.033,.102],[.024,.0042,.006],{w,reg:R,zone:2},8);blob(B,inside,[s*.098,H-.004,-.006],[.012,.028,.018],{w,reg:R},10)}
- blob(B,inside,[0,H-.0605,.091],[.024,.005,.01],{w,reg:R,zone:3},14);
- blob(B,inside,[0,H-.0695,.089],[.021,.0062,.01],{w,reg:R,zone:3},14);
+  blob(B,inside,[s*.037*F.gap,H+.033,.102],[.024,.0042*F.brow,.006],{w,reg:R,zone:2},8);blob(B,inside,[s*.098,H-.004,-.006],[.012,.028,.018],{w,reg:R},10)}
+ if(F.beard==1||F.beard>=3)blob(B,inside,[0,H-.052,.098],[.028*F.mouth,.0045,.008],{w,reg:R,zone:2},10);
+ if(F.beard==2||F.beard==3)blob(B,inside,[0,H-.095,.078],[.022,.02,.014],{w,reg:R,zone:2},10);
+ if(F.beard==4)tube(B,inside,[[-.08,H-.04,.02],[-.052,H-.092,.07],[0,H-.103,.084],[.052,H-.092,.07],[.08,H-.04,.02]],()=>.013,w,{seg:16,n:10,reg:R,z:2});
+ blob(B,inside,[0,H-.0605,.091],[.024*F.mouth,.005*F.lip,.01],{w,reg:R,zone:3},14);
+ blob(B,inside,[0,H-.0695,.089],[.021*F.mouth,.0062*F.lip,.01],{w,reg:R,zone:3},14);
  return B.finish(inside)}
 // ---------- head surface helpers, shared by hair and hats
 const HEADP=[[-.135,.022,.028,.048],[-.115,.052,.06,.033],[-.085,.072,.082,.02],[-.045,.086,.097,.008],[0,.095,.108,0],[.045,.099,.111,-.004],[.085,.088,.1,-.008],[.115,.064,.073,-.008],[.132,.022,.026,-.008],[.137,0,0,-.008]];
@@ -273,6 +276,23 @@ function garment(D,slot,item,worn){const id=baseOf(slot,item);
    tube(B,inside,rim,()=>.0065,w,{reg:11,z:2,n:48});
    for(let j=0;j<5;j++){const z=.035+j*.022,y=(.112-j*.0095)*f;for(const d of[1,-1])tube(B,inside,[at(-.03*d,y-.008,z),at(0,y+.006,z+.009),at(.03*d,y-.008,z+.018)],()=>.0032,w,{reg:11,z:2,n:8})}
    tube(B,inside,[at(0,.075,-.088),at(0,.102,-.09),at(0,.098,-.074)],()=>.006,w,{reg:11,z:2,n:8});
+   // raised parts: stacked sole, toe and heel overlays, padded collar, tongue and a side design picked per shoe
+   const v=[...String(item)].reduce((h,c)=>h*31+c.charCodeAt(0)>>>0,7),chunk=id=='runner'?1.35:1+(v%4)*.1;
+   const surf=(d,z,h)=>{let n=0;while(n<sec.length-2&&z>sec[n+1][0])n++;const t=clamp((z-sec[n][0])/(sec[n+1][0]-sec[n][0]),0,1),wd=mix(sec[n][1],sec[n+1][1],t),top=mix(sec[n][2],sec[n+1][2],t),
+     bot=-.002+.016*smooth((z-.13)/.09),mid=bot+(top-bot)*.42,sa=pow(h,1/.85);return at(d*(pow(max(0,1-sa*sa),.4)*wd*f+.003),mid+sa*(top*f-mid),z)};
+   const outline=(y,grow)=>Array.from({length:25},(_,j)=>{const q=j/24*2*PI,z=.062+cos(q)*(.156+grow);return at(sin(q)*(.065+.007*cos(q)+grow)*f,y+.018*smooth((z-.13)/.09),z)});
+   tube(B,inside,outline(.016*chunk,.003),()=>.013*chunk,w,{reg:11,z:1,n:48,seg:10});
+   tube(B,inside,outline(.002,.004),()=>.0055,w,{reg:11,z:2,n:48,seg:8});
+   for(const d of[1,-1]){const line=(pts,r,z)=>tube(B,inside,pts.map(([q,h])=>surf(d,q,h)),()=>r,w,{reg:11,z,n:16,seg:8});
+     line([[-.084,.35],[-.05,.55],[-.01,.25]],.0055,1);line([[.13,.15],[.17,.55],[.205,.3]],.0055,1);
+     if(v%5==0)line([[-.075,.5],[-.01,.05],[.07,.15],[.13,.5]],.006,2);
+     else if(v%5==1)for(let j=0;j<3;j++)line([[-.01+j*.032,.08],[.01+j*.032,.72]],.0048,2);
+     else if(v%5==2)line([[-.07,.15],[-.035,.5],[.005,.12],[.05,.45],[.11,.12]],.005,2);
+     else if(v%5==3)line([[-.055,.12],[.025,.9],[.06,.98]],.009,2);
+     else blob(B,inside,at(d*.066,.018,-.052),[.007,.013*chunk,.032],{w,reg:11,zone:2},12)}
+   const collar=Array.from({length:17},(_,j)=>{const q=j/16*2*PI;return at(sin(q)*.049,.114*G.top+.012*max(0,-cos(q)),-.038+cos(q)*.05)});
+   tube(B,inside,collar,()=>.011,w,{reg:11,z:1,n:32,seg:10});
+   blob(B,inside,at(0,.108*G.top,.018),[.027,.014,.044],{w,reg:11,zone:1},14);
    shell(L.leg,{s0:G.top*.94,s1:1,rings:12,seg:28,reg:legReg,zone:1,off:(u)=>.017*f+.006*sin(PI*min(1,u*5))*(u<.2),sv:a=>1,edge:(u)=>u*.08})}
   hide=maskOf('foot')}
  if(slot=='socks'){pat=17;const s0=id=='tall'?.68:id=='ankle'?.91:.8;for(const s of[1,-1])shell(limbs[s].leg,{s0,s1:1,rings:16,reg:legReg,off:u=>.0045,edge:(u,a,q)=>(q-s0)*(D.legU+D.legL)})}
@@ -382,7 +402,7 @@ function createCharacter(){
  return{get dims(){return D},get hide(){return hide},get triangles(){return parts.reduce((s,q)=>s+q.gpu.count/3,0)},get drawCalls(){return parts.length},
   build(p){P=p;D=dimensions(p.body);for(const q of parts)q.gpu.free();parts=[];hide=0;
    const push=(m,info)=>{const gpu=upload(m);if(gpu)parts.push({gpu,...info})};
-   push(bodyMesh(D),{kind:0,body:true});push(headMesh(D),{kind:0});push(hairMesh(D,p.look.hair),{kind:2,hair:true});
+   push(bodyMesh(D),{kind:0,body:true});push(headMesh(D,DATA.faces?.[P.look.face||0]),{kind:0});push(hairMesh(D,p.look.hair),{kind:2,hair:true});
    for(const slot of['socks','bottom','top','shoes','sleeve','head','extra']){const id=p.equipped[slot];if(!id||id=='none')continue;const g=garment(D,slot,id,p.equipped);hide|=g.hide;if(slot=='shoes'&&g.mesh&&!g.mesh.fit){g.mesh.fit=1;const v=g.mesh.v,L=bodyParts(D).limbs;for(let i=0;i<v.length;i+=32)if(v[i+1]<.14*D.k){const a=L[v[i]*L[1].an[0]>0?1:-1].an;v[i]=a[0]+(v[i]-a[0])*.88;v[i+1]*=.9;v[i+2]=a[2]+(v[i+2]-a[2])*.82}}
 if(slot!='shoes'&&g.mesh&&!g.mesh.puffed){g.mesh.puffed=1;const v=g.mesh.v;for(let i=0;i<v.length;i+=32)for(let k=0;k<3;k++)v[i+k]+=v[i+3+k]*.004}const art=DATA.clothing[slot][id]?.drip?(slot=='shoes'?3:slot=='bottom'?2:1):0;if(DATA.clothing[slot][id]?.colors){p.colors[id]||=[...DATA.clothing[slot][id].colors];p.fabrics[id]??=DATA.clothing[slot][id].fabric}push(g.mesh,{kind:1,id,art,pat:art?-1:g.pat,decal:slot=='top'&&TOPS[id]?.num?1:0})}
    this.paintNames()},
@@ -390,7 +410,7 @@ if(slot!='shoes'&&g.mesh&&!g.mesh.puffed){g.mesh.puffed=1;const v=g.mesh.v;for(l
   paintNames(){const x=nameCanvas.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';const f=s=>`900 ${s}px "Big Shoulders Display",Impact,sans-serif`;
    x.font=f(46);x.fillText(P.name,128,42,236);x.font=f(150);x.fillText(P.number,128,156);x.font=f(120);x.fillText(P.number,384,120);
    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,nameTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,nameCanvas);gl.activeTexture(gl.TEXTURE0)},
-  draw(cam,bones,tint){skinProg.use({VP:cam.VP,eye:cam.eye,body:[D.muscle+.3,D.fat],face:DATA.face.map(k=>P.face[k]),decalTop:D.pelvis+.47*D.k,headY:D.head});
+  draw(cam,bones,tint){skinProg.use({VP:cam.VP,eye:cam.eye,body:[D.muscle+.3,D.fat],face:DATA.face.map((k,i)=>clamp(P.face[k]+(DATA.faces?.[P.look.face||0]?.m[i]||0),-1,1)),decalTop:D.pelvis+.47*D.k,headY:D.head});
    const hat={snapback:[.05,.08],backcap:[.035,-.08],beanie:[.02,.35],durag:[.014,.4]}[P.equipped.head]||[-2,0];
    const Hy=D.head,t=[0,1,2].map(i=>bones[36+i]*Hy+bones[44+i]),now=performance.now(),dt=min(.033,(now-st_)/1000);st_=now;
    if(!sp||hypot(t[0]-sp[0],t[2]-sp[2])>1){sp=[...t];sv=[0,0,0]}

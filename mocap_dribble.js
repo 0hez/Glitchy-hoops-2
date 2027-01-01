@@ -298,6 +298,7 @@ const was=[],rs={on:false,fired:false,a:0,turn:0,x:0,y:0,t:0};let stick=false,bo
 function proStick(x,y,r2){
  const right=S.m&&S.m.id!=='idle'?(S.mir?1-S.m.to:S.m.to)===0:game.handler.hand===1;if(!right)x=-x;
  const a=Math.round(Math.atan2(y,x)/(PI/4));
+ const own=!r2&&window.padMap?.[a===-4?4:a];if(own)return play(own);
  if(r2&&a===3)return play('behind');
  if(r2&&a===2)return play(window.padDown||'crouch');
  if(r2)return play(a===1||a===3?'snatch':a===-2?'lunge':'wide');

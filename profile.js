@@ -24,6 +24,7 @@ function sanitize(raw){
  const A=raw.animations||{},a=p.animations,T=DATA.anims;
  for(const[k,t]of[['jumpBase','jumpBase'],['release1','release'],['release2','release'],['dribbleStyle','dribbleStyle'],['sizeUp','sizeUp'],['dunk','dunk'],['celebration','celebration'],['meter','meter'],['greenFx','greenFx']])a[k]=pick(A[k],T[t],a[k]);
  a.releaseBlend=num(A.releaseBlend,0,1,a.releaseBlend);
+ p.look.face=Math.round(num(raw.look?.face,0,19,0));
  for(const slot in p.equipped)p.equipped[slot]=pick(raw.equipped?.[slot],DATA.clothing[slot],p.equipped[slot]);
  for(const id in p.colors){p.colors[id]=p.colors[id].map((d,i)=>color(raw.colors?.[id]?.[i],d));p.fabrics[id]=Math.round(num(raw.fabrics?.[id],0,DATA.fabrics.length-1,p.fabrics[id]))}
  for(const id of[...Object.values(p.equipped),...Object.keys(raw.colors||{}).filter(k=>raw.owned?.includes?.(k))]){const it=Object.values(DATA.clothing).find(s=>Object.hasOwn(s,id))?.[id];if(it?.drip){p.colors[id]=it.colors.map((d,i)=>color(raw.colors?.[id]?.[i],d));p.fabrics[id]=Math.round(num(raw.fabrics?.[id],0,DATA.fabrics.length-1,it.fabric))}}
