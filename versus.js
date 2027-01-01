@@ -95,7 +95,7 @@ updateRival=dt=>{if(!cpu||rival.rag||rival.ankle||(game.drive?.hit&&!game.drive.
  const blocking=a.act&&a.act.type=='block',bp=blocking?blockPose(D.k,a.act.t):null;
  let pose=bp||defensePose(D.k,game.clock,ai.jump<1?max(up,.2):.18);
  pose=a.blender.apply(blocking?'block':'guard',pose,dt);
- const lift=bp?bp.jump:jump;a.stanceW=.62;a.stanceF=.04;stepFeet(a.feet,a,D,dt,[],lift>.03?lift:null);a.J=solveSkeleton(D,toRigPose(a,pose,lift,0,a.feet))};
+ const lift=bp?bp.jump:jump;a.stanceW=.5;a.stanceF=.07;stepFeet(a.feet,a,D,dt,[],lift>.03?lift:null);a.J=solveSkeleton(D,toRigPose(a,pose,lift,0,a.feet))};
 onBallEvents=events=>{const s=game.score;baseBall(events);if(cpu&&game.score-s==3)window.startFlip?.();else if(cpu&&game.score>s&&hypot(me.x,me.z-hoop[2])>6.6)window.startFlip?.();if(cpu){game.oppScore+=game.score-s;game.score=s}};
 endPossession=()=>{if(!hasDefender())return basePoss();
  if(game.score>=capOf())return endGame(true,'You win');

@@ -330,7 +330,7 @@ function updateRival(dt){
  let pose=bp||defensePose(D.k,game.clock,hand);if(game.freeze>0)pose={b:[.34,sin(game.freeze*7)*.14,-.1,.5,.2,0,0,0],h:pose.h};
  if(rival.bump>0&&!blocking){pose={b:[...pose.b],h:pose.h};pose.b[0]+=.06;pose.b[3]+=.12}
  pose=rival.blender.apply(game.freeze>0?'freeze':blocking?'block':'guard',pose,dt);
- const up=max(jump,bp?bp.jump:0);rival.stanceW=contesting?.5:.62;rival.stanceF=.04;stepFeet(rival.feet,rival,D,dt,[],up>.03?up:null);
+ const up=max(jump,bp?bp.jump:0);rival.stanceW=contesting?.42:.5;rival.stanceF=.07;stepFeet(rival.feet,rival,D,dt,[],up>.03?up:null);
  rival.J=solveSkeleton(D,toRigPose(rival,pose,up,0,rival.feet))}
 // ---------- Menu: turntable and live animation preview
 function updateMenu(dt){
