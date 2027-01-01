@@ -8,7 +8,7 @@ window.v1v1=()=>!!v;
 const blank=()=>({x:0,y:0,shoot:false,dunk:false,queue:null,sizeUp:false,block:false,steal:false});
 const tell=d=>window.net.send({t:'r',d});
 window.start1v1=(host,opp)=>{
- const model=opp?.character.model||'ch01';
+ const model=opp?.character.model||'ch01';window.foeName=opp?.name;
  starting=true;window.parkJoin('park');starting=false;
  greens=0;greenBy='';v={host,mine:me,theirs:rival,pad:blank(),snap:null,sent:0,flags:{},off:null};
  rival.character.model=model;loadModel(model);flash(host?'Your ball':'Defense!','#ffd23f')};

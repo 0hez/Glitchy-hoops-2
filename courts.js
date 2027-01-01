@@ -145,7 +145,7 @@ function drawWalkers(cam,dt,now){
  for(const a of walkers){const walk=()=>roam(a,dt),bones=window.npcPose?window.npcPose(a,walk):walk(),[mx,mz]=world(a.x,a.z);
   const m=Float32Array.from(bones),[ox,oz]=world(0,0);
   for(let k=0;k<240;k+=4){const[u,v]=spin(m[k],m[k+2],-th);m[k]=u;m[k+2]=v;if(k%16==12){m[k]+=ox;m[k+2]+=oz}}
-  a.character.draw(cam,m);banner(a,cam,[mx,0,mz])}}
+  a.character.draw(cam,m)}}
 // ---------- NPC count control
 document.head.insertAdjacentHTML('beforeend',`<style>#npcs{position:fixed;z-index:30;left:10px;top:calc(env(safe-area-inset-top,0px) + 112px);display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:20px;border:1px solid #ffd76a;background:linear-gradient(135deg,#1b1233ee,#090611ee);color:#ffe9ad;font:900 italic 13px 'Big Shoulders Display',system-ui;letter-spacing:1px}#npcs[hidden]{display:none}
 #npcs button{width:28px;height:28px;border-radius:50%;border:1px solid #6b55a0;background:#150f28;color:#fff;font:900 16px system-ui;touch-action:manipulation}</style>`);
@@ -167,7 +167,7 @@ drawWorld=(cam,shadow)=>{oldWorld(cam,shadow);
   let g=games.get(id);if(!g){if(now-built<150)continue;built=now;games.set(id,g=newGame());step(g,.03);g.acc=Math.random()*.03}
   const V=view([c[1],c[2]]),mid=V.point([0,1,0]),every=Math.hypot(mid[0]-cam.eye[0],mid[2]-cam.eye[2])<25?1/30:1/12;
   g.acc+=dt;if(g.acc>=every){step(g,Math.min(g.acc,.1));g.acc=0}
-  for(const a of g.p){a.character.draw(cam,V.bones(a.J.bones));banner(a,cam,V.point([a.x,0,a.z]))}
+  for(const a of g.p){a.character.draw(cam,V.bones(a.J.bones))}
   obj.use({VP:cam.VP,eye:cam.eye,style:0});drawObj(sphere,V.point(g.ball),[BR,BR,BR],2,identity3)}
  drawWalkers(cam,dt,now);drawNets(cam,map,off);tintFor=keep};
 })();

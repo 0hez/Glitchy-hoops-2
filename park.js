@@ -90,18 +90,17 @@ const enter=c=>{used={c,z:spotZ};at=c;window.ghOnline=map+':'+c[0];join('practic
 let wait_=0;
 function getNext(c){wait_=0;
  onSpot=c;at=c;hop_=0;document.body.classList.add('onspot');status.textContent='Waiting for an opponent';
- card.replaceChildren(el('div',{textContent:'GOT NEXT · '+c[0]}),status,btn('Hop off',()=>{const d=side(c[1]);offSpot();spotArmed=false;at=null;card.hidden=true;stroll={t:0,turn:.4,left:.55,speed:.9,d,from:me.yaw}}));card.hidden=false;
+ card.replaceChildren(el('div',{textContent:c[0]}),status,btn('Hop off',()=>{const d=side(c[1]);offSpot();spotArmed=false;at=null;card.hidden=true;stroll={t:0,turn:.4,left:.55,speed:.9,d,from:me.yaw}}));card.hidden=false;
  const key=map+':'+c[0];window.netWait?.(key,()=>enter(c))}
 function spotStep(dt){const d=side(onSpot[1]),x=spotX(onSpot),z=onSpot[2]+spotZ;
  const k=min(1,dt*10);me.x+=(x-me.x)*k;me.z+=(z-me.z)*k;me.vx=me.vz=0;me.yaw=-d*PI/2;
  if(full(onSpot)){card.hidden=false;wait_=0;const s=window.gnState;status.textContent='Game in progress · you’re '+(s?.pos>1?'#'+s.pos+' in line':'up next');return}
  // open court: stay in line until a real player is paired with you (the court labels start games)
- card.hidden=false;status.textContent='You’ve got next · waiting for a real player'}
+ card.hidden=false;status.textContent='Waiting for a real player'}
 window.parkPlay=(i,kind)=>{const c=COURTS[i];if(!c||full(c)||(game.mode!='mypark'&&game.mode!='park'))return false;
  offSpot();spotArmed=false;card.hidden=true;stroll=null;spotZ=GAP[1];
  if(kind=='shoot')enter(c);else{used={c,z:spotZ};at=c;window.ghOnline=map+':'+c[0];join('park');window.net.connect()}return true};
-const tags=[];function spotTags(cam){const walking=game.mode=='mypark';for(let i=0;i<max(tags.length,COURTS.length*2);i++){const t=tags[i]||(tags[i]=document.body.appendChild(el('div',{className:'gn',textContent:'GOT NEXT',hidden:true}))),c=COURTS[i>>1];
- const x=c&&spotX(c),z=c&&c[2]+GAP[i&1],p=walking&&!selecting&&c&&hypot(me.x-x,me.z-z)<14&&cam.project([x,1,z]);t.hidden=!p;if(p)t.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`}}
+function spotTags(){}
 style.textContent+=`.gn{position:fixed;left:0;top:0;z-index:1;pointer-events:none;padding:1px 3px;border-radius:2px;background:#000a;border-bottom:1px solid #ffd23f;color:#fff;font:800 7px system-ui;white-space:nowrap}.gn[hidden]{display:none}body.walk.onspot #run{display:none}`;
 window.parkJoin=m=>join(m);
 window.parkGoto=(id,x,z)=>{show('play');startMode('mypark');selecting=false;sel.hidden=true;$('end').hidden=true;travel(id);park=id;portal=null;armed=false;me.place(x,z,PI)};
@@ -144,7 +143,7 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  else if(onSpot)spotStep(dt);
  else{const px=me.x,pz=me.z,n=max(1,hypot(input.x,input.y));const sx=input.x/n*(running?(window.crawling()?4.2:7.8):2.2),sy=input.y/n*(running?(window.crawling()?4.2:7.8):2.2);me.vx+=(sx*cos(camYaw)+sy*sin(camYaw)-me.vx)*ease;me.vz+=(sy*cos(camYaw)-sx*sin(camYaw)-me.vz)*ease;me.x=clamp(me.x+me.vx*dt,BOUND[0],BOUND[1]);me.z=clamp(me.z+me.vz*dt,BOUND[2],BOUND[3]);
   // courts are sidelines only until you have next (walking off after a game is exempt)
-  // the courts are off limits on foot: only a label (or got next) puts you on one
+  // the courts are off limits on foot: only a label puts you on one
   if(!cut)for(const c of COURTS){const dx=7.7-abs(me.x-c[1]),dz=8.2-abs(me.z-c[2]);if(dx>0&&dz>0){if(dx<dz)me.x=c[1]+(me.x<c[1]?-7.7:7.7);else me.z=c[2]+(me.z<c[2]?-8.2:8.2)}}
   if(hypot(me.vx,me.vz)>.3)me.yaw=Math.atan2(me.vx,me.vz)}
  const sp=hypot(me.vx,me.vz),C=sp<.25?IDLE:window.crawling()?CRAWL:sp>3.4?RUN:WALK;
@@ -154,8 +153,7 @@ update=dt=>{if(game.mode!='mypark'||selecting){card.hidden=true;return oldUpdate
  game.ball.p=[0,-20,0];if(typeof sb!='undefined')sb.style.display='none';
  if(portal)return;
  if(onSpot||stroll)return;
- const c=cut?null:COURTS.find(c=>GAP.some(g=>hypot(me.x-spotX(c),me.z-c[2]-g)<.5));
- if(!c){spotArmed=true;card.hidden=true}else if(spotArmed){spotZ=me.z>c[2]?GAP[1]:GAP[0];getNext(c)}};
+  card.hidden=true};
 // the purple bubble: see-through from outside, closing up solid around whoever it swallows
 const oldPresent=present;
 window.doorPortal=(x,z)=>{const B=(dx,y,dz,w,h,d,c,id=6)=>drawObj(cube,[x+dx,y,z+dz],[w,h,d],id,identity3,c);

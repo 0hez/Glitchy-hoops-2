@@ -86,15 +86,31 @@ function settle(a,J,anchor,lying){const b=new Float32Array(J.bones);
  if(anchor){const d=anchor.dir-heading(J);turn(b,axisAngle([0,1,0],d),J.pelvis,[anchor.p[0]-J.pelvis[0],0,anchor.p[2]-J.pelvis[2]]);J=joints(a.character,b)}
  const dy=.09*a.character.dims.k-lowest(J);if(lying||dy>0)turn(b,I3,[0,0,0],[0,dy,0]);return joints(a.character,b)}
 const ID=Array(15).fill([0,0,0,1]),TPOSE={dur:1,rest:A.die.rest,f:[{h:A.die.rest.Hips,q:ID},{h:A.die.rest.Hips,q:ID}]};
-function flat(a,B,anchor){const r=rot(basis(B.yaw),[1,0,0]),J=clip(a,B,TPOSE,0),b=new Float32Array(J.bones);
- turn(b,axisAngle(r,-PI/2),J.pelvis);return settle(a,joints(a.character,b),anchor,true)}
-function deadJ(a,B){const first=B.moan?A.die:A.dying,d=first.dur;
- if(!B.fall){const J=settle(a,clip(a,B,first,d,B.flip?1:0),null,true);B.fall={p:J.pelvis,dir:heading(J)}}
- if(B.t<d)return settle(a,clip(a,B,first,B.t));
- const end=d+(B.moan?6:0),J=B.t<end?settle(a,clip(a,B,A.moan,(B.t-d)%A.moan.dur),B.fall,true):flat(a,B,B.fall);
- const since=B.t<end?B.t-d:B.t-end;if(since>=.6)return J;
- const from=B.t<end?settle(a,clip(a,B,first,d),null,true):B.moan?settle(a,clip(a,B,A.moan,6%A.moan.dur),B.fall,true):settle(a,clip(a,B,first,d),null,true);
- const w=ease(since/.6);return joints(a.character,from.bones.map((v,i)=>mix(v,J.bones[i],w)))}
+// every death ends in its own sprawl: arm, elbow, leg, knee, roll and heading
+// [armA,foreA,armB,foreB,legA,kneeA,legB,kneeB,roll,face]  (0 = down the body, 3.14 = overhead)
+const SPRAWL=[[1.9,2.7,.5,.2,.15,.1,.6,1.2,0,-1],[2.9,3.1,1.3,2.5,.4,.9,.1,0,0,1],[1,1.9,.6,1.6,.7,1.5,.35,1.7,1.3,-1],
+ [1.6,1.5,1.6,1.7,.5,0,.5,0,0,-1],[.35,-.6,2.4,1.4,0,0,.8,1.8,0,-1],[2.2,.9,.2,.1,.25,.5,.75,1.1,-.5,1],[.8,.1,2.8,2,.9,1.3,.05,.2,0,1],[1.2,2.9,.9,-.4,.1,.3,.45,1.9,-1.2,-1]];
+let nextPose=random()*SPRAWL.length|0;
+function newPose(){const p=SPRAWL[nextPose++%SPRAWL.length].map((v,i)=>i<8?v+rnd(.5):v);return{p,turn:rnd(2.4),mirror:random()<.5}}
+function flat(a,B,anchor){const P=B.pose||(B.pose=newPose()),[a1,f1,a2,f2,l1,k1,l2,k2,roll,face]=P.p,
+ r0=rot(basis(B.yaw),[1,0,0]),T=clip(a,B,TPOSE,0),b=new Float32Array(T.bones);turn(b,axisAngle(r0,face*PI/2),T.pelvis);
+ let J=settle(a,joints(a.character,b),anchor&&{p:anchor.p,dir:anchor.dir+P.turn},true);b.set(J.bones);
+ const u=norm([J.head[0]-J.pelvis[0],0,J.head[2]-J.pelvis[2]]),r=norm(cross([0,1,0],u)),side=p=>dot(sub(p,J.pelvis),r)>=0?1:-1;
+ const limbs=[...J.arms.map((q,i)=>({arm:true,i,s:side(q[0])})),...J.legs.map((q,i)=>({i,s:side(q[0])}))];
+ if(roll){turn(b,axisAngle(u,roll),J.pelvis);J=joints(a.character,b)}
+ const L_=a.character.dims.parts.limbs,dir=(g,s)=>norm(add(mul(u,-cos(g)),r,s*sin(g)));
+ for(const q of limbs){const L=L_[q.i?-1:1],set=q.arm?'arms':'legs',k=q.arm?(L.sh[0]>0?3:6):(L.hip[0]>0?12:9),first=(q.s>0)!=P.mirror;
+  const g1=q.arm?(first?a1:a2):(first?l1:l2),g2=q.arm?(first?f1:f2):g1-(first?k1:k2);
+  let[s0,m]=J[set][q.i];turn(b,align(norm(sub(m,s0)),dir(g1,q.s)),s0,[0,0,0],k,k+3);J=joints(a.character,b);
+  const[,m2,e]=J[set][q.i];turn(b,align(norm(sub(e,m2)),dir(g2,q.s)),m2,[0,0,0],k+1,k+3);J=joints(a.character,b)}
+ return settle(a,J,null,true)}
+function deadJ(a,B){const first=B.moan?A.die:A.dying,sp=B.moan?1.9:3,d=first.dur/sp;
+ if(!B.fall){const J=settle(a,clip(a,B,first,first.dur,B.flip?1:0),null,true);B.fall={p:J.pelvis,dir:heading(J)}}
+ if(B.t<d)return settle(a,clip(a,B,first,B.t*sp));
+ const end=d+(B.moan?3:0),J=B.t<end?settle(a,clip(a,B,A.moan,(B.t-d)%A.moan.dur),B.fall,true):flat(a,B,B.fall);
+ const since=B.t<end?B.t-d:B.t-end;if(since>=.45)return J;
+ const from=B.t>=end&&B.moan?settle(a,clip(a,B,A.moan,3%A.moan.dur),B.fall,true):settle(a,clip(a,B,first,first.dur),null,true);
+ const w=ease(since/.45);return joints(a.character,from.bones.map((v,i)=>mix(v,J.bones[i],w)))}
 // upper arm and forearm reach for the wound
 function hold(a,b,w){const D=a.character.dims;let J=joints(a.character,b);const h=B_=>boneAt(b,B_),last=w.holes[w.holes.length-1];if(!last)return;
  const{R,t}=h(last.bone),p=add(add(rot(R,last.p),t),rot(R,last.n),.06),onArm=[3,4,6,7].includes(last.bone);
@@ -124,7 +140,7 @@ const ui=css=>{const d=document.createElement('div');d.style.cssText='position:f
 const aim=ui('width:90px;height:90px;margin:-45px;font:300 30px/90px system-ui;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;touch-action:none'),ring=ui('width:26px;height:26px;margin:-15px;border:2px solid #f33;border-radius:50%;pointer-events:none');aim.textContent='×';
 const at={x:.5,y:.4};let drag=null,start=[0,0];
 // drag like a trackpad, so your finger never has to cover the target
-aim.onpointerdown=e=>{e.preventDefault();drag=[e.pointerId,e.clientX,e.clientY];start=[e.clientX,e.clientY];aim.setPointerCapture(e.pointerId)};
+aim.onpointerdown=e=>{e.preventDefault();G.lock=false;paintLock();drag=[e.pointerId,e.clientX,e.clientY];start=[e.clientX,e.clientY];aim.setPointerCapture(e.pointerId)};
 aim.onpointermove=e=>{if(!drag||drag[0]!=e.pointerId)return;at.x=clamp(at.x+(e.clientX-drag[1])*1.4/innerWidth,.03,.97);at.y=clamp(at.y+(e.clientY-drag[2])*1.4/innerHeight,.08,.92);drag=[e.pointerId,e.clientX,e.clientY]};
 aim.onpointercancel=()=>drag=null;
 aim.onpointerup=e=>{if(drag&&hypot(e.clientX-start[0],e.clientY-start[1])<8)shoot(e.clientX,e.clientY);drag=null};
@@ -146,14 +162,26 @@ let tet;
 function drawChunks(cam){if(!tet){const a=[1,1,1],b=[-1,-1,1],c=[-1,1,-1],d=[1,-1,-1];tet=gl.createVertexArray();gl.bindVertexArray(tet);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([a,b,c,a,d,b,a,c,d,b,d,c].flat()),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)}
  for(const c of chunks){const M=axisAngle(c.ax,c.a);lit.use({VP:cam.VP,O:c.p,X:mul(M[0],c.s),Y:mul(M[1],c.s*.6),Z:mul(M[2],c.s*.8),col:c.col,eye:cam.eye,shine:.5});gl.bindVertexArray(tet);gl.drawArrays(gl.TRIANGLES,0,12)}
  gl.bindVertexArray(null)}
-function shoot(x,y){if(!G.on||G.t<READY||G.shotT<(S.auto?1/S.rate:.18)-1e-3||!G.cam)return;
+function aimPoint(x,y){const cam=G.cam,h=pick(x,y);if(h)return h.p;
+ const ry=1-2*y/innerHeight,rx=2*x/innerWidth-1,as=innerWidth/innerHeight,v=norm(add(add(cam.F,cam.R,(rx-cam.shift[0])*cam.tn*as),cam.U,(ry-cam.shift[1])*cam.tn));
+ return add(cam.eye,v,v[1]<-.05?min(30,(1-cam.eye[1])/v[1]):20)}
+// the gun rides the right hand while a shot or celebration is still playing
+function addGrip(J){if(!J||J.grip)return;const D=me.character.dims,{limbs}=D.parts||(D.parts=bodyParts(D)),i=limbs[1].sh[0]>0?1:0,[,el,wr]=J.arms[i],f=norm(sub(wr,el));let n=cross([0,1,0],f);if(len(n)<.1)n=[1,0,0];J.grip={wr,f,n:norm(n)}}
+const animating=()=>!!((game.shot&&game.shot.u<1)||(game.drive&&game.drive.u<1)||game.celebrate||window.flipping?.()||game.phase=='pass'||(game.phase=='flight'&&game.ball.age<3)||rival.rag||rival.ankle||me.ankle);
+// aim lock follows one body; aim assist eases the crosshair onto a nearby one (standing or down)
+const onScreen=T=>{const J=T.gs?.J||T.J;return J&&G.cam?.project(mix3(J.chest,J.pelvis,.4))};
+function assist(dt){let best=null,bd=G.lock?1e9:90;const x=at.x*innerWidth,y=at.y*innerHeight;
+ for(const T of targets()){const s=onScreen(T);if(!s)continue;const d=hypot(s[0]-x,s[1]-y);if(d<bd){bd=d;best=[T,s]}}
+ if(G.lock){if(!G.target||!targets().includes(G.target)||!onScreen(G.target))G.target=best?.[0];const s=G.target&&onScreen(G.target);if(s){at.x=s[0]/innerWidth;at.y=s[1]/innerHeight}}
+ else if(best&&!drag&&game.mode!='mypark'){const k=min(1,dt*6);at.x+=(best[1][0]/innerWidth-at.x)*k;at.y+=(best[1][1]/innerHeight-at.y)*k}}
+function shoot(x,y){if(G.busy||!G.on||G.t<READY||G.shotT<(S.auto?1/S.rate:.18)-1e-3||!G.cam)return;
  const cam=G.cam;if(x==null){x=at.x*innerWidth;y=at.y*innerHeight}const hit=pick(x,y);
  let to=hit&&hit.p;
  if(!to){const ry=1-2*y/innerHeight,rx=2*x/innerWidth-1,as=innerWidth/innerHeight;to=add(cam.eye,norm(add(add(cam.F,cam.R,(rx-cam.shift[0])*cam.tn*as),cam.U,(ry-cam.shift[1])*cam.tn)),20)}
  me.yaw=Math.atan2(to[0]-me.x,to[2]-me.z);G.shotT=0;play('shot');me.J=holdPose(me,G.legs);
  const g=gunFrame(me.J,me.character.dims.k),m=g.muzzle,F=g.f;
  for(let i=0;i<7;i++)part(add(m,F,i*.026),[0,0,0],i<3?[1,.95,.7]:[1,.5,.08],.065-i*.006,.07,{glow:1,jag:.6,g:0});
- for(let i=0;i<18;i++)part(m,add(mul(F,.15+random()*.8),[rnd(.35),.15+random()*.3,rnd(.35)]),[.78,.78,.8],.045,1.8+random()*1.5,{al:.5,soft:1,grow:.14,g:-.08});
+ for(let i=0;i<9;i++)part(m,add(mul(F,.15+random()*.8),[rnd(.35),.15+random()*.3,rnd(.35)]),[.85,.85,.87],.03,.7+random()*.6,{al:.2,soft:1,grow:.08,g:-.12});
  part(add(g.o,g.up,.05),add(mul(g.side,-1.6),[0,1.6,0]),[.85,.65,.25],.01,.9);
  if(!hit)return;thud();
  const T=hit.T,B=state(T),J=B.J||T.J,n=norm(sub(cam.eye,hit.p)),surf=add(hit.p,n,hit.r*.75),{R,t}=boneAt(J.bones,hit.bone),Ri=transpose(R),dir=norm([hit.p[0]-me.x,0,hit.p[2]-me.z]);
@@ -184,10 +212,12 @@ function drawFx(cam){const solid=[],glow=[];
 // ---------- buttons and gun editor
 const button=(text,css,fn)=>{const b=document.createElement('button');b.innerHTML=text;b.style.cssText='position:fixed;z-index:50;border-radius:50%;border:2px solid #fff8;background:#111c;color:#fff;font:700 13px sans-serif;touch-action:none;display:none;'+css;b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();fn()};document.body.append(b);return b};
 const toggle=button('<svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M2 6h20v5h-7l-1 2h-2l1 5-5 1-2-8H3z"/></svg>','right:12px;top:42%;width:54px;height:54px',async()=>{
- if(G.on){G.on=false;held=false;panel.hidden=true;toggle.style.background='#111c';if(game.mode!='mypark'){game.ball=createBall();game.handler.reset(1);game.phase='dribble';game.shot=game.drive=null}if(G.swapped){swapRoles();G.swapped=false}return}
+ if(G.on){G.on=false;held=false;panel.hidden=true;toggle.style.background='#111c';G.lock=false;paintLock();if(game.mode!='mypark'){if(G.pending){G.pending=false;oldEnd()}else if(G.floor&&!animating()&&game.phase=='dribble'){game.ball=createBall();game.handler.reset(1);game.shot=game.drive=null}}G.floor=null;if(G.swapped){swapRoles();G.swapped=false}return}
  await loadSound();if(typeof cpu!='undefined'&&cpu){swapRoles();G.swapped=true}
- G.on=true;G.t=0;G.shotT=9;toggle.style.background='#b22c';input.shoot=input.dunk=false;play('mag')});
+ G.on=true;G.floor=null;G.pending=false;G.t=0;G.shotT=9;toggle.style.background='#b22c';input.shoot=input.dunk=false;play('mag')});
 let held=false;
+const lock=button('AIM<br>LOCK','right:140px;bottom:70px;width:68px;height:68px',()=>{G.lock=!G.lock;G.target=null;paintLock()});
+function paintLock(){lock.style.background=G.lock?'#c80':'#111c'}
 const fire=button('FIRE','right:10px;bottom:48px;width:118px;height:118px;font-size:26px;background:#a11d',()=>{held=true;shoot()});
 addEventListener('pointerup',()=>held=false);addEventListener('pointercancel',()=>held=false);
 const gear=button('⚙','right:74px;top:calc(42% + 6px);width:40px;height:40px;font-size:20px',()=>panel.hidden=!panel.hidden);
@@ -203,32 +233,39 @@ addEventListener('pointerup',e=>{if(down&&G.on&&e.target===canvas&&hypot(e.clien
  if(!onBody&&s&&hypot(s[0]-e.clientX,s[1]-e.clientY)<20*S.size)panel.hidden=false;else shoot(e.clientX,e.clientY)}down=null},true);
 // ---------- hooks
 const oldUpdate=update,oldEnd=endPossession,oldDraw=fx.draw,oldStart=startMode,oldMenu=enterMenu;
-const off=()=>{G.on=false;G.swapped=false;held=false;panel.hidden=true;toggle.style.background='#111c';revive(rival)};
+const off=()=>{G.on=G.lock=G.pending=G.busy=false;G.floor=null;paintLock();G.swapped=false;held=false;panel.hidden=true;toggle.style.background='#111c';revive(rival)};
 startMode=m=>{off();revive(me);chunks.length=0;oldStart(m)};enterMenu=()=>{off();G.stains=[];oldMenu()};
-endPossession=(...a)=>{if(!rival.gs?.dead)return oldEnd(...a);game.phase='dribble';game.shot=game.drive=null;game.ball=createBall();game.handler.reset(1)};
+endPossession=(...a)=>{if(!rival.gs?.dead){if(G.on&&game.mode!='mypark'){G.pending=true;return}return oldEnd(...a)}G.floor=null;game.phase='dribble';game.shot=game.drive=null;game.ball=createBall();game.handler.reset(1)};
 update=dt=>{
  const live=game.mode!='menu',walk=game.mode=='mypark';toggle.style.display=live?'block':'none';
- fire.style.display=gear.style.display=aim.style.display=live&&G.on?'block':'none';if(!G.on)ring.style.display='none';
+ lock.style.display=fire.style.display=gear.style.display=aim.style.display=live&&G.on?'block':'none';if(!G.on)ring.style.display='none';
  $('pad').style.visibility=G.on?'hidden':'';
  if(!live)return oldUpdate(dt);
  G.t+=dt;G.shotT+=dt;
  for(const a of new Set([rival,...(window.npcList?.()||[])])){const B=a.gs;if(!B)continue;if(B.kick)B.kick.t+=dt;B.since=(B.since||0)+dt;if(B.dead?(B.t+=dt)>60:B.since>30){revive(a);continue}
   if(B.spurt>0&&B.J){B.spurt-=dt;const n=B.J.neck,u=norm(sub(n,B.J.chest));if(random()<.35*B.spurt/3)part(n,add(mul(u,1+random()),[rnd(.4),.3,rnd(.4)]),[.45,0,.01],.014,.7,{stain:random()<.2})}}
- if(G.on&&!walk){input.shoot=input.dunk=false;input.queue=null;game.clock+=dt;
+ G.busy=G.on&&!walk&&animating();
+ if(G.on&&!walk&&!G.busy){input.shoot=input.dunk=false;input.queue=null;game.clock+=dt;
   const back=norm([me.x,0,me.z-hoop[2]]),mv=add(mul(back,input.y),[back[2]*input.x,0,-back[0]*input.x]),sp=min(1,hypot(input.x,input.y))*2.4;
-  me.vx=mv[0]*sp;me.vz=mv[2]*sp;me.x+=me.vx*dt;me.z+=me.vz*dt;if(sp>.2)me.yaw=Math.atan2(mv[0],mv[2]);fx.step(dt)}
- else{const c=typeof clock!='undefined'?clock:null,d=rival.gs?.dead;if(d)game.freeze=1;oldUpdate(dt);if(c!=null&&d)clock=c}
+  me.vx=mv[0]*sp;me.vz=mv[2]*sp;me.x+=me.vx*dt;me.z+=me.vz*dt;
+  // the ball waits on the floor (a shot that already left keeps bouncing there)
+  if(game.phase=='flight')stepBall(game.ball,dt,[]);else game.ball.p=G.floor||(G.floor=[me.x+.6,BR,me.z+.2]);
+  fx.step(dt);net.step(dt,game.ball)}
+ else{if(G.on&&!walk){input.shoot=input.dunk=false;input.queue=null;G.floor=null}
+  const c=typeof clock!='undefined'?clock:null,d=rival.gs?.dead;if(d)game.freeze=1;oldUpdate(dt);if(c!=null&&d)clock=c}
  if(G.on){
-  // the park has already posed the walking legs this tick; elsewhere animate them here
-  const moving=hypot(me.vx,me.vz)>.25;me.phase=me.phase||0;
-  G.legs=walk?me.J:moving&&window.parkPose?{bones:window.parkPose(me,dt)}:null;
-  input.shoot=false;me.J=holdPose(me,G.legs);game.ball.p=[0,-60,0];
-  if(held&&S.auto)shoot();
+  if(G.busy){addGrip(me.J);G.rack=0}
+  else{assist(dt);
+   if(G.cam){const to=aimPoint(at.x*innerWidth,at.y*innerHeight);me.yaw=Math.atan2(to[0]-me.x,to[2]-me.z)}
+   const moving=hypot(me.vx,me.vz)>.25;me.phase=me.phase||0;
+   G.legs=moving&&window.parkPose?{bones:window.parkPose(me,dt)}:null;
+   input.shoot=false;me.J=holdPose(me,G.legs);if(walk)game.ball.p=[0,-60,0];
+   if(held&&S.auto)shoot()}
   const x=at.x*innerWidth,y=at.y*innerHeight,h=G.cam&&pick(x,y);aim.style.left=x+'px';aim.style.top=y+'px';ring.style.display=h?'block':'none';if(h){ring.style.left=h.s[0]+'px';ring.style.top=h.s[1]+'px'}}
  // your defender: once down he stays exactly where he fell
  if(walk){for(const T of targets())if(T.gs?.hits&&!T.gs.dead)flee(T,dt)}
  else if(hasDefender()&&rival.J&&(G.on||rival.gs)){const B=state(rival);if(B.dead){rival.x=B.x;rival.z=B.z;rival.vx=rival.vz=0;rival.J=body(rival)}
-  else{let base=rival.J.bones;if(G.on){if(B.hits)flee(rival,dt);else{rival.vx=rival.vz=0;rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z)}rival.phase=rival.phase||0;base=window.parkPose(rival,dt)}rival.J=body(rival,base)}}
+  else{let base=rival.J.bones;if(G.on&&!rival.rag&&!rival.ankle){if(B.hits)flee(rival,dt);else{rival.vx=rival.vz=0;rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z)}rival.phase=rival.phase||0;base=window.parkPose(rival,dt)}rival.J=body(rival,base)}}
  for(const c of chunks){if(c.p[1]>c.s*.5){c.v[1]-=8*dt;c.p=add(c.p,c.v,dt);c.a+=c.w*dt}else if(!c.down){c.down=1;c.p[1]=c.s*.4;G.stains.push({p:[c.p[0],.012+random()*.004,c.p[2]],r:c.s*1.6})}}
  for(const p of G.parts){p.t+=dt;p.v[1]-=p.g*dt;p.p=add(p.p,p.v,dt);if(p.p[1]<.015&&p.g>0){p.p[1]=.015;p.v=[0,0,0];if(p.stain){p.stain=0;G.stains.push({p:[p.p[0],.012+random()*.004,p.p[2]],r:p.chunk?.06:.035});G.stains=G.stains.slice(-80)}}}
  G.parts=G.parts.filter(p=>p.t<p.life)};
