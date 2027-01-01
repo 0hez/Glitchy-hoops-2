@@ -91,10 +91,11 @@ function drawNets(cam,map,off){const out=[],walking=game.mode=='mypark';
 function stand(x,z,yaw){const a=actor(x,z);return Object.assign(a,{yaw,phase:Math.random(),since:1})}
 // idle breathing, refreshed 10 times a second to stay cheap
 function idle(a,dt){a.since+=dt;if(!a.bones||a.since>=.1){a.bones=window.parkPose(a,Math.min(a.since,.2));a.since=Math.random()*.02}return a.bones}
+window.walkable=(x,z)=>{const[x0,x1,z0,z1]=window.parkApi.B;return x>x0&&x<x1&&z>z0&&z<z1&&!onCourt(x,z)};
 // wander: pick a spot off the courts, stroll there, pick another
 function roam(a,dt){let g=a.goal;const far=g&&Math.hypot(g[0]-a.x,g[1]-a.z);
  if(!g||far<.4){g=a.goal=free()}
- const d=Math.hypot(g[0]-a.x,g[1]-a.z)||1,v=1.1,x=a.x+(g[0]-a.x)/d*v*dt,z=a.z+(g[1]-a.z)/d*v*dt;
+ const d=Math.hypot(g[0]-a.x,g[1]-a.z)||1,v=a.gs?.hits?.7:1.1,x=a.x+(g[0]-a.x)/d*v*dt,z=a.z+(g[1]-a.z)/d*v*dt;
  if(onCourt(x,z)&&!onCourt(a.x,a.z)){a.goal=null;a.vx=a.vz=0}else{a.vx=(x-a.x)/(dt||1);a.vz=(z-a.z)/(dt||1);a.x=x;a.z=z;if(dt)a.yaw=Math.atan2(a.vx,a.vz)}
  return a.bones=window.parkPose(a,dt)}
 // ---------- which courts have a real player on them
