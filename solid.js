@@ -19,6 +19,6 @@ update=dt=>{base(dt);if(game.mode!='mypark'||selecting)return;
  const mine=document.body.classList.contains('mycourt'),src=mine?window.lodge:P.L;
  if(src!==key||mine!==court||(!mine&&P.L.length!==size)){key=src;court=mine;size=mine?0:P.L.length;collect(mine)}
  push();
- if(!mine)for(const a of window.npcList?.()||[]){const x=me.x-a.x,z=me.z-a.z,d=Math.hypot(x,z);if(d<.65&&d>1e-4){me.x=a.x+x/d*.65;me.z=a.z+z/d*.65}}};
+ if(!mine)for(const a of window.npcList?.()||[]){if(a.gs?.dead)continue;const x=me.x-a.x,z=me.z-a.z,d=Math.hypot(x,z);if(d<.65&&d>1e-4){me.x=a.x+x/d*.65;me.z=a.z+z/d*.65}}};
 window.solidBoxes=()=>boxes;
 })();

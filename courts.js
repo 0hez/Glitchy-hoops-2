@@ -91,6 +91,12 @@ function drawNets(cam,map,off){const out=[],walking=game.mode=='mypark';
 function stand(x,z,yaw){const a=actor(x,z);return Object.assign(a,{yaw,phase:Math.random(),since:1})}
 // idle breathing, refreshed 10 times a second to stay cheap
 function idle(a,dt){a.since+=dt;if(!a.bones||a.since>=.1){a.bones=window.parkPose(a,Math.min(a.since,.2));a.since=Math.random()*.02}return a.bones}
+// wander: pick a spot off the courts, stroll there, pick another
+function roam(a,dt){let g=a.goal;const far=g&&Math.hypot(g[0]-a.x,g[1]-a.z);
+ if(!g||far<.4){g=a.goal=free()}
+ const d=Math.hypot(g[0]-a.x,g[1]-a.z)||1,v=1.1,x=a.x+(g[0]-a.x)/d*v*dt,z=a.z+(g[1]-a.z)/d*v*dt;
+ if(onCourt(x,z)&&!onCourt(a.x,a.z)){a.goal=null;a.vx=a.vz=0}else{a.vx=(x-a.x)/(dt||1);a.vz=(z-a.z)/(dt||1);a.x=x;a.z=z;if(dt)a.yaw=Math.atan2(a.vx,a.vz)}
+ return a.bones=window.parkPose(a,dt)}
 // ---------- which courts have a real player on them
 function taken(){
  const set=new Set(),key=c=>c[0]+','+c[1],{map,off}=window.parkInfo(),now=performance.now();
@@ -129,13 +135,13 @@ function banner(a,cam,at){let e=bans.get(a);if(!e){e=el('div',{style:'position:f
 setInterval(()=>{for(const e of bans.values())if(performance.now()-e.seen>300)e.hidden=true},200);
 function drawWalkers(cam,dt,now){
  const{map,off}=window.parkInfo(),courts=window.parkApi.C;
- if(walkMap!=map){walkMap=map;anchors=[];walkers.forEach((a,i)=>{const[x,z,yaw]=place(i);Object.assign(a,{x,z,yaw,bones:null,feet:createFeet(x,z)})});
+ if(walkMap!=map){walkMap=map;anchors=[];walkers.forEach((a,i)=>{const[x,z,yaw]=place(i);Object.assign(a,{x,z,yaw,bones:null,goal:null,gs:null,feet:createFeet(x,z)})});
   for(const[id,g]of games)if(!id.startsWith(map+':')){g.p.forEach(a=>a.character.dispose());games.delete(id)}}
  while(walkers.length>want)walkers.pop().character.dispose();
  if(walkers.length<want&&now-built>=250){built=now;walkers.push(walker(walkers.length))}
  const i=courts.findIndex(q=>q[1]==off[0]&&q[2]==off[1]),th=game.mode=='mypark'?0:window.parkAngle(Math.max(0,i));
  const world=(x,z)=>{const[u,v]=spin(x-off[0],z-off[1],-th);return[u,v]};
- for(const a of walkers){const bones=idle(a,dt),[mx,mz]=world(a.x,a.z);
+ for(const a of walkers){const walk=()=>roam(a,dt),bones=window.npcPose?window.npcPose(a,walk):walk(),[mx,mz]=world(a.x,a.z);
   const m=Float32Array.from(bones),[ox,oz]=world(0,0);
   for(let k=0;k<240;k+=4){const[u,v]=spin(m[k],m[k+2],-th);m[k]=u;m[k+2]=v;if(k%16==12){m[k]+=ox;m[k+2]+=oz}}
   a.character.draw(cam,m);banner(a,cam,[mx,0,mz])}}
