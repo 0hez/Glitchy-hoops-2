@@ -114,6 +114,6 @@ addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=
 for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{if(drag?.moved)publish();drag=null},true);
 for(const n of['click','touchstart','touchmove'])addEventListener(n,e=>{if(mode=='labels'&&!mine(e)){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,passive:false});
 // add the Studio button inside the MOD menu
-const mod=[...document.querySelectorAll('button')].find(b=>b.textContent=='MOD');
-if(mod){mod.parentNode.id='stdock';const b=B('✨ Mod Studio',()=>{mod.click();begin('labels')});b.id='stgo';b.style.background='linear-gradient(135deg,#7c3aed,#db2777)';b.style.color='#fff';mod.nextSibling.prepend(b)}
+const mod=$('modbtn');
+if(mod){mod.parentNode.id='stdock';const b=B('✨ Mod Studio',()=>{mod.click();begin('labels')});b.id='stgo';b.style.cssText='width:100%;margin-top:10px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff';$('modsheet').firstChild.after(b)}
 })();
