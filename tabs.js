@@ -29,7 +29,7 @@ const draw=()=>{const t=tiles[at],n=t.querySelector('b').textContent,[tags,desc]
 const pick=i=>{at=(i+tiles.length)%tiles.length;[...nav.children].forEach((b,j)=>b.classList.toggle('on',j==at));sec.classList.add('out');setTimeout(draw,160)};
 tiles.forEach((t,i)=>nav.append(el('button',{type:'button',textContent:t.querySelector('b').textContent,onclick:()=>pick(i)})));
 document.body.append(el('div',{id:'gm'},el('div',{className:'brand'},el('b',{textContent:'GH '}),'HOOPS'),nav,sec));pick(0);
-const inMenu=()=>document.body.classList.contains('inmenu')&&!$('gate')&&$('panel').hidden;
+const inMenu=()=>document.body.classList.contains('inmenu')&&!$('gate')&&$('panel').hidden&&(!$('rep')||$('rep').hidden);
 addEventListener('keydown',e=>{if(!inMenu())return;if(e.key=='ArrowLeft')pick(at-1);if(e.key=='ArrowRight')pick(at+1);if(e.key=='Enter'){e.preventDefault();enter()}});
 let was=[];(function pad(){const g=navigator.getGamepads?.()[0];if(g){const hit=i=>g.buttons[i]?.pressed&&!was[i];if(inMenu()){if(hit(4)||hit(14))pick(at-1);if(hit(5)||hit(15))pick(at+1);if(hit(0))enter()}was=g.buttons.map(b=>b.pressed)}requestAnimationFrame(pad)})();
 })();

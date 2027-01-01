@@ -31,7 +31,7 @@ const squared=()=>{const dx=rival.x-me.x,dz=rival.z-me.z,hx=hoop[0]-me.x,hz=hoop
 // ---------- hooks used by versus.js
 window.DEF={
  intense:()=>intense(),locked:()=>S.land>0||S.stumble>0,
- stance:a=>{if(!intense())return false;a.stanceW=.55;a.stanceF=.08;return true},
+ stance:a=>{a.stanceW=intense()?.66:.6;a.stanceF=.04;return true},
  // returns true when it has moved the defender itself
  move(a,dt,want){
   const held=intense(),busy=S.plant>0||S.stumble>0||S.whiff>0||S.land>0;
@@ -45,7 +45,7 @@ window.DEF={
 // ---------- procedural stance, hands-up, stumble and hip-ride, layered on any pose
 const rigPose=toRigPose;
 toRigPose=(a,pose,jump,yaw,feet)=>{
- const def=a===rival&&active()&&!a.rag&&!a.ankle,off=a===me&&S.clamp>0;
+ const def=a===rival&&active()&&!a.rag&&!a.ankle&&!(a.act&&a.act.type=='block'),off=a===me&&S.clamp>0;
  if(def||off){const k=a.character.dims.k,b=[...pose.b];let h=pose.h;
   if(off){b[3]+=.18*S.clamp;b[4]+=.22*S.clamp*S.side;b[5]+=.55*S.clamp*S.side}
   else{const c=S.crouch,st=sat(S.stumble/C.stumbleTime),r=S.raise;
