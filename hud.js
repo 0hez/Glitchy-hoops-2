@@ -4,7 +4,9 @@
 const css=document.createElement('style');css.textContent=`.gbtn{display:none!important}
 #ghbar{position:fixed;z-index:48;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);display:flex;gap:6px}#ghbar[hidden],#rep[hidden]{display:none}
 #ghbar button{white-space:nowrap;border:2px solid #fff8;border-radius:12px;background:#000c;color:#fff;font:800 13px system-ui;padding:9px 12px;touch-action:manipulation}
-body.nohud button:not(#eye),body.nohud #pad,body.nohud #dpad,body.nohud #run,body.nohud #walkcam{visibility:hidden!important}
+body.nohud button:not(#eye),body.nohud #dpad,body.nohud #run,body.nohud #walkcam,body.nohud #top,body.nohud #score,body.nohud #info,body.nohud #stam,body.nohud #hint,body.nohud #sb,body.nohud #dinfo,body.nohud #rides,body.nohud #defs,body.nohud #stdock,body.nohud #pin,body.nohud .tag,body.nohud .ntag,body.nohud .gn,body.nohud #pname{visibility:hidden!important}
+html body.nohud #pad button[data-a=shoot],html body.nohud #pad button[data-a=dunk]{visibility:visible!important}
+body.nohud #eye{opacity:.55}
 #rep{position:fixed;inset:0;z-index:57;overflow:auto;color:#fff;font:700 13px system-ui;background:#151922;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 16px)}
 #rep header{display:flex;justify-content:space-between;align-items:center;font-size:20px}#rep header button{border:0;border-radius:6px;background:#e0243a;color:#fff;font:800 13px system-ui;padding:9px 16px}
 #rep h3{margin:14px 0 8px;font-size:15px;text-align:center;background:#07090d;padding:8px}

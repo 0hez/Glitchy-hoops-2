@@ -117,3 +117,30 @@ for(const n of['click','touchstart','touchmove'])addEventListener(n,e=>{if(mode=
 const mod=$('modbtn');
 if(mod){mod.parentNode.id='stdock';const b=B('✨ Mod Studio',()=>{mod.click();begin('labels')});b.id='stgo';b.style.cssText='width:100%;margin-top:10px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff';$('modsheet').firstChild.after(b)}
 })();
+
+// ---------- Mod Studio and MOD tools: small boxes that can be dragged around and folded away
+(()=>{
+const css=document.head.appendChild(document.createElement('style'));
+css.textContent=`html body #studio,html body #modsheet{left:8px;top:calc(env(safe-area-inset-top,0px) + 110px);right:auto;bottom:auto;width:min(270px,72vw);max-width:none;max-height:34vh;margin:0;box-sizing:border-box;overflow-y:auto}
+.fhandle{display:flex;flex:0 0 100%;justify-content:space-between;align-items:center;gap:8px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;font:900 13px system-ui}
+#studio .fhandle button,#modsheet .fhandle button{min-height:32px;min-width:38px}
+#studio.folded,#modsheet.folded{max-height:none;overflow:hidden}#studio.folded>:not(.fhandle),#modsheet.folded>:not(.mhead){display:none!important}`;
+function float(box,key,title){
+ let at=null,grab=null;try{at=JSON.parse(localStorage.getItem(key))}catch{}
+ const put=()=>{if(!at||!box.offsetWidth)return;at.x=Math.max(0,Math.min(innerWidth-box.offsetWidth,at.x));at.y=Math.max(0,Math.min(innerHeight-48,at.y));
+  box.style.setProperty('left',at.x+'px','important');box.style.setProperty('top',at.y+'px','important')};
+ const fold=document.createElement('button');fold.type='button';fold.textContent='–';
+ fold.onclick=()=>{fold.textContent=box.classList.toggle('folded')?'+':'–';put()};
+ let head=box.querySelector('.mhead');
+ if(head){head.classList.add('fhandle');head.insertBefore(fold,head.lastChild)}
+ else{head=document.createElement('div');head.className='fhandle';const name=document.createElement('span');name.textContent='✥ '+title;head.append(name,fold)}
+ // the studio redraws its contents, so put the drag bar back on top each time
+ const keep=()=>{if(!box.contains(head))box.prepend(head)};keep();
+ new MutationObserver(()=>{keep();put()}).observe(box,{childList:true,attributes:true,attributeFilter:['hidden']});
+ head.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();const r=box.getBoundingClientRect();grab=[e.clientX-r.left,e.clientY-r.top];head.setPointerCapture(e.pointerId)});
+ head.addEventListener('pointermove',e=>{if(!grab)return;at={x:e.clientX-grab[0],y:e.clientY-grab[1]};put()});
+ head.onpointerup=head.onpointercancel=()=>{grab=null;try{localStorage.setItem(key,JSON.stringify(at))}catch{}};
+ addEventListener('resize',put);put()}
+float(document.getElementById('studio'),'ghh-studio-at','Mod Studio');
+const sheet=document.getElementById('modsheet');if(sheet)float(sheet,'ghh-mod-at','MOD TOOLS');
+})();
