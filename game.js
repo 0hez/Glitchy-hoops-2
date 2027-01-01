@@ -48,7 +48,7 @@ function startDrive(kind){
  const lean=aimingRim()?clamp(input.x,-1,1):0,shift=lean*(dunk?.22:.55);end[0]+=away[2]*shift;end[1]-=away[0]*shift;
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.slide=null;game.shot=null;game.phase=kind;me.spin=0;me.back=0;
  const own=!(typeof cpu!='undefined'&&cpu),picks=own?myDunks():[];
- game.drive={da:DA+.09*max(0,dist-2.4),g:.14,style:picks.length?picks[random()*picks.length|0]:own&&DUNKS[me.profile.animations.dunk]?me.profile.animations.dunk:((l)=>l[random()*l.length|0])(Object.keys(DUNKS)),far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:me.x<-1.2?-1:me.x>1.2?1:abs(lean)>.25?Math.sign(lean):dunk?1:me.x<-.25?-1:me.x>.25?1:me.vx>0?-1:1,two:!dunk&&random()<.4,lane:me.x<-1.2?-1:me.x>1.2?1:0,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):max(.13,(dist-4.2)/6),air:dunk?.5+.075*td:.36+.075*min(dist,4.2),cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
+ game.drive={da:DA+.09*max(0,dist-2.4),g:.14,style:picks.length?picks[random()*picks.length|0]:own&&DUNKS[me.profile.animations.dunk]?me.profile.animations.dunk:((l)=>l[random()*l.length|0])(Object.keys(DUNKS)),far,boost:.25+.09*td,kind,u:0,from:ballLocal(),start:[me.x,me.z],takeoff,end,done:false,side:kind=='layup'?(abs(me.vx)>.6?Math.sign(me.vx):me.x<0?-1:1):me.x<-1.2?-1:me.x>1.2?1:abs(lean)>.25?Math.sign(lean):dunk?1:me.x<-.25?-1:me.x>.25?1:me.vx>0?-1:1,two:!dunk&&random()<.4,lane:me.x<-1.2?-1:me.x>1.2?1:0,t:0,run:dunk?max(0,dist-td)/clamp(approachSpeed(),4,7):max(.13,(dist-4.2)/6),air:dunk?.5+.075*td:.36+.075*min(dist,4.2),cine:dunk&&random()<.33};me.stamina=max(0,me.stamina-(dunk?.16:.07))}
 function tryDunk(){const d=hypot(me.x-hoop[0],me.z-hoop[2]);
  if(d>DUNK_RANGE)flash('Get closer to dunk');else if(attr('dunk')<70)flash('Needs 70 Driving Dunk');else if(me.stamina<.15)flash('Too tired to dunk');else startDrive('dunk')}
 function startAttack(){
@@ -238,7 +238,7 @@ function updatePlayer(dt){me.cap=null;
    if(d.fell)d.push=min(.9,(d.push||0)+dt*6);const back=(d.push||0)+.42*recoil+.22*clamp((d.u-SLAM)/.15,0,1),n=norm([hoop[0]-d.takeoff[0],0,hoop[2]-d.takeoff[1]]);q[0]-=n[0]*back;q[2]-=n[2]*back}
   const vk=running?1:.25;me.vx=(q[0]-me.x)/dt*vk;me.vz=(q[2]-me.z)/dt*vk;me.x=q[0];me.z=q[2];me.yaw=Math.atan2(hoop[0]-me.x,hoop[2]-me.z);me.vyaw=0;
   const f=dunk?dunkFrame(d.style,D,d.u,d.from,d.blocked,d.boost):layupFrame(D,d.u,d.from,d.side);pose=f.pose;if(recoil){pose={...pose,b:pose.b.slice()};pose.b[3]-=.32*recoil}jump=f.jump;d.jump=jump;key=d.kind;legs=running?null:f.legs;
-  posterize();if(d.t<.03)flash(dunk?DUNKS[d.style].name:d.style,'#ffb347');
+  posterize();if(d.t<.03)flash(dunk?DUNKS[d.style].name:window.layupName?.()||'Layup','#ffb347');
   if(!d.done){game.ball.p=toWorld(me,f.ball);if(dunk&&d.u>=SLAM)slam();else if(!dunk&&d.u>=LAYUP_RELEASE)layupRelease()}
   if(!dunk&&d.done&&d.u>=.92){d.u=1; // feet down: hand control straight back, keeping momentum
    const m=d.drift,n=norm([d.start[0]-hoop[0],0,max(.35,d.start[1]-hoop[2])]),steer=hypot(m[2],m[3])>.3;
@@ -279,8 +279,8 @@ function updatePlayer(dt){me.cap=null;
  if(legs)placeLegs(me,D,legs,jump);
  const rq=toRigPose(me,pose,jump,yawAdd,me.feet);me.J=solveSkeleton(D,rq);
  // dunks: the ball rides in the palm of the dunking hand
- const dd=game.drive;if(dd&&dd.kind=='dunk'&&!dd.done){const h=rq.arms[0],f=norm(h.finger),p=norm(sub(h.palm,mul(f,dot(f,h.palm))));
-  game.ball.p=mix3(game.ball.p,add(add(me.J.arms[0][2],f,.07),p,BR+.018),smooth((dd.u-.2)/.16))}
+ const dd=game.drive;if(dd&&dd.kind=='dunk'&&!dd.done){const i=dd.side<0&&dd.style!='russ'?1:0,h=rq.arms[i],f=norm(h.finger),p=norm(sub(h.palm,mul(f,dot(f,h.palm))));
+  game.ball.p=mix3(game.ball.p,add(add(me.J.arms[i][2],f,.07),p,BR+.018),smooth((dd.u-.2)/.16))}
  // crouch cross: the ball sits in the palm whenever that hand has it
  const gr=game.handler.grab;if(game.phase=='dribble'&&gr){const h=rq.arms[gr.i],f=norm(h.finger),p=norm(sub(h.palm,mul(f,dot(f,h.palm)))),at=add(add(me.J.arms[gr.i][2],f,.07),p,BR+.018);
   if(gr.held){game.grabOff=sub(at,game.ball.p);game.ball.p=at}else if(game.grabOff)game.ball.p=add(game.ball.p,game.grabOff,1-smooth(gr.k));

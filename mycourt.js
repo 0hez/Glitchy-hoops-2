@@ -5,7 +5,7 @@ const BTN='position:fixed;z-index:30;padding:8px 14px;border-radius:16px;border:
 document.head.insertAdjacentHTML('beforeend','<style>body.mycourt #score,body.mycourt sb,body.mycourt #sb,body.mycourt .sb{display:none!important}body.inmenu #phbtn,body.inmenu #bopen{display:none!important}.tag.cpu,.tag.cpu *{background:none!important;border:0!important;box-shadow:none!important;animation:none!important}.tag.cpu::before,.tag.cpu::after{content:none!important}.tag.cpu>:not(span){display:none!important}</style>');
 const shoot=make('button','Shoot Around',BTN+'right:10px;top:40%',()=>shootaround());
 const leave=make('button','Leave',BTN+TOP+'left:10px',()=>gym());
-const vs=make('button','Add Defender',BTN+TOP+'right:10px',()=>{vsCpu?window.myCourtPlay('shoot'):window.mcGame()});
+const vs=make('button','Add Defender',BTN+TOP+'right:10px',()=>{window.mcDef=!window.mcDef;if(window.mcDef){rival.rag=rival.ankle=null;rival.stun=0;rival.place(me.x*.5,me.z-1.6,0)}});
 const SIGN='position:fixed;z-index:25;transform:translate(-50%,-100%);padding:4px 12px;background:#111c;color:#6ef;border:2px solid #6ef;border-radius:8px;font:800 14px sans-serif;pointer-events:none';
 const signs=[0,1,2].map(()=>make('div','MY COURT',SIGN));
 const film=make('div','','position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;color:#fff;font:900 36px sans-serif;pointer-events:none;background:radial-gradient(#6ef,#013 60%,#000)');
@@ -38,7 +38,7 @@ update=dt=>{if(on&&!menu&&game.mode!=(vsCpu?'park':shooting?'practice':'mypark')
  if(on&&shooting&&!vsCpu&&typeof cpu!='undefined'&&cpu){cpu=false;game.ball=createBall();game.phase='dribble';game.shot=null;game.handler.reset(1);rival.place(me.x*.5,me.z-1.6,0)}
  const walk=game.mode=='mypark';spots=walk&&!on?places():[];
  shoot.hidden=true;leave.hidden=!on||!shooting||menu;vs.hidden=leave.hidden;
- vs.textContent=vsCpu?'Remove Defender':'Add Defender';
+ vs.textContent=window.mcDef?'Remove Defender':'Add Defender';
  if(!walk){signs.forEach(e=>e.hidden=true);return}
  const list=on?[[9,-6]]:spots,hit=list.find(p=>Math.hypot(me.x-p[0],me.z-p[1])<1),near=!!hit;
  if(!near)armed=true;else if(armed&&!warp){armed=false;on?portal('MY PARK',()=>{startMode('mypark');selecting=false;sel.hidden=true}):portal('MY COURT',gym);warp.dir=me.z>hit[1]?-1:1}};
