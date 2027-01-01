@@ -1,7 +1,7 @@
 'use strict';
-// Controller extras: menu navigation, size-up and right-stick moves for non-mocap packages
+// Controller extras: menu navigation (right-stick moves live in mocap_dribble.js)
 (()=>{
-const was=[];let cursor=false,at=null,held=0,flick=false;
+const was=[];let cursor=false,at=null,held=0;
 const style=document.createElement('style');style.textContent='.padfocus{outline:4px solid #ffd23f!important;outline-offset:2px}';document.head.append(style);
 const usable=()=>[...document.querySelectorAll('button,select')].filter(b=>{if(b.disabled)return false;const r=b.getBoundingClientRect();if(!r.width||!r.height)return false;
  const x=r.left+r.width/2,y=r.top+r.height/2;if(x<0||x>innerWidth||y<0||y>innerHeight){return !!b.closest('#sel,#spot,#pbody')}const t=document.elementFromPoint(x,y);return t===b||b.contains(t)});
@@ -21,17 +21,13 @@ function tick(now){requestAnimationFrame(tick);
   if((dx||dy)&&now>held){move(dx,dx?0:dy);held=now+220}else if(!dx&&!dy)held=0;
   if(hit(0)){if(at&&usable().includes(at)){at.click();cursor=false}else focus(usable()[0])}
   if(hit(1)){cursor=false;usable().find(b=>b.dataset.a==='back'||/^(back|close|stay here)/i.test(b.textContent.trim()))?.click()}
- }else{focus(null);
-  if(hit(4))input.sizeUp=true;
-  if(DATA.anims.dribbleStyle[me.profile.animations.dribbleStyle]?.pack!=='mc'){
-   const x=g.axes[2],y=g.axes[3],r=Math.hypot(x,y);
-   if(r>.6&&!flick){flick=true;input.queue=Math.abs(x)>Math.abs(y)?'cross':y<0?'hesi':window.padDown||'behind'}else if(r<.35)flick=false}}
+ }else focus(null);
  for(let i=0;i<g.buttons.length;i++)was[i]=down(i)}
 requestAnimationFrame(tick);
-// ---------- controller settings: swap action buttons and pick the right-stick-down move
-const NAMES=['Cross ✕','Circle ○','Square □','Triangle △','L1','R1','L2','R2'],ACTIONS=[['Shoot / steal',2],['Dunk / block',3],['Sprint',7],['Size-up',4]];
+// ---------- controller settings: swap action buttons
+const NAMES=['Cross ✕','Circle ○','Square □','Triangle △','L1','R1','L2','R2'],ACTIONS=[['Shoot / steal',2],['Dunk / block',3],['Sprint',7]];
 let set={};try{set=JSON.parse(localStorage.getItem('ghh-pad'))||{}}catch{}
-const apply=()=>{window.padDown=set.down||'';window.padMap=set.rs||{}},save=()=>{apply();try{localStorage.setItem('ghh-pad',JSON.stringify(set))}catch{}};apply();
+const save=()=>{try{localStorage.setItem('ghh-pad',JSON.stringify(set))}catch{}};
 const real=navigator.getGamepads?.bind(navigator);
 if(real)navigator.getGamepads=()=>[...real()].map(p=>{if(!p||game.mode==='menu'||cursor)return p;const b=[...p.buttons];
  for(const[,i]of ACTIONS)if(set[i]!=null)b[i]=p.buttons[set[i]];return{connected:p.connected,axes:p.axes,buttons:b}});
@@ -42,8 +38,6 @@ box.style.cssText='position:fixed;z-index:71;left:16px;right:16px;top:8%;max-hei
 const row=(label,opts,value,pick)=>{const s=el_('select',{});for(const[v,n]of opts)s.append(el_('option',{value:v,textContent:n}));s.value=value;s.onchange=()=>{pick(s.value);save()};
  const l=el_('label',{textContent:label+' '});l.style.cssText='display:flex;justify-content:space-between;margin:10px 0';l.append(s);return l};
 open_.onclick=()=>{box.replaceChildren(...ACTIONS.map(([n,i])=>row(n,NAMES.map((x,k)=>[k,x]),set[i]??i,v=>set[i]=+v)),
- row('Right stick down',[['','Default (crouch cross)'],['cross','Crossover'],['between','Between legs'],['behind','Behind back'],['hesi','Hesi']],set.down||'',v=>set.down=v),
- ...[['-2','Right stick up'],['4','Flick to off hand'],['0','Flick to ball hand']].map(([k,n])=>row(n,[['','2K default'],['cross','Crossover'],['between','Between legs'],['behind','Behind back'],['inout','In and out'],['spin','Spin'],['drop','Drop'],['snatch','Snatch back']],set.rs?.[k]||'',v=>(set.rs??={})[k]=v)),
  el_('button',{textContent:'Done',onclick:()=>box.hidden=true}));box.hidden=false};
 document.body.append(open_,box);
 setInterval(()=>{open_.hidden=game.mode!=='menu'},300);

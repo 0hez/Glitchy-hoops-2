@@ -293,16 +293,15 @@ for(const type of['pointerup','pointercancel'])document.addEventListener(type,e=
  if(type!=='pointerup')return;finish(p);
  if(!p.used&&!p.done&&performance.now()-p.t<260){const now=performance.now();if(now-lastTap<320){act('tap');lastTap=0}else lastTap=now}},true);
 // ---------- controller (PS5 and other standard gamepads), laid out like NBA 2K
-const was=[],rs={on:false,fired:false,a:0,turn:0,x:0,y:0,t:0};let stick=false,boost=false;
-// 2K reads the right stick by which hand has the ball; these are written for the right hand and mirrored for the left
-function proStick(x,y,r2){
- const right=S.m&&S.m.id!=='idle'?(S.mir?1-S.m.to:S.m.to)===0:game.handler.hand===1;if(!right)x=-x;
- const a=Math.round(Math.atan2(y,x)/(PI/4));
- const own=!r2&&window.padMap?.[a===-4?4:a];if(own)return play(own);
- if(r2&&a===3)return play('behind');
- if(r2&&a===2)return play(window.padDown||'crouch');
- if(r2)return play(a===1||a===3?'snatch':a===-2?'lunge':'wide');
- play({0:'drop',1:'snatch',2:window.padDown||'crouch',3:'behind','4':'cross','-4':'cross','-1':'inout','-2':'inout','-3':'cross'}[a]||'between')}
+const was=[],rs={on:false,fired:false,a0:0,a:0,turn:0,mark:0,x:0,y:0,t:0};let stick=false,boost=false;
+// the right stick does what a swipe does: same gestures, same moves you picked for them
+const spinMove=()=>mine()&&(is4()?'full_spin':(list().find(m=>/^spin$/i.test(m[1]))||list().find(m=>/spin/i.test(m[1]))||[])[0]);
+function stickMove(){
+ const turn=rs.turn,spun=Math.abs(turn),off=(a,b)=>Math.abs(Math.atan2(sin(a-b),cos(a-b)));
+ // 12 o'clock round to 6 o'clock, counter-clockwise (screen y points down, so that turn is negative)
+ if(turn<=-PI*.75&&spun<PI*1.35&&off(rs.a0,-PI/2)<PI*.3&&off(rs.a,PI/2)<PI*.3){const id=spinMove();return id?play(id):act('circle')}
+ if(spun>=PI*1.35)return act('circle');
+ if(spun<PI*.8)flick(rs.x,rs.y)}
 function pad2k(){requestAnimationFrame(pad2k);
  const g=[...(navigator.getGamepads?.()||[])].find(p=>p&&p.connected&&p.axes.length>=4);if(!g)return;
  const down=i=>!!g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.4),hit=i=>down(i)&&!was[i],up=i=>!down(i)&&was[i];
@@ -313,15 +312,13 @@ function pad2k(){requestAnimationFrame(pad2k);
   if(hit(2)){if(def)doSteal();else input.shoot=true}if(up(2))input.shoot=false;
   if(hit(3)){if(def)doBlock();else input.dunk=true}
   const x=g.axes[2],y=g.axes[3],r=hypot(x,y),now=performance.now();
-  if(mine()){
-   if(!rs.on&&r>.6)Object.assign(rs,{on:true,fired:false,a:Math.atan2(y,x),turn:0,x,y,t:now});
-   else if(rs.on){
-    if(r>.6){const a=Math.atan2(y,x);rs.turn+=Math.atan2(sin(a-rs.a),cos(a-rs.a));rs.a=a;rs.x=x;rs.y=y}
-    const spun=Math.abs(rs.turn);
-    // circle = spin, quarter circle = half spin, flick = the move for that direction
-    if(!rs.fired&&spun>=PI*1.1){play('spin');rs.fired=true}
-    else if(!rs.fired&&(r<.35||(spun<.3&&now-rs.t>130))){if(spun>=PI*.38)play('turn');else proStick(rs.x,rs.y,down(7));rs.fired=true}
-    if(r<.35)rs.on=false}}}
+  if(hit(11))act('tap'); // R3 = double tap
+  if(!rs.on){if(r>.6){const a=Math.atan2(y,x);Object.assign(rs,{on:true,fired:false,a0:a,a,turn:0,mark:0,x,y,t:now})}}
+  else{
+   if(r>.6){const a=Math.atan2(y,x),d=Math.atan2(sin(a-rs.a),cos(a-rs.a));rs.turn+=d;rs.a=a;rs.x=x;rs.y=y;if(Math.abs(rs.turn-rs.mark)>.15){rs.mark=rs.turn;rs.t=now}}
+   // a full circle goes at once; anything else when you let go or stop moving the stick
+   if(!rs.fired&&(Math.abs(rs.turn)>=PI*1.6||r<.35||now-rs.t>220)){stickMove();rs.fired=true}
+   if(r<.35)rs.on=false}}
  for(let i=0;i<g.buttons.length;i++)was[i]=down(i)}
 pad2k();
 // R2 sprints
