@@ -56,7 +56,7 @@ function startAttack(){
  const dist=hypot(me.x,me.z-hoop[2]);
  if(dist>.6&&(aimingRim()?dist<STICK_RANGE:dist<(window.sprint?DRIVE_RANGE:5)&&approachSpeed()>1)){startDrive('layup');return}
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.slide=null;
- game.contest=contestAmount();const st=shotStyle(me.profile.animations,true);
+ game.contest=contestAmount();const st=shotStyle(me.profile.animations,hypot(me.x,me.z-hoop[2])>6.6&&window.backflipMove?.on());
  game.phase='shot';game.shot={u:0,st,from:ballLocal(),released:false,window:greenWindow(),result:null};me.stamina=max(0,me.stamina-.07)}
 function release(){
  const s=game.shot,b=game.ball,m=meterAt(max(0,s.mt-.015)),ok=meterAt(s.mt)>=1-s.window||m>=1-s.window,e=ok?0:(s.mt<METER_T?-1:1)*(1-s.window-m)*.4,dist=hypot(me.x,me.z-hoop[2]),contest=contestAmount();game.contest=contest;
