@@ -16,9 +16,9 @@ const P=[
  ['Power Two-Foot',[0,1.05,.26],[.1,1.65,.14],[.12,-.04,.4],-1,0,0,.12,true]];
 const get=()=>{try{return localStorage.getItem('ghh.lay')||'mix'}catch{return'mix'}};
 window.layupRow=(slot,chooser,changed)=>{const list=[['mix','All 10 mixed'],...P.map((p,i)=>[String(i),p[0]]),['classic','Classic']];
- return slot('Layup package',(list.find(l=>l[0]==get())||list[0])[1],()=>chooser('Layup package',()=>list,get,id=>{try{localStorage.setItem('ghh.lay',id)}catch{}changed()}))};
+ return slot('Layup package',(list.find(l=>l[0]==get())||list[0])[1],()=>{window.pvLay=null;setPreview('layup');chooser('Layup package',()=>list,get,id=>{try{localStorage.setItem('ghh.lay',id)}catch{}changed();window.pvLay=id;setPreview('layup')})})};
 const base=layupFrame,flip=v=>[-v[0],v[1],v[2]],turned=h=>({w:flip(h.w),f:flip(h.f),n:flip(h.n),pole:h.pole&&flip(h.pole)});
-layupFrame=(D,u,from,side)=>{const d=game.drive,pick=get();if(!d||pick=='classic'||(typeof cpu!='undefined'&&cpu))return base(D,u,from,side);
+layupFrame=(D,u,from,side)=>{const menu=game.mode=='menu',d=menu?game.preview:game.drive,pick=menu&&window.pvLay!=null?window.pvLay:get();if(!d||pick=='classic'||(typeof cpu!='undefined'&&cpu))return base(D,u,from,side);
  d.pkg??=pick=='mix'?random()*P.length|0:+pick;const[name,a,b,c,palm,twist,tilt,lean,two,euro]=P[d.pkg]||P[0];
  const k=D.k,f=base(D,u,flipFrom(from,side),1),jump=f.jump,hip=f.pose.b[0],lift=jump-hip,w=sin(PI*clamp((u-.22)/.66,0,1));
  const ball=keyedV([[0,flipFrom(from,side)],[.2,[.22,1.04*k-hip,.3]],[.4,[a[0],a[1]*k-hip,a[2]]],[.54,[b[0],b[1]*k+lift,b[2]]],[LAYUP_RELEASE,[c[0],D.reach+lift+c[1],c[2]]]],u);
@@ -35,4 +35,6 @@ layupFrame=(D,u,from,side)=>{const d=game.drive,pick=get();if(!d||pick=='classic
 // the start point arrives in real coordinates; author space is right-handed
 function flipFrom(v,side){return side<0?flip(v):v}
 window.layupName=()=>P[game.drive?.pkg]?.[0]||'Layup';
+// keep the player visible above any open list
+document.head.insertAdjacentHTML('beforeend','<style>#pick{max-height:44%!important}</style>');
 })();

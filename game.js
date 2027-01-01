@@ -331,10 +331,11 @@ function updateMenu(dt){
   if(pv.kind=='sizeup'&&!game.sizeQueue.length&&!game.handler.queue.length&&game.handler.name=='cycle'&&pv.t>.8){game.sizeQueue=[...DATA.anims.sizeUp[an.sizeUp].moves];pv.t=-1}
   if(pv.kind=='dribble'&&game.handler.name=='cycle'&&!game.handler.queue.length&&pv.t>1.2){game.handler.queue=['cross'];pv.t=0}
   const r=dribbleStep(dt,me.profile);pose=r.pose;events=r.events}
- else if(pv.kind=='shot'){const st=shotStyle(an),u=(pv.t%(st.len+.7))/st.len;
+ else if(pv.kind=='shot'){const st=shotStyle($('pick')&&/^release/.test(window.pvShow)?{...an,releaseBlend:window.pvShow=='release1'?0:1}:an),u=(pv.t%(st.len+.7))/st.len;
   if(u<1){const f=shotFrame(st,D,u,[.35,1,.3]);pose=f.pose;jump=f.jump;legs=f.legs;if(u>.36&&u<.88)air=jump;game.ball.p=toWorld(me,u<.66?f.ball:[.14,st.relU*k+(u-.66)*3,st.relF+(u-.66)*4])}
   else{pose=relaxedPose(k,0,game.clock);game.ball.p=toWorld(me,[.35,1,.3])}}
- else if(pv.kind=='dunk'){const u=min(1,(pv.t%(DUNK_T+.6))/DUNK_T),f=dunkFrame(an.dunk,D,u,[.35,1,.3]);pose=f.pose;jump=f.jump*.45;legs=f.legs;game.ball.p=toWorld(me,u<SLAM?f.ball:[.05,max(BR,hoop[1]-(u-SLAM)*9),.45])}
+ else if(pv.kind=='dunk'){const u=min(1,(pv.t%(DUNK_T+.6))/DUNK_T),f=dunkFrame(window.pvDunk||an.dunk,D,u,[.35,1,.3]);pose=f.pose;jump=f.jump*.45;legs=f.legs;game.ball.p=toWorld(me,u<SLAM?f.ball:[.05,max(BR,hoop[1]-(u-SLAM)*9),.45])}
+ else if(pv.kind=='layup'){const u=min(1,(pv.t%(LAYUP_T+.7))/LAYUP_T),f=layupFrame(D,u,[.35,1,.3],1),o=max(0,u-LAYUP_RELEASE);pose=f.pose;jump=f.jump*.6;legs=f.legs;game.ball.p=toWorld(me,[f.ball[0],f.ball[1]+o*2,f.ball[2]+o*1.5])}
  else if(pv.kind=='crawl'){const W=window.clipFrame(CRAWL,D,(pv.t/.8)%1);pose=W.pose;legs=W.legs;game.ball.p=[.9,BR,1.4]}
  else if(pv.kind=='celebrate'){const t=pv.t%(CELEBRATE_T+.4),kind=an.celebration=='auto'?'goggles':an.celebration,c=celebratePose(kind,D,min(t,CELEBRATE_T),relaxedPose(k,0,game.clock));pose=c[0];yawAdd=c[1];game.ball.p=[.9,BR,1.4]}
  else{const p=idlePose(k,game.clock);pose=p;game.ball.p=toWorld(me,p.ballLocal);game.ball.spin=mmul(axisAngle(UP,11*dt),game.ball.spin)}
