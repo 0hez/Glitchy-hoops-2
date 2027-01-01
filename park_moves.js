@@ -44,10 +44,7 @@ addEventListener('load',()=>{
  if(window.CFG)CFG.chargeClothes=true;
  for(const s of Object.values(DATA.clothing))for(const x of Object.values(s))if(x.price)x.price*=8;
  const green=onGreen;onGreen=()=>{green();if(on&&game.shot&&!game.drive){flip={t:0,shot:game.shot,wait:0};game.celebrate=null}};
-  const step=updatePlayer;updatePlayer=dt=>{step(dt);if(!flip)return;if(flip.shot){const s=flip.shot,r=s.releaseU??.6;flip.wait+=dt;if(s.u<r+(1-r)*(typeof cpu!='undefined'&&cpu?.05:.6)&&flip.wait<1.2)return;flip.shot=null}flip.t+=dt;flip.at||=[me.x,me.z];
-  // keep the restored fall-back from passing through the other player
-  if(typeof rival!='undefined'&&hasDefender()){const x=me.x-rival.x,z=me.z-rival.z,g=Math.hypot(x,z);if(g<.92&&g>1e-4){me.x=rival.x+x/g*.92;me.z=rival.z+z/g*.92}flip.at=[me.x,me.z]}
-  [me.x,me.z]=flip.at;me.vx=me.vz=0;
+ const step=updatePlayer;updatePlayer=dt=>{step(dt);if(!flip)return;if(flip.shot){const s=flip.shot,r=s.releaseU??.6;flip.wait+=dt;if(s.u<r+(1-r)*(typeof cpu!='undefined'&&cpu?.05:.6)&&flip.wait<1.2)return;flip.shot=null}flip.t+=dt;flip.at||=[me.x,me.z];[me.x,me.z]=flip.at;me.vx=me.vz=0;
   const D=me.character.dims,t=flip.t;if(game.mode=='mypark'){flip=null;return}
   const P=poseFbx(D,(D.parts||(D.parts=bodyParts(D))).limbs,me.yaw,me.x,me.z,t),B=me.J.bones,e=Math.max(0,Math.min(1,t/.08,(FLIP.dur-t)/.15));
   for(let j=0;j<240;j++)B[j]+=(P.out[j]-B[j])*e;

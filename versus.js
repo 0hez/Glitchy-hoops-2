@@ -89,7 +89,7 @@ updateRival=dt=>{if(!cpu||rival.rag||rival.ankle||(game.drive?.hit&&!game.drive.
   to=norm([hoop[0]-me.x,0,hoop[2]-me.z]),spot=sub(add([me.x,0,me.z],to,.75),[a.x,0,a.z]),far=len(spot),
   want=idle?(far>.08?mul(spot,min(top,far*4)/far):[0,0,0]):mul(add(mul(side,input.x),back,input.y),top);
  if(!window.DEF?.move(a,dt,want)){const lat=want[0]*side[0]+want[2]*side[2],fwd=want[0]*back[0]+want[2]*back[2],tx=side[0]*lat*1.05+back[0]*fwd*.7,tz=side[2]*lat*1.05+back[2]*fwd*.7,acc=idle?8:12;a.vx+=(tx-a.vx)*min(1,dt*acc);a.vz+=(tz-a.vz)*min(1,dt*acc);a.x=clamp(a.x+a.vx*dt,-7,7);a.z=clamp(a.z+a.vz*dt,-5,5.2)}
- const gx=a.x-me.x,gz=a.z-me.z,g=hypot(gx,gz);if(g<.8&&g>.001){const push=(.8-g)/g;a.x+=gx*push*.55;a.z+=gz*push*.55;me.x-=gx*push*.45;me.z-=gz*push*.45;const into=(me.vx*gx+me.vz*gz)/g;if(into>.7){me.vx*=.4;me.vz*=.4;a.vx-=gx/g*into*.15;a.vz-=gz/g*into*.15}}
+ const gx=a.x-me.x,gz=a.z-me.z,g=hypot(gx,gz);if(g<.8&&g>.001){const push=(.8-g)/g;a.x+=gx*push*.55;a.z+=gz*push*.55;if(!window.flipping?.()){me.x-=gx*push*.45;me.z-=gz*push*.45;const into=(me.vx*gx+me.vz*gz)/g;if(into>.7){me.vx*=.4;me.vz*=.4;a.vx-=gx/g*into*.15;a.vz-=gz/g*into*.15}}}
  a.yaw=Math.atan2(me.x-a.x,me.z-a.z);
  if(input.shoot&&ai.jump>=1)ai.jump=0;ai.jump=min(1,ai.jump+dt/.7);const up=sin(PI*ai.jump),jump=up*.55;
  const blocking=a.act&&a.act.type=='block',bp=blocking?blockPose(D.k,a.act.t):null;

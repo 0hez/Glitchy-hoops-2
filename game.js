@@ -56,7 +56,7 @@ function startAttack(){
  const dist=hypot(me.x,me.z-hoop[2]);
  if(dist>.6&&(aimingRim()?dist<STICK_RANGE:dist<(window.sprint?DRIVE_RANGE:5)&&approachSpeed()>1)){startDrive('layup');return}
  game.handler.reset(1);game.sizeQueue=[];game.loop=null;game.slide=null;
- game.contest=contestAmount();const st=shotStyle(me.profile.animations);
+ game.contest=contestAmount();const st=shotStyle(me.profile.animations,hypot(me.x,me.z-hoop[2])>6.6&&window.backflipMove?.on());
  game.phase='shot';game.shot={u:0,st,from:ballLocal(),released:false,window:greenWindow(),result:null};me.stamina=max(0,me.stamina-.07)}
 function release(){
  const s=game.shot,b=game.ball,m=meterAt(max(0,s.mt-.015)),ok=meterAt(s.mt)>=1-s.window||m>=1-s.window,e=ok?0:(s.mt<METER_T?-1:1)*(1-s.window-m)*.4,dist=hypot(me.x,me.z-hoop[2]),contest=contestAmount();game.contest=contest;
@@ -322,7 +322,7 @@ function updateRival(dt){
  // shuffle: lateral slides stay quicker than closing out straight ahead
  const lat=want[0]*side[0]+want[2]*side[2],fwd=want[0]*to[0]+want[2]*to[2];
  rival.vx+=clamp((side[0]*lat*1.08+to[0]*fwd*.62-rival.vx)*8,-8.5,8.5)*dt;rival.vz+=clamp((side[2]*lat*1.08+to[2]*fwd*.62-rival.vz)*8,-8.5,8.5)*dt;rival.x+=rival.vx*dt;rival.z+=rival.vz*dt;
- const gx=rival.x-me.x,gz=rival.z-me.z,g=hypot(gx,gz);if(g<.8&&g>.001){const push=(.8-g)/g,into=max(0,(me.vx*gx+me.vz*gz)/g);rival.x+=gx*push*.62;rival.z+=gz*push*.62;me.x-=gx*push*.38;me.z-=gz*push*.38;if(into>.7){me.vx*=.42;me.vz*=.42;rival.vx-=gx/g*into*.18;rival.vz-=gz/g*into*.18;rival.bump=.18}}
+ const gx=rival.x-me.x,gz=rival.z-me.z,g=hypot(gx,gz);if(g<.8&&g>.001){const push=(.8-g)/g,into=max(0,(me.vx*gx+me.vz*gz)/g);rival.x+=gx*push*.62;rival.z+=gz*push*.62;if(!window.flipping?.()){me.x-=gx*push*.38;me.z-=gz*push*.38;if(into>.7){me.vx*=.42;me.vz*=.42;rival.vx-=gx/g*into*.18;rival.vz-=gz/g*into*.18;rival.bump=.18}}}
  rival.bump=Math.max(0,(rival.bump||0)-dt);
  const look=game.phase=='flight'||game.phase=='pass'?game.ball.p:[me.x,0,me.z];rival.yaw=Math.atan2(me.x-rival.x,me.z-rival.z)+(game.phase=='flight'||game.phase=='pass'?.35:0);
  const hand=contesting&&game.freeze<=0?smooth((u-.18)/.28)*smooth((1-u)/.22):.12,jump=hand>.4?max(0,1-((u-.66)/.24)**2)*.42*(game.contest>.2?1:0):0;
@@ -353,7 +353,7 @@ function updateMenu(dt){
  me.J=solveSkeleton(D,toRigPose(me,pose,jump,yawAdd,me.feet));me.cap=null}
 function solidBodies(){if(!hasDefender())return;const flipping=window.flipping?.();if(!flipping&&(rival.rag||rival.ankle||(game.drive&&game.drive.hit&&game.drive.u<1)))return;const x=rival.x-me.x,z=rival.z-me.z,g=hypot(x,z),gap=flipping?.92:.78;
  if(g>=gap)return;const n=g>.001?[x/g,z/g]:[0,-1],push=gap-(g||0);
- // split the correction so neither body walks through the other, including during a fall-back
+ // the fall-back keeps its own path; only the other body is moved off it
  if(flipping){rival.x+=n[0]*push;rival.z+=n[1]*push}
  else{me.x-=n[0]*push*.45;me.z-=n[1]*push*.45;rival.x+=n[0]*push*.55;rival.z+=n[1]*push*.55}
  me.x=clamp(me.x,-7.2,7.2);me.z=clamp(me.z,-5.4,5.4);rival.x=clamp(rival.x,-7.2,7.2);rival.z=clamp(rival.z,-5.4,5.4)}
