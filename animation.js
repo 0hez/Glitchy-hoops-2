@@ -156,7 +156,7 @@ const JUMPSHOTS={
  twomotion:{name:'Two Motion',len:1.34,dip:.28,jump:.44,setU:2.18,setF:.18,side:.15,relU:2.4,relF:.36,kick:.08,lean:0,follow:.8,hold:.7},
  side:{name:'Side Release',len:1.14,dip:.22,jump:.4,setU:2.06,setF:.2,side:.34,relU:2.34,relF:.36,kick:.1,lean:.08,tw:.22,follow:.7,hold:.62},
  stepback:{name:'Step-Back',len:1.22,dip:.26,jump:.38,setU:2.04,setF:.18,side:.16,relU:2.36,relF:.34,kick:.22,lean:.3,spread:.16,follow:.66,hold:.63}};
-function shotStyle(an){if(typeof game!='undefined'&&game.mode!='menu'&&window.backflipMove?.on()&&hypot(me.x,me.z-hoop[2])>6.6){const T=DATA.anims;return{...T.jumpBase[an.jumpBase],...lerpObj(T.release[an.release1],T.release[an.release2],an.releaseBlend)}}const J=JUMPSHOTS[an?.jumpShot]||JUMPSHOTS.classic;return{...J}}
+function shotStyle(an,own){if(own&&game.mode!='menu'&&window.backflipMove?.on()&&hypot(me.x,me.z-hoop[2])>6.6){const T=DATA.anims;return{...T.jumpBase[an.jumpBase],...lerpObj(T.release[an.release1],T.release[an.release2],an.releaseBlend)}}const J=JUMPSHOTS[an?.jumpShot]||JUMPSHOTS.classic;return{...J}}
 const SET=.62,keyedV=(keys,t)=>[0,1,2].map(i=>keyed(keys.map(([a,v])=>[a,v[i]]),t));
 const shotJump=(st,u)=>st.jump*max(0,1-((u-.62)/.26)**2);
 function shotFrame(st,D,u,from){const k=D.k,jump=shotJump(st,u),hip=keyed([[0,.1],[.24,st.dip+.05],[.45,.01],[.84,0],[.92,.18],[1,.08]],u)*k,lift=jump-hip;
