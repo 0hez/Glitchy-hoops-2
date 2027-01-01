@@ -15,8 +15,6 @@ body.inmenu #logo{display:block}#logo div{animation:spin3d 4s ease-in-out infini
 .k2 footer{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid #444;padding-top:8px}.k2 footer button,.row2{border:0;background:#000a;color:#fff;font:700 13px system-ui;padding:10px;border-radius:5px}
 .k2 footer i{font-style:normal;border:2px solid;border-radius:50%;display:inline-block;width:18px;height:18px;line-height:18px;margin-right:5px}
 .row2{display:block;width:100%;margin:8px 0;text-align:left;border-left:6px solid #e0243a;padding:15px}
-#devp{background:#0a0d14f5!important;border:1px solid #2fe39a!important;border-radius:14px!important;box-shadow:0 0 30px #2fe39a44!important;color:#e8fff5}
-#devp button{background:linear-gradient(#1d2636,#111724)!important;color:#e8fff5!important;border:1px solid #2b3a55!important;border-radius:8px!important}
 #adm{border:1px solid #2fe39a55;border-radius:10px;padding:10px;margin:8px 0;font:700 13px ui-monospace,monospace}#adm input{width:100%;box-sizing:border-box;margin:4px 0;padding:9px;background:#05070b;color:#fff;border:1px solid #2b3a55;border-radius:6px}#adm button{margin:3px;padding:9px}
 #banner{position:fixed;z-index:62;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 4px);background:linear-gradient(90deg,#e0243a,#7a0f1e);color:#fff;text-align:center;font:800 14px system-ui;padding:10px;border-radius:8px}
 #lock{position:fixed;inset:0;z-index:60;background:#07080cf7;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:30px;text-align:center;font:900 22px system-ui}

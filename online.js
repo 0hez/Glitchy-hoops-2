@@ -37,6 +37,7 @@ function connect(){if(ws&&ws.readyState<2||Date.now()-tried<5000)return;tried=Da
   else if(d.t=='r')window.on1v1(d.d);
   else if(d.t=='left'&&match){match=null;flash('Opponent left');window.left1v1()}
   else if(d.t=='won'&&match&&!match.done){match=null;streak=0;flash('You lost');window.walkOff()}}}
+window.ghPlayers=()=>[...others.values()].map(o=>({name:o.name,lv:o.s?.ban||1}));
 function add(d){drop(d.id);const p=sanitize(d.p),c=createCharacter();c.model=Object.hasOwn(CHARS,d.m)?d.m:'custom';skinModel(c);c.build(p);loadModel(c.model);
  const tag=el('div',{className:'ntag',hidden:true});document.body.append(tag);others.set(d.id,{uid:d.uid,p,name:p.name,character:c,tag,x:0,z:0,vx:0,vz:0,yaw:0,phase:0,feet:createFeet(0,0),blender:createBlender(),s:null})}
 function drop(id){const o=others.get(id);o?.tag.remove();o?.character.dispose();o?.cpu?.dispose();others.delete(id)}

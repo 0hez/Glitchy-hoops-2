@@ -22,20 +22,22 @@ const drops=Array.from({length:260},()=>[random(),random(),.5+random()]),x=fall.
  else if(k!='none'){x.strokeStyle='#bcd8ff99';x.fillStyle='#fffd';for(const d of drops){d[1]=(d[1]+d[2]*(k=='rain'?.022:.003))%1;const a=d[0]*fall.width,b=d[1]*fall.height;if(k=='rain'){x.beginPath();x.moveTo(a,b);x.lineTo(a-3,b+18*d[2]);x.stroke()}else{x.beginPath();x.arc(a+sin(b*.03)*8,b,2*d[2],0,7);x.fill()}}}
  requestAnimationFrame(rain)})();
 // ---------- UI
-document.head.insertAdjacentHTML('beforeend',`<style>#devb{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 140px);z-index:1000;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid #3df08a;background:#0009;font-size:15px;opacity:.75;touch-action:none}
+document.head.insertAdjacentHTML('beforeend',`<style>#devb{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 140px);z-index:1000;padding:9px 12px;border-radius:10px;border:2px solid #ffc21a;background:#17202e;color:#fff;font:800 13px system-ui;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media(orientation:landscape){#devb{right:auto;left:8px}}
-#devp{position:fixed;left:8px;right:8px;bottom:8px;max-width:420px;max-height:55vh;overflow:auto;z-index:999;background:#0d1210f2;color:#eafff2;border:1px solid #3df08a;border-radius:10px;padding:10px;font:13px system-ui}#devp[hidden],#devb[hidden]{display:none}
-#devp summary{margin:10px 0 4px;color:#3df08a;font-weight:700;padding:6px 0}#devp input[type=text],#devp input[type=number]{background:#1d2a23;color:inherit;border:1px solid #466;border-radius:6px;padding:6px;font-size:16px}#devp h4{margin:10px 0 4px;color:#3df08a}#devp div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#devp button,#devp select,#devp input[type=password]{background:#1d2a23;color:inherit;border:1px solid #466;border-radius:6px;padding:7px 9px}#devp button.on{background:#1f8f50}</style>`);
-const fab=el('button',{id:'devb',type:'button',textContent:'🛠','aria-label':'Developer tool'}),pane=el('div',{id:'devp',hidden:true});document.body.append(fab,pane);
+#devp{position:fixed;left:8px;right:8px;bottom:8px;max-width:420px;max-height:65vh;overflow:auto;z-index:999;color:#f2f5fa;border:6px solid transparent;border-radius:18px;background:linear-gradient(#17202e,#17202e) padding-box,repeating-linear-gradient(45deg,#ffc21a 0 10px,#111 10px 20px) border-box;padding:0 10px 10px;font:13px system-ui}#devp[hidden],#devb[hidden]{display:none}
+#devp::before{content:'🔨 devTool';display:block;position:sticky;top:0;z-index:2;background:#17202e;border-bottom:2px solid #ffc21a;padding:12px 2px 8px;font:900 18px system-ui}
+#devp h4{margin:14px 0 0;padding:7px 10px;background:#ffc21a;color:#111;border-radius:8px 8px 0 0}
+#devp div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#devp h4+div,#devp details{background:#222e41;border-radius:0 0 8px 8px;padding:10px}
+#devp details{border-radius:8px;margin-top:10px;border-left:4px solid #ffc21a}#devp summary{font-weight:800;padding:4px 0}
+#devp button,#devp select,#devp input{background:#0f1622;color:#f2f5fa;border:1px solid #51627f;border-radius:8px;padding:8px 10px}#devp input[type=text],#devp input[type=number],#devp input[type=password]{font-size:16px}#devp input[type=range]{padding:0;accent-color:#ffc21a}#devp button.on{background:#ffc21a;color:#111;font-weight:800}</style>`);
+const fab=el('button',{id:'devb',type:'button',textContent:'🔨 devTool','aria-label':'Developer tool'}),pane=el('div',{id:'devp',hidden:true});document.body.append(fab,pane);
 const open_=()=>auth&&Date.now()<S.until&&S.build===build;
 // a new deploy changes build.txt (written by render.yaml) or the code itself; either one asks for the password again
 const ready=Promise.all(['build.txt','index.html','dev.js','game.js','animation.js','config.js','roster.js'].map(u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>''))).then(t=>{build=''+fnv(t.join('|'));auth=Date.now()<S.until&&S.build===build;if(auth)setCourt(profile.court)});
 function loginForm(){const input=el('input',{type:'password',placeholder:'Password',autocapitalize:'none','aria-label':'Developer password'}),msg=el('span'),go=()=>ready.then(()=>{if(fnv(input.value.trim())!=HASH){msg.textContent='Wrong password';return}auth=true;S.until=Date.now()+18e5;S.build=build;save();setCourt(profile.court);draw()});
  input.onkeydown=e=>{if(e.key=='Enter')go()};pane.dataset.w='login';pane.replaceChildren(el('div',{},input,el('button',{type:'button',textContent:'Enter',onclick:go}),el('button',{type:'button',textContent:'Close',onclick:()=>pane.hidden=true}),msg))}
 addEventListener('keydown',e=>{if(e.code=='Backquote'){pane.hidden=!pane.hidden;draw()}});
-let moved=false,down=null;fab.onpointerdown=e=>{down=[e.clientX,e.clientY];moved=false;fab.setPointerCapture(e.pointerId)};
-fab.onpointermove=e=>{if(!down||hypot(e.clientX-down[0],e.clientY-down[1])<8)return;moved=true;fab.style.left=clamp(e.clientX-16,0,innerWidth-32)+'px';fab.style.top=clamp(e.clientY-16,0,innerHeight-32)+'px'};
-fab.onpointerup=()=>{down=null;if(!moved){pane.hidden=!pane.hidden;draw()}};
+fab.onclick=()=>{pane.hidden=!pane.hidden;draw()};
 const where=()=>$('sel')&&!$('sel').hidden?'select':ui.screen;
 const btn=(t,fn,sel)=>el('button',{type:'button',textContent:t,className:sel?'on':'',onclick:()=>{fn();save();draw()}});
 const sec=(t,...k)=>[el('h4',{textContent:t}),el('div',{},...k)];
