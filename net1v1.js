@@ -38,13 +38,13 @@ const oldUpdate=update;update=dt=>{
  const s=v.snap;if(!s||s.over||!me.J||!rival.J)return;
  const def=s.off!='G';if(cpu!==def)swapRoles(); // same roles as the host, so the camera follows the ball handler
  for(const[a,p]of[[v.mine,s.G],[v.theirs,s.H]]){a.x=p.x;a.z=p.z;a.J.bones=Float32Array.from(p.b)}
- game.ball.p=s.ball;if(s.g>(v.g||0)){v.g=s.g;if(s.gby=='G')fx.burst('smoke')}if(s.s[1]>game.score&&s.s[1]-game.score<=3){profile.vc+=window.CFG?.earn?.basket??10;saveProfile()}
+ game.ball.p=s.ball;if(s.g>(v.g||0)){v.g=s.g;if(s.gby=='G')fx.burst('smoke')}if(s.s[1]>game.score&&s.s[1]-game.score<=3){if(s.s[1]-game.score==3){profile.vc+=3;saveProfile()}}
  game.score=s.s[1];game.oppScore=s.s[0];
  if(v.off!==null&&v.off!==def)flash(def?'Defense!':'Your ball','#ffd23f');v.off=def;
  $('hud').classList.toggle('def',def);$('dpad').style.display=def?'':'none';
  const n=$('sb').querySelectorAll('b');n[0].textContent=s.s[0];n[1].textContent=s.s[1];$('sb').style.display='flex'};
 // winner stays on the court, loser walks off
-const win=()=>{profile.vc+=window.CFG?.earn?.win??500;saveProfile();v=null;window.winNet();flash('You win','#3ddc6e');setTimeout(()=>{if(game.mode!='menu'&&game.mode!='mypark')window.shootAround()},1500)};
+const win=()=>{saveProfile();v=null;window.winNet();flash('You win','#3ddc6e');setTimeout(()=>{if(game.mode!='menu'&&game.mode!='mypark')window.shootAround()},1500)};
 const oldEnd=endGame;endGame=(won,title)=>{if(!v?.host)return oldEnd(won,title);
  tell({over:won?'H':'G'});if(won)win();else game.over=true};
 const oldOn=window.on1v1;window.on1v1=d=>{if(v&&!v.host&&d.over){if(d.over=='G')win();return}oldOn(d)};

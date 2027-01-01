@@ -16,9 +16,6 @@ const next=endPossession;endPossession=(...a)=>{
  for(const[p,x,z,yaw]of spot)p.place(x,z,yaw);
  rival.rag=rag;ball.locked=false;
  Object.assign(game,{ball,phase:'pass',pass:{t:0,from:[...ball.p]}})};
-// your backflip after a made three
-const events=onBallEvents;onBallEvents=ev=>{const s=game.score;events(ev);
- if(inMC()&&game.score-s==3&&window.backflipMove?.on()&&!window.flipping())window.startFlip()};
 const ban=window.setBan;window.setBan=(e,name,lv)=>{
  if(!document.body.classList.contains('mycourt')){e.style.font=e.style.color=e.style.textAlign=e.style.textShadow='';return ban(e,name,lv)}
  const k='text|'+name;if(e.dataset.k==k)return;e.dataset.k=k;e.textContent=name;
