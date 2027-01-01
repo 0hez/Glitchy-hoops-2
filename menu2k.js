@@ -54,7 +54,7 @@ function dunkRow(){const names=()=>myDunks().map(i=>DUNKS[i].name);
 function layupRow(){const names=()=>myLayups().map(i=>LAYUPS[i].name);
  return slot('Layup packages',names().length>1?names().length+' selected':names()[0]??(LAYUPS[profile.animations.layup]?.name||'Finger Roll'),()=>{setPreview('layup');closePick();
   const list=el('div',{className:'list'}),draw=()=>list.replaceChildren(...Object.entries(LAYUPS).map(([id,d])=>el('button',{type:'button',className:'slot'+(myLayups().includes(id)||(!myLayups().length&&profile.animations.layup==id)?' on':''),onclick:()=>{const s=myLayups(),n=s.includes(id)?s.filter(x=>x!==id):[...s,id];
-   try{localStorage.setItem('ghh.layups',JSON.stringify(n))}catch{}profile.animations.layup=n[0]||id;changed();setPreview('layup');draw()}},el('b',{textContent:(myLayups().includes(id)?'✓ ':'')+d.name}))));
+   try{localStorage.setItem('ghh.layups',JSON.stringify(n))}catch{}profile.animations.layup=n[0]||'finger';changed();setPreview('layup');draw()}},el('b',{textContent:(myLayups().includes(id)?'✓ ':'')+d.name}))));
   draw();panel.append(el('div',{id:'pick'},el('h3',{textContent:'Layup packages: tap as many as you want',style:'margin:0 0 6px'}),list,el('button',{type:'button',className:'done',textContent:'Done',onclick:()=>{closePick();renderTab()}})))})}
 function jumpShotRow(){return slot('Jump Shot',JUMPSHOTS[profile.animations.jumpShot]?.name||'Classic Set Shot',()=>{setPreview('shot');chooser('Jump Shot',()=>Object.entries(JUMPSHOTS).map(([id,o])=>[id,o.name]),()=>profile.animations.jumpShot,id=>{profile.animations.jumpShot=id;changed();setPreview('shot')})})}
 function animations(body){const T=DATA.anims,an=()=>profile.animations;

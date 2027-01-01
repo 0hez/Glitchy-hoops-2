@@ -65,7 +65,8 @@ update=dt=>{
  rival.x+=x*step;rival.z+=z*step;rival.yaw=Math.atan2(x,z);
  const at=Math.min(.35,rush.t*1.4)+rush.r*.5;rival.leap={shot:rush.shot};rival.act={type:'rush',t:at};
  if(rush.r>.08&&me.J){watch={t:0,x:rival.x,z:rival.z,from:at};
-  const gap=window.flipping?.()?.92:.78;if(g<gap){const n=g>.001?[x/g,z/g]:[0,-1];rival.x=me.x-n[0]*gap;rival.z=me.z-n[1]*gap}
+  if(g<1.6&&!window.flipping?.()){shove={t:0,x:x/g,z:z/g};game.celebrate=null;me.yaw=Math.atan2(-x,-z);AK.fadeIn=.26;startAnkle(me,me.character.dims);me.ankle.hold=true;sfx.floor(9)}
+  else{const gap=window.flipping?.()?.92:.78;if(g<gap){const n=g>.001?[x/g,z/g]:[0,-1];rival.x=me.x-n[0]*gap;rival.z=me.z-n[1]*gap}}
   rush=null}};
 // both arms stretched at your head for the whole jump, then pushing through as you drop
 const reachPose=defensePose;defensePose=(k,t,contest)=>{const p=reachPose(k,t,contest);if(!rush&&!(watch&&watch.t<.3))return p;
