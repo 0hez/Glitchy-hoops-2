@@ -149,13 +149,14 @@ h.step=function(dt,A,k,style){
  if(is4()){if(after&&!this.queue[0]&&S.m.id==='idle'&&speed>.6){ran=true;start(this,MOVES.full_run)}
   if(ran&&speed<.35){after=ran=false;if(S.m.id==='full_run')start(this,rest)}}else after=ran=false;
  let want=this.queue[0];
+ if(want&&SPINS.includes(S.m.id)){const u=(S.f-S.m.a)/(S.m.b-S.m.a);if(u<.85){if(u<.6)this.queue.shift();want=null}}
  if(want){const m=isNew()?MOVES[want]||MOVES['n_'+want]||MOVES[is3()?NEW3[0][0]:'n_cross']:MOVES[ALIAS[want]||want],idle=S.m.id==='idle';
-  if(!m||m.id==='idle'||(m.id==='full_spin'&&S.m.id==='full_spin'&&S.want?.id!==want))this.queue.shift();
+  if(!m||m.id==='idle')this.queue.shift();
   // any move cancels the current one once the ball is back in a hand; repeating the same one also waits for its bounce
-  else if(S.want?.id===want||idle||m.id!==S.m.id||S.f>=readyAt(S.m)){const t=(S.f-S.m.a)/FPS,b=own(S.m)?window.MCA.sample(S.m.id,(S.f-S.m.a)/(S.m.b-S.m.a),D,S.mir).ball:ballAt(S.m,S.f,S.mir,D);
+  else if(idle||m.id!==S.m.id||S.f>=readyAt(S.m)){const t=(S.f-S.m.a)/FPS,b=own(S.m)?window.MCA.sample(S.m.id,(S.f-S.m.a)/(S.m.b-S.m.a),D,S.mir).ball:ballAt(S.m,S.f,S.mir,D);
    const w=S.want?.id===want?S.want:null;
-   if(w||idle||(t>=.1&&b.held)){this.queue.shift();S.want=null;const again=m.id===S.m.id;
-    this.hand=b.held||!S.last||!idle?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m,w?.side!==undefined?m.to!==w.side:w?.mir);if(!idle)S.fade=max(S.fade,again?.13:.2)}}}
+   if(idle||(t>=.1&&b.held)){this.queue.shift();S.want=null;const again=m.id===S.m.id;
+    this.hand=b.held||!S.last||!idle?(b.hand===0?1:-1):(S.last[32]>=0?1:-1);start(this,m,w?.mir);if(!idle)S.fade=max(S.fade,again?.13:.2)}}}
  const m=S.m,before=S.f;S.f=min(m.b,S.f+dt*FPS*(m.full?RATE[m.id]*(m.id==='full_run'?clamp(.7+speed*.15,.8,1.35):1):SPEED)*(m.id==='turn'?.85:1));this.t+=dt;
  let c,b,ball;
  if(own(m)){const u=(S.f-m.a)/(m.b-m.a),o=window.MCA.sample(m.id,u,D,S.mir);b=o.b;ball=o.ball;c={travel:o.travel.map(v=>v/(D.legU+D.legL))};
@@ -164,7 +165,7 @@ h.step=function(dt,A,k,style){
  // the run turns to face wherever the stick is taking you
  if(m.id==='full_run'&&speed>.2){b.yaw+=wrap(Math.atan2(A.vx,A.vz)-A.yaw);}
  // spins turn to finish facing wherever the stick points
- if(SPINS.includes(m.id)&&m.id!=='full_spin'){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),to=u<.7?stickHeading(A):null;
+ if(SPINS.includes(m.id)){const u=clamp((S.f-m.a)/(m.b-m.a),0,1),to=u<.7?stickHeading(A):null;
   if(to!==null)S.to=to;
   if(S.to!==null){const d=wrap(S.to-A.yaw);S.aim=S.aim===null?d:S.aim+wrap(d-S.aim)*min(1,dt*12);b.yaw+=S.aim*smooth(u/.85)}}
  const frame={x:A.x,z:A.z,yaw:A.yaw+b.yaw},rel=p=>local(A,toWorld(frame,p));
@@ -294,15 +295,15 @@ for(const type of['pointerup','pointercancel'])document.addEventListener(type,e=
  if(type!=='pointerup')return;finish(p);
  if(!p.used&&!p.done&&performance.now()-p.t<260){const now=performance.now();if(now-lastTap<320){act('tap');lastTap=0}else lastTap=now}},true);
 // ---------- controller (PS5 and other standard gamepads), laid out like NBA 2K
-const was=[],rs={on:false,fired:false,spun:false,a:0,turn:0,mark:0,x:0,y:0,t:0};let stick=false,boost=false;
+const was=[],rs={on:false,spun:false,r2:false,a:0,turn:0,x:0,y:0,peak:0};let stick=false,boost=false;
 // the right stick does what a swipe does: same gestures, same moves you picked for them
 const spinMove=()=>mine()&&(is4()?'full_spin':(list().find(m=>/^spin$/i.test(m[1]))||list().find(m=>/spin/i.test(m[1]))||[])[0]);
 // any turn of the stick is a spin (the way you turn it); a straight push is a flick
 function stickSpin(clockwise){const id=spinMove();if(!id)return act('circle');play(id);S.want={id,mir:clockwise}}
 function stickFlick(r2){
- // mostly sideways: the ball goes to the side you flick, and R2 makes it the wide cross
- if(mine()&&Math.abs(rs.y)<=Math.abs(rs.x)*1.2){const id=r2?'wide':moveFor('lr');play(id);if(id)S.want={id,side:rs.x>0?0:1};return}
- flick(rs.x,rs.y);if(input.queue&&input.queue!=='crouch')S.want={id:input.queue}} // crouch cross keeps its own timing
+ // exactly what the same swipe does; mostly sideways is left / right, and R2 makes it the wide cross
+ if(mine()&&Math.abs(rs.y)<=Math.abs(rs.x)*1.2)return play(r2?'wide':moveFor('lr'));
+ flick(rs.x,rs.y)}
 function pad2k(){requestAnimationFrame(pad2k);
  const g=[...(navigator.getGamepads?.()||[])].find(p=>p&&p.connected&&p.axes.length>=4);if(!g)return;
  const down=i=>!!g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.4),hit=i=>down(i)&&!was[i],up=i=>!down(i)&&was[i];
@@ -314,16 +315,16 @@ function pad2k(){requestAnimationFrame(pad2k);
   if(hit(3)){if(def)doBlock();else input.dunk=true}
   const x=g.axes[2],y=g.axes[3],r=hypot(x,y),now=performance.now();
   if(hit(11))act('tap'); // R3 = double tap
-  const begin=()=>Object.assign(rs,{on:true,fired:false,spun:false,a:Math.atan2(y,x),turn:0,mark:0,x,y,t:now});
+  // turning the stick is a spin. A flick only counts once you let go, so a turn can't fire a cross on its way round
+  const begin=()=>Object.assign(rs,{on:true,spun:false,r2:down(7),a:Math.atan2(y,x),turn:0,x,y,peak:r});
+  const release=()=>{if(!rs.spun&&rs.peak>.8)stickFlick(rs.r2)};
   if(!rs.on){if(r>.65)begin()}
-  else if(r<.55){if(!rs.fired)stickFlick(down(7));rs.on=false}
+  else if(r<.4){release();rs.on=false}
   else{
-   const a=Math.atan2(y,x),d=Math.atan2(sin(a-rs.a),cos(a-rs.a));
-   if(Math.abs(d)>2.1){if(!rs.fired)stickFlick(down(7));begin()} // snapped straight across: that's a new flick
-   else{rs.turn+=d;rs.a=a;rs.x=x;rs.y=y;if(Math.abs(rs.turn-rs.mark)>.1){rs.mark=rs.turn;rs.t=now}
-    // keep circling and it spins again each lap
-    if(Math.abs(rs.turn)>=PI*(rs.spun?1.6:.4)){stickSpin(rs.turn>0);rs.fired=rs.spun=true;rs.turn=rs.mark=0}
-    else if(!rs.fired&&now-rs.t>90){stickFlick(down(7));rs.fired=true}}}}
+   const a=Math.atan2(y,x),d=Math.atan2(sin(a-rs.a),cos(a-rs.a));rs.r2=rs.r2||down(7);
+   if(Math.abs(d)>2.3){release();begin()} // snapped straight across: that's a new flick
+   else{rs.turn+=d;rs.a=a;if(r>=rs.peak-.05){rs.x=x;rs.y=y;rs.peak=max(rs.peak,r)}
+    if(!rs.spun&&Math.abs(rs.turn)>=PI*.33){rs.spun=true;stickSpin(rs.turn>0)}}}}
  for(let i=0;i<g.buttons.length;i++)was[i]=down(i)}
 pad2k();
 // R2 sprints
