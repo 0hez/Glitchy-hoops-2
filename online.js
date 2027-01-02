@@ -23,7 +23,7 @@ window.netInfo=()=>({uid:UID,others,match:match?.id});
 let ws=null,match=null,others=new Map(),waiting=null;
 // a MyCourt is its own place, named after its owner
 const here=()=>document.body.classList.contains('mycourt')?{map:'mc:'+(window.mcOwner||UID),off:[0,0]}:parkInfo();
-const send=d=>{if(ws?.readyState==1)ws.send(JSON.stringify(d))};
+const send=d=>{if(ws?.readyState==1&&!(ws.bufferedAmount>32768&&((d.t=='s'&&d.s)||(d.t=='r'&&d.d?.H))))ws.send(JSON.stringify(d))};
 const human=()=>typeof cpu!='undefined'&&cpu?rival:me;
 const vs=el('div',{id:'vs'});document.body.append(vs);
 let tried=0;
@@ -38,8 +38,9 @@ function connect(){if(ws&&ws.readyState<2||Date.now()-tried<5000)return;tried=Da
   else if(d.t=='left'&&match){match=null;flash('Opponent left');window.left1v1()}
   else if(d.t=='won'&&match&&!match.done){match=null;streak=0;flash('You lost');window.walkOff()}}}
 window.ghPlayers=()=>[...others.values()].map(o=>({name:o.name,lv:o.s?.ban||1}));
-function add(d){drop(d.id);const p=sanitize(d.p),c=createCharacter();c.model=Object.hasOwn(CHARS,d.m)?d.m:'custom';skinModel(c);c.build(p);loadModel(c.model);
- const tag=el('div',{className:'ntag',hidden:true});document.body.append(tag);others.set(d.id,{uid:d.uid,p,name:p.name,character:c,tag,x:0,z:0,vx:0,vz:0,yaw:0,phase:0,feet:createFeet(0,0),blender:createBlender(),s:null})}
+function add(d){const p=sanitize(d.p),key=JSON.stringify([d.m,p.name,p.number,p.body,p.look,p.equipped,p.colors,p.fabrics]),had=others.get(d.id);if(had&&had.key===key){had.p=p;return}
+ drop(d.id);const c=createCharacter();c.model=Object.hasOwn(CHARS,d.m)?d.m:'custom';skinModel(c);c.build(p);loadModel(c.model);
+ const tag=el('div',{className:'ntag',hidden:true});document.body.append(tag);others.set(d.id,{key,uid:d.uid,p,name:p.name,character:c,tag,x:0,z:0,vx:0,vz:0,yaw:0,phase:0,feet:createFeet(0,0),blender:createBlender(),s:null})}
 function drop(id){const o=others.get(id);o?.tag.remove();o?.character.dispose();o?.cpu?.dispose();others.delete(id)}
 // got next: wait in line for a court, or call with null to hop off
 window.netWait=(spot,go)=>{if(spot){waiting={spot,go};connect();send({t:'queue',spot})}else if(waiting){waiting=null;send({t:'unqueue'})}};

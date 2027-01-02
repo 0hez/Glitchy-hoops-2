@@ -46,7 +46,16 @@ function basePose(me_,legs){
   J=retarget(me_,A.shoot,0,{legs,arms:{Right:{wrist:add(gun,norm(fw),-.07*k),finger:fw,palm:rot(Y,[1,0,0])},Left:{wrist:left,finger:rot(Y,[-.7,.3,.5]),palm:[0,t<1.55?1:-1,0]}}});G.rack=rack}
  else G.rack=G.shotT<.09?1:0;
  return J}
-function holdPose(me_,legs){
+// swing both arms so the barrel points exactly at the spot being shot
+function holdPose(me_,legs){let J=tiltPose(me_,legs);if(!G.aim||G.t<READY)return J;
+ const D=me_.character.dims,grip=J.grip;let f=grip.f,n=grip.n;const b=new Float32Array(J.bones),
+  kick=.12*sin(PI*min(1,G.shotT/.18)); // recoil right after the shot
+ for(let pass=0;pass<2;pass++){const K=joints(me_.character,b),i=D.parts.limbs[1].sh[0]>0?1:0;
+  const m=gunFrame({grip:{wr:K.arms[i][2],f,n}},D.k).muzzle,to=sub(G.aim,m);if(len(to)<.5)break;
+  const M=align(f,norm(add(norm(to),[0,kick,0])));
+  [1,-1].forEach((s,j)=>{const a=s>0?3:6;turn(b,M,K.arms[j][0],[0,0,0],a,a+3)});f=norm(rot(M,f));n=norm(rot(M,n))}
+ const K=joints(me_.character,b);K.grip={wr:K.arms[D.parts.limbs[1].sh[0]>0?1:0][2],f,n};K.hands=K.arms.map(x=>x[2]);return K}
+function tiltPose(me_,legs){
  const J=basePose(me_,legs),p=G.pitch*ease((G.t-1.6)/.6);if(abs(p)<.01)return J;
  const D=me_.character.dims,b=new Float32Array(J.bones),f=rot(basis(me_.yaw),[0,0,1]),tilt=v=>align(f,norm(add(mul(f,cos(p*v)),[0,sin(p*v),0])));
  const{R,t}=boneAt(b,1);turn(b,tilt(.35),add(rot(R,[0,D.pelvis+D.waist,0]),t),[0,0,0],1,9);
@@ -109,22 +118,22 @@ function blend(ch,A_,B_,w){const D=ch.dims,{limbs}=D.parts||(D.parts=bodyParts(D
   const pos=P<0?mix3(at(A_,0,p),at(B_,0,p),w):add(done[P].pos,rot(done[P].R,sub(p,piv[P])));done[i]={R,pos};out.set([...R[0],0,...R[1],0,...R[2],0,...sub(pos,rot(R,p)),1],i*16)});
  return out}
 // seconds each floor state lasts before he settles into the laying pose, and hits on the floor before he stays there
-const LIE={tonic:8,seize:10,lay:1e9},ENOUGH=10;
+const LIE={tonic:8,seize:10,lay:1e9,pose:1e9},ENOUGH=10;
 const setMode=(B,m,t)=>{B.from=B.last;B.mode=m;B.m0=t};
-function lieJ(a,B,t){const an=A[B.mode];let J=clip(a,B,an,t%an.dur,0);const b=new Float32Array(J.bones);
+function lieJ(a,B,t){if(B.mode=='pose')return window.floorPose(a,B,t);const an=A[B.mode];let J=clip(a,B,an,t%an.dur,0);const b=new Float32Array(J.bones);
  turn(b,axisAngle([0,1,0],B.fall.dir-heading(J)),J.pelvis,[B.fall.p[0]-J.pelvis[0],0,B.fall.p[2]-J.pelvis[2]]);J=joints(a.character,b);
  const dy=.09*a.character.dims.k-min(J.head[1]-.05,J.pelvis[1],J.chest[1]);if(dy>0)turn(b,I3,[0,0,0],[0,dy,0]);return joints(a.character,b)}
 function deadJ(a,B){const first=B.alt?A.die:A.dying,sp=B.alt?1.9:3,d=first.dur/sp;
  if(!B.fall){const J=settle(a,clip(a,B,first,first.dur,B.flip?1:0),null,true);B.fall={p:J.pelvis,dir:heading(J)}}
  if(B.t<d)return settle(a,clip(a,B,first,B.t*sp));
- if(!B.mode){B.last=settle(a,clip(a,B,first,first.dur),null,true).bones;setMode(B,'tonic',d)}
- if(B.t-B.m0>=LIE[B.mode])setMode(B,'lay',B.t);
+ if(!B.mode){B.last=settle(a,clip(a,B,first,first.dur),null,true).bones;B.rest=window.floorPick?.(a)||null;setMode(B,B.rest?'pose':'tonic',d)}
+ if(B.t-B.m0>=LIE[B.mode])setMode(B,B.rest?'pose':'lay',B.t);
  const mt=B.t-B.m0;let J=lieJ(a,B,mt);
  if(mt<.6)J=joints(a.character,blend(a.character,B.from,J.bones,ease(mt/.6)));
  B.last=J.bones;return J}
 // a shot while he is on the floor: laying -> tonic -> laying seizure -> tonic ...
 function floorHit(B){if(!B.mode||B.done)return;
- if(++B.down>=ENOUGH){B.done=true;if(B.mode!='lay')setMode(B,'lay',B.t);return}
+ if(++B.down>=ENOUGH){B.done=true;const end=B.rest?'pose':'lay';if(B.mode!=end)setMode(B,end,B.t);return}
  if(B.t-B.m0>.8)setMode(B,B.mode=='tonic'?'seize':'tonic',B.t)}
 // upper arm and forearm reach for the wound
 function hold(a,b,w){const D=a.character.dims;let J=joints(a.character,b);const h=B_=>boneAt(b,B_),last=w.holes[w.holes.length-1];if(!last)return;
@@ -193,7 +202,7 @@ function shoot(x,y){if(G.busy||!G.on||G.t<READY||me.gs?.dead||G.shotT<(S.auto?1/
  const cam=G.cam;if(x==null){x=at.x*innerWidth;y=at.y*innerHeight}const hit=pick(x,y);
  let to=hit&&hit.p;
  if(!to){const ry=1-2*y/innerHeight,rx=2*x/innerWidth-1,as=innerWidth/innerHeight;to=add(cam.eye,norm(add(add(cam.F,cam.R,(rx-cam.shift[0])*cam.tn*as),cam.U,(ry-cam.shift[1])*cam.tn)),20)}
- me.yaw=Math.atan2(to[0]-me.x,to[2]-me.z);G.low=G.calm=0;G.pitch=pitchTo(to,me);G.shotT=0;play('shot');me.J=holdPose(me,G.legs);
+ me.yaw=Math.atan2(to[0]-me.x,to[2]-me.z);G.low=G.calm=0;G.aim=to;G.pitch=pitchTo(to,me);G.shotT=0;play('shot');me.J=holdPose(me,G.legs);
  const g=gunFrame(me.J,me.character.dims.k),m=g.muzzle,F=g.f;
  for(let i=0;i<7;i++)part(add(m,F,i*.026),[0,0,0],i<3?[1,.95,.7]:[1,.5,.08],.065-i*.006,.07,{glow:1,jag:.6,g:0});
  for(let i=0;i<9;i++)part(m,add(mul(F,.15+random()*.8),[rnd(.35),.15+random()*.3,rnd(.35)]),[.85,.85,.87],.03,.7+random()*.6,{al:.2,soft:1,grow:.08,g:-.12});
@@ -288,9 +297,12 @@ function carry(a,bones){const D=a.character.dims,b=new Float32Array(bones),{limb
  let[sh,el,wr]=J.arms[i];turn(b,align(norm(sub(el,sh)),way(1,.1,.22)),sh,[0,0,0],k,k+3);J=joints(a.character,b);
  [sh,el,wr]=J.arms[i];turn(b,align(norm(sub(wr,el)),way(.8,.6,.06)),el,[0,0,0],k+1,k+3);J=joints(a.character,b);
  const dir=norm(add([0,-1,0],f,.45)),up=norm(add(f,[0,.45,0]));J.grip={wr:J.arms[i][2],f:dir,n:norm(cross(up,dir))};return J}
-function gunPose(dt,moving){
- const walk=game.mode=='mypark'&&me.J?me.J.bones:window.parkPose(me,dt);
- G.calm=drag||G.lock||held||G.shotT<.2||G.t<READY?0:G.calm+dt;
+function gunPose(dt,moving,phase){
+ // backing away while aiming or shooting: keep facing the target and step backwards
+ const aiming=drag||G.lock||held||G.shotT<2.5,back=moving&&aiming&&me.vx*sin(me.yaw)+me.vz*cos(me.yaw)<-.15;
+ if(phase!=null)me.phase=phase; // legs are rebuilt here, facing the same way as the torso
+ me.backpedal=back;const walk=window.parkPose(me,dt);me.backpedal=false;
+ G.calm=back||drag||G.lock||held||G.shotT<.2||G.t<READY?0:G.calm+dt;
  G.low+=((G.calm>1.2?1:0)-G.low)*min(1,dt*(G.calm?7:25));
  G.legs=moving?{bones:walk}:null;const up=holdPose(me,G.legs);if(G.low<.01)return up;
  const down=carry(me,walk);if(G.low>.99)return down;
@@ -299,7 +311,7 @@ function gunPose(dt,moving){
 // run with the gun down, slow to a walk while aiming
 const gunSpeed=()=>G.low>.5?4.4:2.4;
 // turn and tilt toward the crosshair
-function steer(dt){if(G.low>.5){if(game.mode!='mypark'&&hypot(me.vx,me.vz)>.25)me.yaw=Math.atan2(me.vx,me.vz);return}if(!G.cam)return;const to=aimPoint(at.x*innerWidth,at.y*innerHeight);me.yaw=Math.atan2(to[0]-me.x,to[2]-me.z);G.pitch+=(pitchTo(to,me)-G.pitch)*min(1,dt*12)}
+function steer(dt){if(G.low>.5){if(game.mode!='mypark'&&hypot(me.vx,me.vz)>.25)me.yaw=Math.atan2(me.vx,me.vz);return}if(!G.cam)return;const to=aimPoint(at.x*innerWidth,at.y*innerHeight);G.aim=to;me.yaw=Math.atan2(to[0]-me.x,to[2]-me.z);G.pitch+=(pitchTo(to,me)-G.pitch)*min(1,dt*12)}
 function crosshair(){if(!G.on)return;const x=at.x*innerWidth,y=at.y*innerHeight,h=G.cam&&pick(x,y);aim.style.left=x+'px';aim.style.top=y+'px';ring.style.display=h?'block':'none';if(h){ring.style.left=h.s[0]+'px';ring.style.top=h.s[1]+'px'}}
 // ---------- hooks
 const oldUpdate=update,oldEnd=endPossession,oldDraw=fx.draw,oldStart=startMode,oldMenu=enterMenu;
@@ -316,6 +328,7 @@ update=dt=>{
   if(B.spurt>0&&B.J){B.spurt-=dt;const n=B.J.neck,u=norm(sub(n,B.J.chest));if(random()<.35*B.spurt/3)part(n,add(mul(u,1+random()),[rnd(.4),.3,rnd(.4)]),[.45,0,.01],.014,.7,{stain:random()<.2})}}
  if(online&&duel(online,dt)){G.busy=false;crosshair();effects(dt);return}
  G.busy=G.on&&!walk&&!online&&animating();
+ const phase0=me.phase||0;
  if(G.on&&!walk&&!online&&!G.busy){input.shoot=input.dunk=false;input.queue=null;game.clock+=dt;
   const back=norm([me.x,0,me.z-hoop[2]]),mv=add(mul(back,input.y),[back[2]*input.x,0,-back[0]*input.x]),sp=min(1,hypot(input.x,input.y))*gunSpeed();
   me.vx=mv[0]*sp;me.vz=mv[2]*sp;me.x+=me.vx*dt;me.z+=me.vz*dt;
@@ -329,7 +342,7 @@ update=dt=>{
   else{assist(dt);
    steer(dt);
    const moving=hypot(me.vx,me.vz)>.25;me.phase=me.phase||0;
-   input.shoot=false;me.J=gunPose(dt,moving);if(walk)game.ball.p=[0,-60,0];
+   input.shoot=false;me.J=gunPose(dt,moving,phase0);if(walk)game.ball.p=[0,-60,0];
    if(held&&S.auto)shoot()}
   crosshair()}
  // your defender: once down he stays exactly where he fell

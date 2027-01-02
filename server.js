@@ -89,7 +89,7 @@ const apply=(cmd,d)=>{
  else return false;state.rev++;keep();return true};
 const roster=()=>[...players.values()].filter(p=>p.hello).map(p=>({name:String(p.hello.p?.name||'Player').slice(0,14),at:p.opp?'in a match':p.s?'on '+String(p.s.map).slice(0,12):'in menus'}));
 const MAX=200,players=new Map();let next=1;
-const send=(p,d)=>{if(p&&p.ws.readyState==1&&p.ws.bufferedAmount<1e6)p.ws.send(JSON.stringify(d))};
+const send=(p,d)=>{if(p&&p.ws.readyState==1&&p.ws.bufferedAmount<(d.t=='all'||d.d?.H?32768:1e6))p.ws.send(JSON.stringify(d))};
 // got next: one game per court, first in line plays next, the player who stayed on keeps the court
 const held=new Map();let seq=0;
 const hold=(p,spot)=>held.set(spot,{id:p.id,until:Date.now()+8000});

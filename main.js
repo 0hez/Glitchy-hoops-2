@@ -12,7 +12,7 @@ function cameraGoal(){
  const back=norm([me.x,0,me.z-hoop[2]]),dunk=game.drive&&game.drive.u<1&&game.drive.kind=='dunk';
  return{eye:[me.x+back[0]*4.4,2.7,me.z+back[2]*4.4],look:[me.x*.35,2.05+(game.drive&&game.drive.jump||0)*.45,(me.z-11.8)/3],shift:[0,landscape?0:.24],stiff:6}}
 function render(dt){
- const dpr=min(devicePixelRatio,1.5),w=innerWidth*dpr|0,h=innerHeight*dpr|0;if(w!=cw||h!=ch)resizeTargets(w,h);
+ const dpr=min(devicePixelRatio,1.5)*quality,w=innerWidth*dpr|0,h=innerHeight*dpr|0;if(w!=cw||h!=ch)resizeTargets(w,h);
  const g=cameraGoal(),goal=[...g.eye,...g.look];if(cam.mode!=game.mode&&game.mode!='menu'){cam.s.v=[...goal];cam.s.d.fill(0)}cam.mode=game.mode;
  springVec(cam.s,goal,g.stiff,dt);springVec(cam.shift,g.shift,7,dt);
  const eye=cam.s.v.slice(0,3),j=HoopFX.shake*.035;eye[0]+=(random()-.5)*j;eye[1]+=(random()-.5)*j;
@@ -31,10 +31,12 @@ function render(dt){
  drawStrips(view,lines,gl.LINES,false);fx.draw(view);
  present(view,menu?{focus:len(sub([me.x,1.1,me.z],eye)),blur:ui.view=='court'?5:11}:null);
  const at=!menu&&game.meter&&me.J?view.project(me.J.chest):null;drawMeter(at?{...game.meter,at}:null)}
-let last=0,acc=0,failed=false;
+let last=0,acc=0,failed=false,quality=1,slow=16,checked=0;
 function frame(t){
  requestAnimationFrame(frame); // booked first, so one error can't freeze the game for good
- const dt=clamp((t-last)/1000,0,.05);last=t;
+ const ms=t-last,dt=clamp(ms/1000,0,.05);last=t;
+ if(ms<200)slow+=(ms-slow)*.05;
+ if(t-checked>2000){checked=t;if(slow>24)quality=max(.6,quality-.1);else if(slow<18)quality=min(1,quality+.05)}
  // green-release hitstop slows the simulation, not the UI
  game.hitstop=max(0,game.hitstop-dt);game.pulse=max(0,game.pulse-dt*2.6);
  const d=game.drive,slowmo=d&&d.kind=='dunk'&&d.u>.55&&d.u<SLAM?.8:1;
