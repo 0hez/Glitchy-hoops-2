@@ -6,7 +6,9 @@ const BUILT=[['I Know There’s Gonna Be (Good Times)','Jamie xx ft. Young Thug,
 const KEY='ghh-music';let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 let off=!!saved.off,gone=Array.isArray(saved.gone)?saved.gone:[],last=saved.last||'',i=0,wired=false,fails=0;
 const a=new Audio();a.preload='auto';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({off,gone,last}))}catch{}};
+// with the music paused, game sounds mix with YouTube, Twitch or Kick instead of cutting them off (iPhone / iPad)
+const mix=()=>{try{if(navigator.audioSession)navigator.audioSession.type=off?'ambient':'auto'}catch{}};mix();
+const save=()=>{mix();try{localStorage.setItem(KEY,JSON.stringify({off,gone,last}))}catch{}};
 // built-in songs that were not removed, plus songs added on this phone, in a random order
 let TRACKS=BUILT.filter(t=>!gone.includes(t[2]));
 function shuffle(){for(let n=TRACKS.length-1;n>0;n--){const m=Math.random()*(n+1)|0;[TRACKS[n],TRACKS[m]]=[TRACKS[m],TRACKS[n]]}
