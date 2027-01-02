@@ -1,9 +1,9 @@
 'use strict';
 // Motion Pause: freeze the game, pose a body part, publish it for everyone. Edits are saved per move.
 (()=>{
-let poses={},draft=null,key='',part='rArm';
+let poses={},draft=null,key='',part='rArm';try{key=localStorage.getItem('ghh.adminKey')||''}catch{}
 const meta=new WeakMap(),actors=new WeakMap();
-let mine={},dirty=false,held={x:0,y:0};try{mine=JSON.parse(localStorage.getItem('ghh.poses'))||{}}catch{}
+let mine={},dirty=false,held={x:0,y:0};try{mine=(key&&JSON.parse(localStorage.getItem('ghh.poses')))||{}}catch{}
 const keep=()=>{try{localStorage.setItem('ghh.poses',JSON.stringify(mine))}catch{}};
 const load=()=>fetch('/api/poses',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{poses={...(d||poses),...mine}}).catch(()=>{});
 poses={...mine};load();setInterval(load,15000);
@@ -57,7 +57,7 @@ function commit(){if(!draft||!dirty)return;const m=draft.move,has=Object.keys(dr
 async function publish(){if(!Object.keys(mine).length)return;key||=prompt('Admin key (needed to show everyone)')||'';
  if(!key)return flash('Saved on this phone only','#ffd23f');
  for(const[m,entry]of Object.entries(mine)){const r=await fetch('/api/poses',{method:'POST',headers:{'x-admin-key':encodeURIComponent(key)},body:JSON.stringify({move:m,parts:entry})}).catch(()=>null);
-  if(!r?.ok){if(r?.status==403)key='';return flash(r?.status==403?'Wrong admin key':'Saved here, but the server did not take it','#ff5555')}
+  if(!r?.ok){if(r?.status==403){key='';try{localStorage.removeItem('ghh.adminKey')}catch{}}return flash(r?.status==403?'Wrong admin key':'Saved here, but the server did not take it','#ff5555')}
   delete mine[m];keep()}
  flash('Live for everyone','#7CFC00')}
 // play forward a few ticks, then freeze again
@@ -79,5 +79,12 @@ panel.onclick=e=>{const{p,a}=e.target.dataset;
 let paused=false;
 addEventListener('click',e=>{if(e.target.closest?.('button')?.textContent=='II Pause'){paused=true;window.GP=true}},true);
 setInterval(()=>{if(paused&&!document.querySelector('.box,.k2')){paused=false;if(!draft)window.GP=false}},100);
-setInterval(()=>{const menu=game.mode=='menu';bar.style.display=menu?'none':'';if(menu&&draft)close();hook(me.character);hook(rival.character)},300);
+// admin only: open the site with #admin on the end once per phone and enter the key
+async function unlock(){if(location.hash!='#admin')return;history.replaceState(null,'',location.pathname+location.search);
+ const k=prompt('Admin key')||'';if(!k)return;
+ const r=await fetch('/api/poses',{method:'POST',headers:{'x-admin-key':encodeURIComponent(k)},body:'{"check":true}'}).catch(()=>null);
+ if(!r?.ok)return alert(r?.status==403?'Wrong admin key':'Could not reach the server');
+ key=k;try{localStorage.setItem('ghh.adminKey',k)}catch{}alert('motionPause unlocked on this phone')}
+addEventListener('hashchange',unlock);unlock();
+setInterval(()=>{const menu=game.mode=='menu';bar.style.display=menu||!key?'none':'';if(menu&&draft)close();hook(me.character);hook(rival.character)},300);
 })();

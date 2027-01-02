@@ -135,5 +135,5 @@ async function posesApi(req,res){const done=(c,o)=>{res.writeHead(c,{'Content-Ty
   let key='';try{key=decodeURIComponent(req.headers['x-admin-key']||'')}catch{}
   if(!process.env.ADMIN_KEY||key!==process.env.ADMIN_KEY){req.resume();return done(403,{})}
   let body='';for await(const c of req){body+=c;if(body.length>20000)return done(413,{})}
-  const d=JSON.parse(body),all=await read('poses')||{};all[String(d.move).slice(0,60)]=d.parts;await write('poses',all);done(200,{ok:true})
+  const d=JSON.parse(body);if(d.check)return done(200,{ok:true});const all=await read('poses')||{};all[String(d.move).slice(0,60)]=d.parts;await write('poses',all);done(200,{ok:true})
  }catch{done(500,{})}}
