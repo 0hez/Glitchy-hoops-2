@@ -6,6 +6,13 @@ const BUILT=[['I Know There’s Gonna Be (Good Times)','Jamie xx ft. Young Thug,
 const KEY='ghh-music';let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 let off=!!saved.off,gone=Array.isArray(saved.gone)?saved.gone:[],last=saved.last||'',i=0,wired=false,fails=0;
 const a=new Audio();a.preload='auto';
+// Stream mode: the game makes no sound at all, so it never takes the device's audio from a stream
+let quiet=false;try{quiet=localStorage.getItem('ghh-stream')=='1'}catch{}
+if(quiet){off=true;a.preload='none';
+ // stand-in that loads the sound files but is not connected to the speakers
+ const Off=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+ window.AudioContext=window.webkitAudioContext=function(){const c=new Off(1,1,44100);c.resume=c.suspend=()=>Promise.resolve();return c}}
+const stream=on=>{try{localStorage.setItem('ghh-stream',on?'1':'')}catch{}location.reload()};
 // with the music paused, game sounds mix with YouTube, Twitch or Kick instead of cutting them off (iPhone / iPad)
 const mix=()=>{try{if(navigator.audioSession)navigator.audioSession.type=off?'ambient':'auto'}catch{}};mix();
 const save=()=>{mix();try{localStorage.setItem(KEY,JSON.stringify({off,gone,last}))}catch{}};
@@ -14,7 +21,7 @@ let TRACKS=BUILT.filter(t=>!gone.includes(t[2]));
 function shuffle(){for(let n=TRACKS.length-1;n>0;n--){const m=Math.random()*(n+1)|0;[TRACKS[n],TRACKS[m]]=[TRACKS[m],TRACKS[n]]}
  if(TRACKS.length>1&&TRACKS[0][2]==last)TRACKS.push(TRACKS.shift());if(TRACKS[0]){last=TRACKS[0][2];save()}}
 function load(n){if(!TRACKS.length){a.pause();a.removeAttribute('src');draw();return}i=(n+TRACKS.length)%TRACKS.length;a.src=TRACKS[i][2];draw()}
-function start(){off=false;save();if(TRACKS.length)a.play().then(draw,draw)}
+function start(){if(quiet){off=false;save();return stream(false)}off=false;save();if(TRACKS.length)a.play().then(draw,draw)}
 a.addEventListener('ended',()=>{load(i+1);start()});
 a.addEventListener('playing',()=>{fails=0;draw()});a.addEventListener('pause',()=>draw());
 a.addEventListener('error',()=>{if(++fails<TRACKS.length){load(i+1);if(!off)start()}else draw()});
@@ -28,6 +35,7 @@ function draw(){if(panel.hidden)return;
  panel.replaceChildren(make('b',{textContent:!TRACKS.length?'No songs. Add some in the mod tool.':fails>=TRACKS.length?'Songs not found. Add music1.mp3, music2.mp3 and music3.mp3.':'Official soundtrack'}),
   ...TRACKS.map(([title,artist],n)=>make('button',{type:'button',className:n==i?'on':'',onclick:()=>{fails=0;load(n);start()}},title,make('small',{textContent:artist}))),
   make('button',{type:'button',textContent:a.paused?'▶ Play':'❚❚ Pause',onclick:()=>{if(a.paused)start();else{off=true;a.pause();save()}}}),
+  make('button',{type:'button',className:quiet?'on':'',textContent:quiet?'Stream mode: ON (tap for game sound)':'Stream mode: silence the game',onclick:()=>{if(quiet){stream(false)}else{off=true;a.pause();save();stream(true)}}}),
   make('button',{type:'button',textContent:'Next song',onclick:()=>{load(i+1);start()}}),
   make('button',{type:'button',textContent:'Close',onclick:()=>{panel.hidden=true}}))}
 open.onclick=()=>{panel.hidden=!panel.hidden;draw()};
