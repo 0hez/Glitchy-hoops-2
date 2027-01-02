@@ -136,28 +136,22 @@ function floorHit(B){if(!B.mode||B.done)return;
  if(++B.down>=ENOUGH){B.done=true;const end=B.rest?'pose':'lay';if(B.mode!=end)setMode(B,end,B.t);return}
  if(B.t-B.m0>.8)setMode(B,B.mode=='tonic'?'seize':'tonic',B.t)}
 // upper arm and forearm reach for the wound
-// wounded: both hands to the face or the stomach, whichever was hit last, and twitching
-function hold(a,b,B){const D=a.character.dims,k=D.k,face=B.spot=='face',Y=basis(a.yaw),fwd=rot(Y,[0,0,1]),side=rot(Y,[1,0,0]);
- turn(b,axisAngle(side,face?.12:.38),joints(a.character,b).pelvis,[0,0,0],1,9);
- const J=joints(a.character,b),mid=face?add(J.head,fwd,.13*k):add(mix3(J.pelvis,J.chest,.35),fwd,.17*k);
- [0,1].forEach(i=>{const[sh,el,wr]=J.arms[i],out=norm(sub(sh,J.arms[1-i][0])),p=add(add(mid,out,.06*k),[0,i*.04*k,0]),
-   [e2,w2]=ik(sh,p,D.upper,D.fore,add(mul(out,.8),[0,-.6,0])),n=i?6:3;
-  turn(b,align(norm(sub(el,sh)),norm(sub(e2,sh))),sh,[0,0,0],n,n+1);
-  turn(b,align(norm(sub(wr,el)),norm(sub(w2,e2))),el,sub(e2,el),n+1,n+3)});
- const t=performance.now()/1000,s=(B.dead?1.6:.8)*sin(t*37)*max(0,sin(t*9));
- turn(b,axisAngle(fwd,.05*s),J.pelvis,[0,0,0],1,9);turn(b,axisAngle(side,.08*s),joints(a.character,b).neck,[0,0,0],2,3)}
+// upper arm and forearm reach for the wound
+function hold(a,b,w){const D=a.character.dims;let J=joints(a.character,b);const h=B_=>boneAt(b,B_),last=w.holes[w.holes.length-1];if(!last)return;
+ const{R,t}=h(last.bone),p=add(add(rot(R,last.p),t),rot(R,last.n),.06),onArm=[3,4,6,7].includes(last.bone);
+ let i=len(sub(p,J.arms[0][0]))<len(sub(p,J.arms[1][0]))?0:1;if(onArm)i=[3,4].includes(last.bone)?1:0;
+ const[sh,el,wr]=J.arms[i],side=J.arms[i][0],o=J.arms[1-i][0],out=norm(sub(side,o));
+ const[e2,w2]=ik(sh,p,D.upper,D.fore,add(mul(out,.8),[0,-.6,0])),k=i?6:3;
+ turn(b,align(norm(sub(el,sh)),norm(sub(e2,sh))),sh,[0,0,0],k,k+1);
+ turn(b,align(norm(sub(wr,el)),norm(sub(w2,e2))),el,sub(e2,el),k+1,k+3)}
 // one sharp jolt in the part that was hit, dying out fast
 function jolt(b,J,k){const e=k.amp*Math.exp(-k.t*9)*sin(min(k.t*22,PI*3));if(abs(e)<.004)return;const n=k.bone;
  if(n==2)turn(b,axisAngle(k.axis,e*.9),J.neck,[0,0,0],2,3);
  else if(n<2){turn(b,axisAngle(k.axis,e*.45),J.pelvis,[0,0,0],1,9);turn(b,axisAngle(k.axis,-e*.25),boneAt(b,2).t&&J.neck,[0,0,0],2,3)}
  else if(n<9){const i=n<6?0:1;turn(b,axisAngle(k.axis,e),J.arms[i][0],[0,0,0],n<6?3:6,n<6?6:9)}
  else{const i=n<12?0:1;turn(b,axisAngle(k.axis,e*.5),J.legs[i][0],[0,0,0],n<12?9:12,n<12?12:15)}}
-function body(a,base){const B=state(a);
- if(B.dead&&B.t<0&&!B.base)B.t=0;
- if(B.dead&&B.t>=0&&B.skip){B.t+=B.skip;B.skip=0}
- const up=!B.dead||B.t<0;if(!B.dead)B.base=new Float32Array(base);
- const J=up?joints(a.character,B.dead?B.base:base):deadJ(a,B),b=new Float32Array(J.bones);
- if(up&&B.hits)hold(a,b,B);
+function body(a,base){const B=state(a),J=B.dead?deadJ(a,B):joints(a.character,base),b=new Float32Array(J.bones);
+ if(!B.dead&&B.hits){const r=rot(basis(a.yaw),[1,0,0]);turn(b,axisAngle(r,.22),J.pelvis,[0,0,0],1,9);hold(a,b,B)}
  if(B.kick)jolt(b,joints(a.character,b),B.kick);
  const out=joints(a.character,b);B.J=out;B.shown=b;return out}
 window.npcPose=(a,walk)=>{if(a.gs?.dead){a.vx=a.vz=0;return body(a).bones}return body(a,walk()).bones};
@@ -238,9 +232,8 @@ function wound(T,w){const B=state(T),J=B.J||T.J,{bone,dir}=w,{R,t}=boneAt(J.bone
  for(let i=0;i<40;i++){const back=i<24?-1:.8;part(surf,add(mul(n,back*(.5+random()*2.2)),[rnd(1.4),random()*1.6,rnd(1.4)]),[.5,0,.01],.007+random()*.017,.35+random()*.6,{stain:i%9==0})}
  const amp=B.dead?(B.done?.15:.4):1;B.kick={t:0,amp,bone,axis:norm(cross([0,1,0],dir))};B.hits++;B.since=0;
  const p=J.pelvis,pool=()=>G.stains.push({p:[p[0]+rnd(.8),.012+random()*.004,p[2]+rnd(.8)],r:.08+random()*.18});
- B.spot=bone==2?'face':'gut';if(bone==2&&++B.head==3){burst(J.head,dir);B.spurt=3}
- if(!B.dead)B.dmg=(B.dmg||0)+(bone==2?2:1); // 6 body shots or 3 head shots
- if(B.dead){pool();floorHit(B)}else if(B.dmg>=6){const fwd=[sin(T.yaw),0,cos(T.yaw)];Object.assign(B,{dead:true,t:-1.1,skip:bone==2?.3:0,fall:null,mode:null,done:false,down:0,alt:random()<.5,flip:dot(fwd,dir)>0,x:T.x,z:T.z,yaw:T.yaw});for(let i=0;i<5;i++)pool()}
+ if(bone==2&&++B.head==3){burst(J.head,dir);B.spurt=3}
+ if(B.dead){pool();floorHit(B)}else if(bone==2||B.hits>=4){const fwd=[sin(T.yaw),0,cos(T.yaw)];Object.assign(B,{dead:true,t:bone==2?.3:0,fall:null,mode:null,done:false,down:0,alt:random()<.5,flip:dot(fwd,dir)>0,x:T.x,z:T.z,yaw:T.yaw});for(let i=0;i<5;i++)pool()}
  G.stains=G.stains.slice(-80)}
 // wounded and still up: limp away from you
 function flee(T,dt){const away=Math.atan2(T.x-me.x,T.z-me.z),walk=game.mode=='mypark';

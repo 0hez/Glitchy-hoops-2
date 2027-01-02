@@ -8,12 +8,14 @@ const heading=s=>{const v=akRot(s.q[0],[0,1,0]);return Math.atan2(v[0],v[2])};
 function lieState(D,clip,t,at){
  const{limbs}=D.parts||(D.parts=bodyParts(D)),n=clip.f.length,r=clip.f[n>1?(t*8|0)%n:0],plus=limbs[1].sh[0]>0?1:-1;
  const q=Array.from({length:15},(_,i)=>{const d=r.slice(3+i*4,7+i*4);if(i<3)return d;
-  const L=limbs[i<6||(i>8&&i<12)?1:-1],left=(i<6||(i>8&&i<12))===(plus>0),name=B[i].replace(/Left|Right/,left?'Left':'Right'),k=(i-3)%3;
+  const L=limbs[i<6||(i>8&&i<12)?1:-1],left=(i<6||(i>8&&i<12))===(plus>0),name=PART[(i-3)%6].replace('Left',left?'Left':'Right'),k=(i-3)%3;
   const src=NAMES_[name],data=r.slice(3+src*4,7+src*4),own=(i%3==2)?r.slice(3+(src+1)*4,7+(src+1)*4):data;
   const dir=i<9?(k==0?sub(L.el,L.sh):k==1?sub(L.wr,L.el):L.dir):(k==0?sub(L.kn,L.hip):k==1?sub(L.an,L.kn):null);
   return dir?akMul(own,between(dir,POSES.rest[name])):own});
  const s={p:[r[0]*D.pelvis,r[1]*D.pelvis,r[2]*D.pelvis],q},Y=akYaw(heading(at)-heading({q:[r.slice(3,7)]}));
  return{p:[at.p[0],s.p[1],at.p[2]],q:q.map(v=>akMul(Y,v))}}
+// upper limb, lower limb, then the hand or foot (which borrows the lower limb's name)
+const PART=['LeftArm','LeftForeArm','LeftForeArm','LeftUpLeg','LeftLeg','LeftLeg'];
 const NAMES_={LeftArm:3,LeftForeArm:4,RightArm:6,RightForeArm:7,LeftUpLeg:9,LeftLeg:10,RightUpLeg:12,RightLeg:13};
 // shuffled bag: the 3 poses plus the original stiff one (null), all used before any repeats
 let bag=[];
