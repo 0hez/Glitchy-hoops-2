@@ -389,7 +389,16 @@ else if(kind<1.5){float e=x.x,s=x.y,t=x.z,ca=cos(s),sa=sin(s),g=1.;
   if((back+front)>.5&&u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)c=mix(c,colB,texture(names,vec2(u.x*.5+(front>.5?.5:0.),u.y)).a);}
  if(!gl_FrontFacing&&pat<16&&dot(normalize(n),eye-p)<0.&&x.x<.05)c*=.75;}
 else{rough=.55;spec=.05;if(zone==2)c=colC*.3+vec3(.5,.1,.1);c*=.72+.5*no(vec2(b.x*260.+b.z*190.,b.y*110.));}
+// surface micro-detail: weave on cloth, grain on shoe leather, pores on skin
+vec3 mq=vec3(b.x+bn.x*.001,b.y,b.z);float freq=kind<.5?260.:pat==16||pat==22||pat==23?330.:520.,fade=clamp(1.4-length(fwidth(mq))*freq*1.4,0.,1.),bump=0.;
+if(fade>0.&&kind<1.5){vec2 q=vec2(mq.x+mq.z,mq.y)*freq;float h0=no(q),hx=no(q+vec2(.5,0.)),hy=no(q+vec2(0.,.5));
+ if(kind>.5&&pat<16){h0=sin(q.x*3.14)*sin(q.y*3.14);hx=sin((q.x+.5)*3.14)*sin(q.y*3.14);hy=sin(q.x*3.14)*sin((q.y+.5)*3.14);}
+ vec3 dpx=dFdx(p),dpy=dFdy(p),T=normalize(cross(dpy,N)+1e-5),Bt=normalize(cross(N,dpx)+1e-5);bump=h0;
+ N=normalize(N+(T*(h0-hx)+Bt*(h0-hy))*(kind<.5?.14:.24)*fade);c*=1.+(h0-(kind>.5&&pat<16?0.:.5))*.07*fade;}
 vec3 V=normalize(eye-p);vec3 col=shade(c,N,p,rough,spec)+c*max(dot(N,V),0.)*.3+vec3(1.,.55,.3)*pow(1.-max(dot(N,V),0.),3.)*.08;
+float edge=pow(1.-max(dot(N,V),0.),2.5),warm=(1.-NIGHT);
+if(kind<.5){float wrap=clamp((dot(N,SUN)+.6)/1.6,0.,1.)*(1.-max(dot(N,SUN),0.));col+=c*vec3(.55,.16,.07)*wrap*.5*warm+SUNCOL*vec3(1.,.62,.42)*edge*.2*warm;}
+else col+=SUNCOL*edge*.1*warm*max(dot(-V,SUN)*.5+.5,0.);
 o=vec4(col,0);}`);
 function upload(m){if(!m)return null;const vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.STATIC_DRAW);
  [3,3,3,2,3,3,3,3,3,3,3].reduce((off,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,128,off*4);return off+n},0);
@@ -410,7 +419,7 @@ if(slot!='shoes'&&g.mesh&&!g.mesh.puffed){g.mesh.puffed=1;const v=g.mesh.v;for(l
   paintNames(){const x=nameCanvas.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';const f=s=>`900 ${s}px "Big Shoulders Display",Impact,sans-serif`;
    x.font=f(46);x.fillText(P.name,128,42,236);x.font=f(150);x.fillText(P.number,128,156);x.font=f(120);x.fillText(P.number,384,120);
    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,nameTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,nameCanvas);gl.activeTexture(gl.TEXTURE0)},
-  draw(cam,bones,tint){skinProg.use({VP:cam.VP,eye:cam.eye,body:[D.muscle+.3,D.fat],face:DATA.face.map((k,i)=>clamp(P.face[k]+(DATA.faces?.[P.look.face||0]?.m[i]||0),-1,1)),decalTop:D.pelvis+.47*D.k,headY:D.head});
+  draw(cam,bones,tint){castShadow(cam,bones,light=>this.draw(light,bones,tint));skinProg.use({VP:cam.VP,eye:cam.eye,body:[D.muscle+.3,D.fat],face:DATA.face.map((k,i)=>clamp(P.face[k]+(DATA.faces?.[P.look.face||0]?.m[i]||0),-1,1)),decalTop:D.pelvis+.47*D.k,headY:D.head});
    const hat={snapback:[.05,.08],backcap:[.035,-.08],beanie:[.02,.35],durag:[.014,.4]}[P.equipped.head]||[-2,0];
    const Hy=D.head,t=[0,1,2].map(i=>bones[36+i]*Hy+bones[44+i]),now=performance.now(),dt=min(.033,(now-st_)/1000);st_=now;
    if(!sp||hypot(t[0]-sp[0],t[2]-sp[2])>1){sp=[...t];sv=[0,0,0]}

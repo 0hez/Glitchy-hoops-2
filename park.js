@@ -189,6 +189,7 @@ cameraGoal=()=>{if(game.mode=='mypark'&&view&&!portal)return walkView();if(game.
  return{eye:[clamp(me.x+bx*flat,-32.5,32.5),1.2+7.6*sin(camPitch),clamp(me.z+bz*flat,BOUND[2]-2,BOUND[3]+3)],look:[me.x-bx,1.2,me.z-bz],shift:[0,0],stiff:14}};
 // drag the right half of the screen to turn the camera; the left half still walks
 let camYaw=0,camPitch=.36,looker=null;
+window.parkYaw=()=>camYaw;
 window.parkLook=(yaw,pitch)=>{camYaw+=yaw;camPitch=clamp(camPitch+pitch,.1,1.1)};
 const down=canvas.onpointerdown,move=canvas.onpointermove,up=canvas.onpointerup;
 canvas.onpointerdown=e=>{if(game.mode=='mypark'&&!selecting&&e.clientX>innerWidth/2){if(!looker){looker={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}return}down(e)};
@@ -204,14 +205,15 @@ window.parkAngle=courtAngle;
 const oldWorld=drawWorld;
 const moved=(M,x,z,sy=1)=>{const m=new Float32Array(M);for(let i=0;i<4;i++){m[12+i]=M[i]*x+M[8+i]*z+M[12+i];m[4+i]=M[4+i]*sy}return m};
 drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=!walking&&!fromPark;if(!walking&&!fromPark&&!home)return oldWorld(cam,shadow);if(home){const m=MAPS[profile.court]?profile.court:'city';if(map!=m)build(m)}
+ const mapped=shadowPass(shadow.a);sceneCam=cam;
  const{F,R,U,VP,tn,as,shift,eye}=cam,t=theme,o=walking||home?[0,0]:off;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,cw,ch);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
  for(const u of[gl.TEXTURE2,gl.TEXTURE3]){gl.activeTexture(u);gl.bindTexture(gl.TEXTURE_2D,null)}gl.bindVertexArray(null);
- const th0=walking?0:courtAngle(max(0,COURTS.findIndex(c=>c[1]==o[0]&&c[2]==o[1]))),WVP=turned(VP,-th0),weye=spin(eye,th0);
+ const th0=walking?0:courtAngle(max(0,COURTS.findIndex(c=>c[1]==o[0]&&c[2]==o[1]))),WVP=turned(VP,-th0),weye=spin(eye,th0),WL=turned(LVP,-th0);
  sky.use({beach:t.beach?1:0,F:spin(add(add(F,R,-shift[0]*tn*as),U,-shift[1]*tn),th0),R:spin(mul(R,tn*as),th0),U:spin(mul(U,tn),th0)});gl.drawArrays(gl.TRIANGLES,0,3);cityEye=weye;
  if(t.pano)drawPano(WVP,t.pano);;gl.clear(gl.DEPTH_BUFFER_BIT);
  let natLU=null;const use=(x,z,th=0)=>{const M=turned(moved(WVP,x,z),th),local=p=>spin(spin([p[0],p[1],p[2]],th0).map((v,k)=>v-[x,0,z][k]),-th);
   const foot=p=>{const q=local([p[0],0,p[2]]);return[q[0],0,q[2]]};natLU=[M,local(eye)];
-  obj.use({VP:M,eye:local(eye),ball:local(shadow.ball),pl:foot(shadow.a),pl2:foot(shadow.b),floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType,split:0,alt:[0,0,0]})};
+  obj.use({VP:M,eye:local(eye),ball:local(shadow.ball),pl:foot(shadow.a),pl2:foot(shadow.b),floorA:t.floorA,floorB:t.floorB,paint:t.paint,floorType:t.floorType,split:0,alt:[0,0,0]});gl.uniformMatrix4fv(obj.loc('LVP'),false,turned(moved(WL,x,z),th));gl.uniform1f(obj.loc('shadowOn'),mapped?1:0)};
  const scene=()=>{window.drawProps?.();for(const q of L){if(q.nat){natDraw(q,natLU);continue}obj.use({style:q.style});drawObj(q.m,q.p,q.S,q.id,identity3,q.col)}};
  use(-o[0],-o[1]);scene();
  if(map=='city'){obj.use({VP:moved(WVP,-o[0],-o[1]),eye:[weye[0]+o[0],weye[1],weye[2]+o[1]],floorA:[.06,.15,.025],floorB:[.15,.29,.05],floorType:3,style:0});drawObj(cube,[0,-.25,22],[150,.2,150],0)}
@@ -220,7 +222,7 @@ drawWorld=(cam,shadow)=>{const walking=game.mode=='mypark';const home=!walking&&
   drawObj(cube,[0,1.6,-6.9],[.18,3.2,.18],5);drawObj(cube,[0,3.2,-6.68],[.14,.14,.45],5);drawObj(cube,[0,3.45,-6.45],[1.8,1.1,.1],3);
   if(x!==o[0]||z!==o[1]||walking)drawObj(rim,hoop,[1,1,1],1,identity3);
   if(walking)for(const g of GAP){drawObj(cyl,[side(x)*SPOT,.012,g],[.6,.012,.6],7,identity3,[1,.82,.25]);drawObj(cyl,[side(x)*SPOT,.02,g],[.47,.012,.47],6,identity3,[.05,.05,.08])}}
- use(0,0);spotTags(cam)};
+ use(0,0);gl.uniform1f(obj.loc('shadowOn'),0);spotTags(cam)};
 const oldPlayer=updatePlayer;updatePlayer=dt=>{if(!fromPark)return oldPlayer(dt);const x=input.x,y=input.y,c=cos(camYaw),n=sin(camYaw);input.x=x*c+y*n;input.y=y*c-x*n;oldPlayer(dt);input.x=x;input.y=y};
 window.parkInfo=()=>({map,off:fromPark?off:[0,0]});
 window.parkPose=(a,dt)=>{const D=a.character.dims,sp=hypot(a.vx,a.vz),back=!!a.backpedal&&sp>=.25,C=sp<.25?IDLE:sp>3.4&&!back?RUN:WALK;a.phase=((a.phase+(C===IDLE?dt/IDLE.dur:(back?-1:1)*sp*dt/(C.stride*(D.legU+D.legL))))%1+1)%1;

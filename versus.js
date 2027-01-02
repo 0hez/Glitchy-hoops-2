@@ -54,6 +54,7 @@ function fitModel(M,D){const{limbs:L}=bodyParts(D),J=M.joints,P=D.pelvis,ky=(D.t
   g.out=out}}
 function skinModel(c){const orig=c.draw.bind(c);let key='',vaos=[];
  c.draw=(cam,bones,tint)=>{const M=models[c.model];if(!M||!M.ready)return orig(cam,bones,tint);
+  castShadow(cam,bones,light=>c.draw(light,bones,tint));
   const k=c.model+JSON.stringify([c.dims.k,c.dims.w,c.dims.sw]);
   if(k!==key){key=k;fitModel(M,c.dims);vaos=M.groups.map(g=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,g.out,gl.STATIC_DRAW);
     [3,3,2,3,1].reduce((off,s,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,48,off*4);return off+s},0);

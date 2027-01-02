@@ -166,8 +166,8 @@ drawWorld=(cam,shadow)=>{oldWorld(cam,shadow);
  for(const c of window.parkApi.C){const id=map+':'+c[0];if(hidden(id)||used.has(c[1]+','+c[2]))continue;
   let g=games.get(id);if(!g){if(now-built<150)continue;built=now;games.set(id,g=newGame());step(g,.03);g.acc=Math.random()*.03}
   const V=view([c[1],c[2]]),mid=V.point([0,1,0]),every=Math.hypot(mid[0]-cam.eye[0],mid[2]-cam.eye[2])<25?1/30:1/12;
-  g.acc+=dt;if(g.acc>=every){step(g,Math.min(g.acc,.1));g.acc=0}
-  for(const a of g.p){a.character.draw(cam,V.bones(a.J.bones))}
+  g.acc+=dt;if(g.acc>=every){if(!g.p.some(a=>a.sh?.gs?.dead))step(g,Math.min(g.acc,.1));g.acc=0}
+  for(const a of g.p){const w=V.bones(a.J.bones);a.character.draw(cam,window.shootable?window.shootable(a,V.point([a.x,0,a.z]),a.yaw,w):w)}
   obj.use({VP:cam.VP,eye:cam.eye,style:0});drawObj(sphere,V.point(g.ball),[BR,BR,BR],2,identity3)}
  drawWalkers(cam,dt,now);drawNets(cam,map,off);tintFor=keep};
 })();
