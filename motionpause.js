@@ -52,30 +52,35 @@ window.mpBall=p=>{const b=ballAt,e=b&&(b.held??!/^(flight|loose|pass)$/.test(gam
  const o=add(add(p,actorRight(b.yaw),e.x||0),actorFwd(b.yaw),e.z||0);o[1]=Math.max(BR,p[1]+(e.y||0));return o};
 // remember each of my moves as it plays, so Preview can loop it
 const clips={};let cur=null,show_=null,waiting=null;
-function record_(q,move,u){const t=performance.now()/1000,last=cur?.frames.at(-1);
- if(!cur||cur.move!=move||t-last.t>1.5){if(cur&&cur.frames.length>3){clips[cur.move]=cur.frames;if(waiting==cur.move){waiting=null;setTimeout(()=>{window.GP=true;show();play()},0)}}cur={move,frames:[]}}
- cur.frames.push({q:structuredClone(q),u,t,ball:[game.ball.p[0]-me.x,game.ball.p[1],game.ball.p[2]-me.z]});if(cur.frames.length>300)cur.frames.shift()}
+let away=0,prevT=0;const clock=()=>performance.now()/1000-away;
+requestAnimationFrame(function idle(n){requestAnimationFrame(idle);if(window.GP&&prevT)away+=(n-prevT)/1000;prevT=n});
+function record_(q,move,u){const t=clock(),last=cur?.frames.at(-1);
+ if(!cur||cur.move!=move||t-last.t>1.5){if(cur&&cur.frames.length>3){clips[cur.move]=cur.frames;if(waiting?.move==cur.move){const w=waiting;waiting=null;setTimeout(()=>{window.GP=true;edit(w.move,w.at);play();show()},0)}}cur={move,frames:[]}}
+ const f={q:structuredClone(q),u,t},x=me.x,z=me.z,at=()=>[game.ball.p[0]-x,game.ball.p[1],game.ball.p[2]-z];f.ball=at();queueMicrotask(()=>{f.ball=at()});
+ cur.frames.push(f);if(cur.frames.length>1200)cur.frames.shift()}
 // switch the sliders to the frame the preview is frozen on
 function pick(at){commit();if(!timed(draft.move))return;const old=poses[draft.move]?.k?.find(near(draft.move,at))?.parts;draft.at=at;draft.parts=structuredClone(old||{});past=[];future=[];last=JSON.stringify(draft.parts);show()}
 function stop(){if(!show_)return;cancelAnimationFrame(show_.id);me.J=show_.J;game.ball.p=show_.ball;ballAt=show_.at;window.mpAim=null;show_=null}
 function play(){const m=draft.move,loop=!timed(m)||m.startsWith('running with'),frames=loop?(cur?.move==m?cur.frames:clips[m]):clips[m];
  // a move paused halfway has to finish once before it can be replayed
- if(!frames||frames.length<4){if(loop)return flash('Resume, do it for a second, then pause again','#ffd23f');commit();waiting=m;draft=null;panel.hidden=true;window.GP=false;flash('Finishing the move, then previewing','#ffd23f');return}
- const F=frames.slice(loop?-150:0),a=F[0],z=F.at(-1),dur=Math.max(.2,z.t-a.t),speed=m.startsWith('running')?2.5:m.startsWith('walking')?1.2:0,home=[me.x,me.z];let start=performance.now()/1000;
+ if(!frames||frames.length<4){if(loop)return flash('Resume, do it for a second, then pause again','#ffd23f');commit();waiting={move:m,at:draft.at};draft=null;panel.hidden=true;window.GP=false;flash('Finishing the move, then previewing','#ffd23f');return}
+ const F=frames.slice(loop?-300:0),a=F[0],z=F.at(-1),dur=Math.max(.2,z.t-a.t),speed=m.startsWith('running')?2.5:m.startsWith('walking')?1.2:0,home=[me.x,me.z];let start=performance.now()/1000;
  show_={J:me.J,ball:game.ball.p,at:ballAt,id:0,paused:false,now:0,u:0,
   hold(){if(this.paused)return;this.paused=true;this.t=this.now;pick(this.u)},
   go(){commit();this.paused=false;start=performance.now()/1000-this.t},
   nudge(dir=1){this.hold();const P=loop?dur:dur+.4;this.t=((this.t+dir/30)%P+P)%P;const at=a.t+this.t,f=F.find(x=>x.t>=at)||z;pick(f.u)}};window.mpAim=[...me.J.pelvis];
  const tick=()=>{if(!draft)return stop();const now=show_.paused?show_.t:performance.now()/1000-start;show_.now=now;const at=a.t+now%(loop?dur:dur+.4);let f=F.find(x=>x.t>=at)||z;
   // running and walking travel a line of about 3.5 feet, then start over
-  const line=loop&&speed?(now*speed)%1.07-.53:0,base=loop?f.q:a.q,dx=home[0]+Math.sin(f.q.yaw)*line-base.x,dz=home[1]+Math.cos(f.q.yaw)*line-base.z,q=structuredClone(f.q);
+  const there=/^(layup|dunk) /.test(m);if(there)window.mpAim=null;
+  const line=loop&&speed?(now*speed)%1.07-.53:0,base=loop?f.q:a.q,dx=there?0:home[0]+Math.sin(f.q.yaw)*line-base.x,dz=there?0:home[1]+Math.cos(f.q.yaw)*line-base.z,q=structuredClone(f.q);
   q.x+=dx;q.z+=dz;for(const p of[...q.arms.map(x=>x.wrist),...q.feet.map(x=>x.p)]){p[0]+=dx;p[2]+=dz}
   show_.u=f.u;ballAt={move:m,u:f.u,yaw:q.yaw,held:true};me.J=pose(me.character.dims,q,editsFor(m,f.u));game.ball.p=[f.ball[0]+f.q.x+dx,f.ball[1],f.ball[2]+f.q.z+dz];show_.id=requestAnimationFrame(tick)};tick()}
 const rig=toRigPose;toRigPose=(A,...r)=>{const q=rig(A,...r);actors.set(q,A);return q};
 const solve=solveSkeleton;solveSkeleton=(D,q)=>{const A=actors.get(q);if(!A)return solve(D,q);
- const move=moveOf(A),u=timeOf(A,move);if(A===me){ballAt={move,u,yaw:q.yaw};if(!window.GP)record_(q,move,u);
-  if(!window.GP||grab){const f={q:structuredClone(q),move,u,t:grab?(hist.at(-1)?.t||0)+1/30:performance.now()/1000,ball:[...game.ball.p],held:!/^(flight|loose|pass)$/.test(game.phase)};
-   grab=false;hist.push(f);if(hist.length>300)hist.shift();queueMicrotask(()=>{f.ball=[...game.ball.p];f.held=!/^(flight|loose|pass)$/.test(game.phase)})}}
+ const move=moveOf(A),u=timeOf(A,move);if(A===me){ballAt={move,u,yaw:q.yaw};if(grab)away-=1/30;
+  if(!window.GP||grab)record_(q,move,u);
+  if(!window.GP||grab){const f={q:structuredClone(q),move,u,t:clock(),ball:[...game.ball.p],held:!/^(flight|loose|pass)$/.test(game.phase)};
+   grab=false;hist.push(f);if(hist.length>1200)hist.shift();queueMicrotask(()=>{f.ball=[...game.ball.p];f.held=!/^(flight|loose|pass)$/.test(game.phase)})}}
  const J=pose(D,q,editsFor(move,u));meta.set(J.bones,{D,q,move,u});return J};
 // while paused, redraw from the untouched pose so slider changes show instantly
 const hook=c=>{if(c.mp)return;c.mp=1;const draw=c.draw;c.draw=function(cam,bones,tint){const m=window.GP&&meta.get(bones);
@@ -91,7 +96,7 @@ const labels=p=>p=='ball'?move3:p=='all'?{...move3,...turn3}:p=='head'?{x:'Turn'
 let past=[],future=[],last='{}';
 const record=()=>{past.push(last);last=JSON.stringify(draft.parts);future=[];dirty=true};
 function travel(from,to){if(!from.length)return;to.push(last);last=from.pop();draft.parts=JSON.parse(last);dirty=true;show()}
-function open(){const m=moveOf(me),at=timeOf(me,m),old=timed(m)?poses[m]?.k?.find(near(m,at))?.parts:poses[m];draft={move:m,at,parts:structuredClone(old||{})};dirty=false;past=[];future=[];last=JSON.stringify(draft.parts);show()}
+function open(){waiting=null;const m=moveOf(me),at=timeOf(me,m),old=timed(m)?poses[m]?.k?.find(near(m,at))?.parts:poses[m];draft={move:m,at,parts:structuredClone(old||{})};dirty=false;past=[];future=[];last=JSON.stringify(draft.parts);show()}
 // keep the sliders' result on this move
 function commit(){if(!draft||!dirty)return;const m=draft.move,has=Object.keys(draft.parts).length;
  const entry=timed(m)?{k:[...(poses[m]?.k||[]).filter(k=>!near(m,draft.at)(k)),...(has?[{at:draft.at,parts:draft.parts}]:[])]}:draft.parts;
