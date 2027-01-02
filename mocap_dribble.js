@@ -276,7 +276,7 @@ const fresh=(p,x,y)=>Object.assign(p,{x,y,lx:x,ly:y,h:null,turn:0,len:0,done:fal
 const finish=p=>{if(p.done)return;const dx=p.lx-p.x,dy=p.ly-p.y;
  // package 4: a half circle either way (12 to 8, or mirrored 12 to 4) is the spin
  if(is4()&&Math.abs(p.turn)>=PI*.55&&Math.abs(p.turn)<PI*1.35&&p.len>70){act('circle');p.done=true}else if(Math.abs(p.turn)>=PI*1.35&&p.len>90){act('circle');p.done=true}else if(hypot(dx,dy)>=28&&Math.abs(p.turn)<PI*.8){flick(dx,dy);p.done=true}};
-document.addEventListener('pointerdown',e=>{if(game.mode==='mypark'||game.mode==='menu'||e.target!==court||e.clientX<innerWidth*.5)return;
+document.addEventListener('pointerdown',e=>{if(game.mode==='mypark'||game.mode==='menu'||window.gunOut?.()||e.target!==court||e.clientX<innerWidth*.5)return;
  e.stopPropagation();e.preventDefault();unlockAudio();court.setPointerCapture(e.pointerId);
  const p=fresh({},e.clientX,e.clientY);p.t=performance.now();p.used=false;touches.set(e.pointerId,p);
  // holding still on the right side still charges a shot

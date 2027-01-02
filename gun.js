@@ -161,21 +161,27 @@ const part=(p,v,col,r,life,o={})=>G.parts.push({p:[...p],v,col,r,life,t:0,al:1,g
 function thud(){if(!ac)return;const n=ac.sampleRate*.12|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3;
  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=900;g.gain.value=1.4;s.connect(f).connect(g).connect(ac.destination);s.start(ac.currentTime+.04)}
 const ui=css=>{const d=document.createElement('div');d.style.cssText='position:fixed;z-index:45;display:none;text-align:center;'+css;document.body.append(d);return d};
-const aim=ui('width:90px;height:90px;margin:-45px;font:300 30px/90px system-ui;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;touch-action:none'),ring=ui('width:26px;height:26px;margin:-15px;border:2px solid #f33;border-radius:50%;pointer-events:none');aim.textContent='×';
-const at={x:.5,y:.4};let drag=null,start=[0,0];
-// drag like a trackpad, so your finger never has to cover the target
-aim.onpointerdown=e=>{e.preventDefault();G.lock=false;paintLock();drag=[e.pointerId,e.clientX,e.clientY];start=[e.clientX,e.clientY];aim.setPointerCapture(e.pointerId)};
-aim.onpointermove=e=>{if(!drag||drag[0]!=e.pointerId)return;at.x=clamp(at.x+(e.clientX-drag[1])*1.4/innerWidth,.03,.97);at.y=clamp(at.y+(e.clientY-drag[2])*1.4/innerHeight,.08,.92);drag=[e.pointerId,e.clientX,e.clientY]};
-aim.onpointercancel=()=>drag=null;
-aim.onpointerup=e=>{if(drag&&hypot(e.clientX-start[0],e.clientY-start[1])<8)shoot(e.clientX,e.clientY);drag=null};
+const aim=ui('width:90px;height:90px;margin:-45px;font:300 30px/90px system-ui;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none');aim.textContent='×';
+const at={x:.5,y:.4};let drag=null;
+// the X never moves: you aim by swiping the camera (right half of the screen)
+const look={yaw:0,pitch:.12},turnView=(dx,dy)=>{if(game.mode=='mypark')return window.parkLook?.(-dx*.006,dy*.0035);look.yaw-=dx*.006;look.pitch=clamp(look.pitch+dy*.0035,-.2,.9)};
+const canDown=canvas.onpointerdown,canMove=canvas.onpointermove,canUp=canvas.onpointerup;
+canvas.onpointerdown=e=>{if(!G.on||game.mode=='menu'||e.clientX<=innerWidth/2)return canDown(e);if(!drag){drag=[e.pointerId,e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}};
+canvas.onpointermove=e=>{if(!drag||drag[0]!=e.pointerId)return canMove(e);turnView(e.clientX-drag[1],e.clientY-drag[2]);drag=[e.pointerId,e.clientX,e.clientY]};
+canvas.onpointerup=canvas.onpointercancel=e=>{if(drag&&drag[0]==e.pointerId){drag=null;return}canUp(e)};
+// on the courts the camera sits over your shoulder while the gun is out
+window.gunOut=()=>G.on;
+const courtView=cameraGoal;
+cameraGoal=()=>{if(!G.on||game.mode=='mypark'||game.mode=='menu')return courtView();const bx=sin(look.yaw),bz=cos(look.yaw),flat=4.4*cos(look.pitch),x=me.x+bz*.7,z=me.z-bx*.7;
+ return{eye:[x+bx*flat,max(.4,1.7+4.4*sin(look.pitch)),z+bz*flat],look:[x,1.7,z],shift:[0,0],stiff:14}};
 // what a shot at x,y will hit: first a direct hit, then the closest head, then the closest body
-function pick(x,y){const cam=G.cam;let direct=null,head=null,near=null,bd=1e9,bh=55,bn=120;
+function pick(x,y){const cam=G.cam;let direct=null,head=null,bd=1e9,bh=55;
  for(const T of targets()){const B=state(T),J=B.J||T.J;if(!J?.head)continue;const k=T.character.dims.k,caps=[[J.head,J.head,.15,2],[J.chest,J.pelvis,.22,1],...J.arms.flatMap((a,i)=>[[a[0],a[1],.09,i?6:3],[a[1],a[2],.08,i?7:4]]),...J.legs.flatMap((l,i)=>[[l[0],l[1],.12,i?12:9],[l[1],l[2],.09,i?13:10]])];
   for(const[a,b,r,bone]of caps){for(let i=0;i<=8;i++){const p=mix3(a,b,i/8),s=cam.project(p),e=cam.project(add(p,cam.R,r*k));if(!s||!e)continue;
     const d=hypot(s[0]-x,s[1]-y),depth=len(sub(p,cam.eye)),h={T,p,bone,r:r*k,s};
     if(d<max(12,hypot(e[0]-s[0],e[1]-s[1]))&&depth<bd){bd=depth;direct=h}
-    if(bone==2&&d<bh){bh=d;head=h}if(bone==1&&d<bn){bn=d;near=h}}}}
- return head&&bh<22?head:direct||head||near}
+    if(bone==2&&d<bh){bh=d;head=h}}}}
+ return head&&bh<22?head:direct}
 const chunks=[],flat3=()=>[rnd(1),rnd(1),rnd(1)];
 function burst(p,dir){const cols=[[.5,.02,.02],[.3,0,.01],[.62,.3,.24],[.1,.06,.04],[.75,.68,.55]];
  for(let i=0;i<34;i++)chunks.push({p:add(p,flat3(),.12),v:add(mul(dir,.4+random()*1.8),[rnd(3),.6+random()*2.6,rnd(3)]),ax:norm(flat3()),a:random()*6,w:rnd(22),s:.015+random()*.035,col:cols[i%5]});
@@ -192,20 +198,6 @@ function aimPoint(x,y){const cam=G.cam,h=pick(x,y);if(h)return h.p;
 // the gun rides the right hand while a shot or celebration is still playing
 function addGrip(J){if(!J||J.grip)return;const D=me.character.dims,{limbs}=D.parts||(D.parts=bodyParts(D)),i=limbs[1].sh[0]>0?1:0,[,el,wr]=J.arms[i],f=norm(sub(wr,el));let n=cross([0,1,0],f);if(len(n)<.1)n=[1,0,0];J.grip={wr,f,n:norm(n)}}
 const animating=()=>!!((game.shot&&game.shot.u<1)||(game.drive&&game.drive.u<1)||game.celebrate||window.flipping?.()||game.phase=='pass'||(game.phase=='flight'&&game.ball.age<3)||rival.rag||rival.ankle||me.ankle);
-// aim lock follows one body; aim assist eases the crosshair onto a nearby one (standing or down)
-const onScreen=T=>{const J=T.gs?.J||T.J;return J&&G.cam?.project(mix3(J.chest,J.pelvis,.4))};
-// always-on auto aim: follows one body, a different spot each shot, sagging a little while you move
-const spot=T=>{const J=T.gs?.J||T.J;if(!J?.head)return null;const p=G.part|0;
- return[J.head,J.chest,J.pelvis,mix3(J.chest,J.pelvis,.5),J.arms[0][1],J.arms[1][1],J.legs[0][1],J.legs[1][1]][p]};
-const seen=T=>{const p=spot(T),s=p&&G.cam?.project(p);return s&&s[0]>0&&s[0]<innerWidth&&s[1]>0&&s[1]<innerHeight?s:null};
-function assist(dt){const moving=hypot(me.vx,me.vz)>.25;G.drop=clamp((G.drop||0)+(moving?dt*.7:-dt*2),0,1);
- if(drag){G.target=null;return}
- const list=targets(),T0=G.target;
- if(!T0||!list.includes(T0)||!seen(T0)||(G.alive&&T0.gs?.dead&&T0.gs.t>1.5)){const x=at.x*innerWidth,y=at.y*innerHeight;let bd=1e9;G.target=null;
-  for(const T of list){const s=seen(T);if(!s)continue;const d=hypot(s[0]-x,s[1]-y)+(T.gs?.dead?1e4:0);if(d<bd){bd=d;G.target=T}}
-  G.alive=!!G.target&&!G.target.gs?.dead}
- const s=G.target&&seen(G.target);if(!s)return;const k=min(1,dt*12);
- at.x+=(s[0]/innerWidth-at.x)*k;at.y+=(s[1]/innerHeight+.07*G.drop-at.y)*k}
 function shoot(x,y){if(G.busy||!G.on||G.t<READY||me.gs?.dead||G.shotT<(S.auto?1/S.rate:.18)-1e-3||!G.cam)return;
  const cam=G.cam;if(x==null){x=at.x*innerWidth;y=at.y*innerHeight}const hit=pick(x,y);
  let to=hit&&hit.p;
@@ -222,7 +214,6 @@ function shoot(x,y){if(G.busy||!G.on||G.t<READY||me.gs?.dead||G.shotT<(S.auto?1/
   ray=norm(add(add(cam.F,cam.R,(2*x/innerWidth-1-cam.shift[0])*cam.tn*asp),cam.U,(1-2*y/innerHeight-cam.shift[1])*cam.tn));
  let lat=sub(add(cam.eye,ray,len(sub(hit.p,cam.eye))),hit.p);lat=add(lat,n,-dot(lat,n));if(hit.bone==2)lat=add(add(lat,cam.R,rnd(.09)),cam.U,rnd(.09));
  const off=min(len(lat),hit.r*.6);if(len(lat)>1e-4)lat=mul(norm(lat),off);
- G.part=random()*8|0; // next shot goes for a different spot
  const surf=add(add(hit.p,lat),n,Math.sqrt(hit.r*hit.r-off*off)*.95),{R,t}=boneAt(J.bones,hit.bone),Ri=transpose(R);
  const w={bone:hit.bone,p:rot(Ri,sub(surf,t)),n:rot(Ri,n),r:.022+random()*.008,dir:norm([hit.p[0]-me.x,0,hit.p[2]-me.z])};
  if(window.v1v1?.())window.net.send({t:'r',d:{gun:{hit:w}}});
@@ -256,7 +247,7 @@ const button=(text,css,fn)=>{const b=document.createElement('button');b.innerHTM
 const toggle=button('<svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M2 6h20v5h-7l-1 2h-2l1 5-5 1-2-8H3z"/></svg>','right:12px;top:42%;width:54px;height:54px',async()=>{
  if(G.on){G.on=false;held=false;panel.hidden=true;toggle.style.background='#111c';G.lock=false;paintLock();if(game.mode!='mypark'&&!window.v1v1?.()){if(G.pending){G.pending=false;oldEnd()}else if(G.floor&&!animating()&&game.phase=='dribble'){game.ball=createBall();game.handler.reset(1);game.shot=game.drive=null}}G.floor=null;if(G.swapped){swapRoles();G.swapped=false}return}
  if(me.gs?.dead)return;await loadSound();if(!window.v1v1?.()&&typeof cpu!='undefined'&&cpu){swapRoles();G.swapped=true}
- G.on=true;G.low=G.calm=0;G.floor=null;G.pending=false;G.t=0;G.shotT=9;toggle.style.background='#b22c';input.shoot=input.dunk=false;play('mag')});
+ G.on=true;drag=null;look.yaw=Math.atan2(me.x-rival.x,me.z-rival.z);look.pitch=.12;G.low=G.calm=0;G.floor=null;G.pending=false;G.t=0;G.shotT=9;toggle.style.background='#b22c';input.shoot=input.dunk=false;play('mag')});
 let held=false;
 const lock=button('AIM<br>LOCK','right:140px;bottom:70px;width:68px;height:68px',()=>{G.lock=!G.lock;G.target=null;paintLock()});
 function paintLock(){lock.style.background=G.lock?'#c80':'#111c'}
@@ -294,10 +285,10 @@ function duel(v,dt){
   me.J=joints(me.character,me.J.bones);rival.J=joints(rival.character,rival.J.bones)}
  const B=me.gs;
  if(B?.dead){G.on=G.lock=held=false;toggle.style.background='#111c';me.x=B.x;me.z=B.z;me.vx=me.vz=0;me.J=body(me)}
- else{const back=norm([me.x,0,me.z-hoop[2]]),mv=add(mul(back,input.y),[back[2]*input.x,0,-back[0]*input.x]),sp=min(1,hypot(input.x,input.y))*gunSpeed();
+ else{const back=[sin(look.yaw),0,cos(look.yaw)],mv=add(mul(back,input.y),[back[2]*input.x,0,-back[0]*input.x]),sp=min(1,hypot(input.x,input.y))*gunSpeed();
   me.vx=mv[0]*sp;me.vz=mv[2]*sp;me.x=clamp(me.x+me.vx*dt,-7,7);me.z=clamp(me.z+me.vz*dt,-5,5.2);
   me.phase=me.phase||0;const moving=hypot(me.vx,me.vz)>.25;
-  if(G.on){assist(dt);steer(dt);me.J=gunPose(dt,moving);if(held&&S.auto)shoot()}
+  if(G.on){steer(dt);me.J=gunPose(dt,moving);if(held&&S.auto)shoot()}
   else{if(!moving)me.yaw=Math.atan2(rival.x-me.x,rival.z-me.z);const walk=window.parkPose(me,dt);me.J=B?body(me,walk):joints(me.character,walk)}}
  if(foeLive()){rival.x=foe.x;rival.z=foe.z;rival.yaw=foe.yaw;rival.vx=rival.vz=0;rival.J=joints(rival.character,Float32Array.from(foe.b));
   if(rival.gs){rival.gs.J=rival.J;if(rival.gs.dead&&!foe.down&&rival.gs.since>1)revive(rival)}}
@@ -325,15 +316,15 @@ function gunPose(dt,moving,phase){
 const gunSpeed=()=>G.low>.5?4.4:2.4;
 // turn and tilt toward the crosshair
 function steer(dt){if(G.low>.5){if(game.mode!='mypark'&&hypot(me.vx,me.vz)>.25)me.yaw=Math.atan2(me.vx,me.vz);return}if(!G.cam)return;const to=aimPoint(at.x*innerWidth,at.y*innerHeight);G.aim=to;me.yaw=Math.atan2(to[0]-me.x,to[2]-me.z);G.pitch+=(pitchTo(to,me)-G.pitch)*min(1,dt*12)}
-function crosshair(){if(!G.on)return;const x=at.x*innerWidth,y=at.y*innerHeight,h=G.cam&&pick(x,y);aim.style.left=x+'px';aim.style.top=y+'px';ring.style.display=h?'block':'none';if(h){ring.style.left=h.s[0]+'px';ring.style.top=h.s[1]+'px'}}
+function crosshair(){if(!G.on)return;const x=at.x*innerWidth,y=at.y*innerHeight,h=G.cam&&pick(x,y);aim.style.left=x+'px';aim.style.top=y+'px';aim.style.color=h?'#f33':'#fff'}
 // ---------- hooks
 const oldUpdate=update,oldEnd=endPossession,oldDraw=fx.draw,oldStart=startMode,oldMenu=enterMenu;
-const off=()=>{G.on=G.lock=G.pending=G.busy=fighting=flipped=false;foe=null;G.pitch=0;G.floor=null;paintLock();G.swapped=false;held=false;panel.hidden=true;toggle.style.background='#111c';revive(rival)};
+const off=()=>{drag=null;G.on=G.lock=G.pending=G.busy=fighting=flipped=false;foe=null;G.pitch=0;G.floor=null;paintLock();G.swapped=false;held=false;panel.hidden=true;toggle.style.background='#111c';revive(rival)};
 startMode=m=>{off();revive(me);chunks.length=0;oldStart(m)};enterMenu=()=>{off();G.stains=[];oldMenu()};
 endPossession=(...a)=>{if(!rival.gs?.dead){if(window.v1v1?.())return oldEnd(...a);if(G.on&&game.mode!='mypark'){G.pending=true;return}return oldEnd(...a)}G.floor=null;game.phase='dribble';game.shot=game.drive=null;game.ball=createBall();game.handler.reset(1)};
 update=dt=>{
  const live=game.mode!='menu',walk=game.mode=='mypark';toggle.style.display=live?'block':'none';
- fire.style.display=gear.style.display=aim.style.display=live&&G.on?'block':'none';if(!G.on)ring.style.display='none';
+ fire.style.display=gear.style.display=aim.style.display=live&&G.on?'block':'none';
  $('pad').style.visibility=G.on?'hidden':'';
  if(!live)return oldUpdate(dt);
  G.t+=dt;G.shotT+=dt;const online=window.duel1v1?.();
@@ -343,7 +334,7 @@ update=dt=>{
  G.busy=G.on&&!walk&&!online&&animating();
  const phase0=me.phase||0;
  if(G.on&&!walk&&!online&&!G.busy){input.shoot=input.dunk=false;input.queue=null;game.clock+=dt;
-  const back=norm([me.x,0,me.z-hoop[2]]),mv=add(mul(back,input.y),[back[2]*input.x,0,-back[0]*input.x]),sp=min(1,hypot(input.x,input.y))*gunSpeed();
+  const back=[sin(look.yaw),0,cos(look.yaw)],mv=add(mul(back,input.y),[back[2]*input.x,0,-back[0]*input.x]),sp=min(1,hypot(input.x,input.y))*gunSpeed();
   me.vx=mv[0]*sp;me.vz=mv[2]*sp;me.x+=me.vx*dt;me.z+=me.vz*dt;
   // the ball waits on the floor (a shot that already left keeps bouncing there)
   if(game.phase=='flight')stepBall(game.ball,dt,[]);else game.ball.p=G.floor||(G.floor=[me.x+.6,BR,me.z+.2]);
@@ -352,8 +343,7 @@ update=dt=>{
   const c=typeof clock!='undefined'?clock:null,d=rival.gs?.dead;if(d)game.freeze=1;oldUpdate(dt);if(c!=null&&d)clock=c}
  if(G.on&&!online){
   if(G.busy){addGrip(me.J);G.rack=0}
-  else{assist(dt);
-   steer(dt);
+  else{steer(dt);
    const moving=hypot(me.vx,me.vz)>.25;me.phase=me.phase||0;
    input.shoot=false;me.J=gunPose(dt,moving,phase0);if(walk)game.ball.p=[0,-60,0];
    if(held&&S.auto)shoot()}
