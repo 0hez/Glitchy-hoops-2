@@ -120,7 +120,7 @@ function blend(ch,A_,B_,w){const D=ch.dims,{limbs}=D.parts||(D.parts=bodyParts(D
 // seconds each floor state lasts before he settles into the laying pose, and hits on the floor before he stays there
 const LIE={tonic:8,seize:10,lay:1e9,pose:1e9},ENOUGH=10;
 const setMode=(B,m,t)=>{B.from=B.last;B.mode=m;B.m0=t};
-function lieJ(a,B,t){if(B.mode=='pose')return window.floorPose(a,B,t);const an=A[B.mode];let J=clip(a,B,an,t%an.dur,0);const b=new Float32Array(J.bones);
+function lieJ(a,B,t){if(B.mode=='pose')return joints(a.character,window.floorPose(a,B,t));const an=A[B.mode];let J=clip(a,B,an,t%an.dur,0);const b=new Float32Array(J.bones);
  turn(b,axisAngle([0,1,0],B.fall.dir-heading(J)),J.pelvis,[B.fall.p[0]-J.pelvis[0],0,B.fall.p[2]-J.pelvis[2]]);J=joints(a.character,b);
  const dy=.09*a.character.dims.k-min(J.head[1]-.05,J.pelvis[1],J.chest[1]);if(dy>0)turn(b,I3,[0,0,0],[0,dy,0]);return joints(a.character,b)}
 function deadJ(a,B){const first=B.alt?A.die:A.dying,sp=B.alt?1.9:3,d=first.dur/sp;
@@ -136,23 +136,29 @@ function floorHit(B){if(!B.mode||B.done)return;
  if(++B.down>=ENOUGH){B.done=true;const end=B.rest?'pose':'lay';if(B.mode!=end)setMode(B,end,B.t);return}
  if(B.t-B.m0>.8)setMode(B,B.mode=='tonic'?'seize':'tonic',B.t)}
 // upper arm and forearm reach for the wound
-function hold(a,b,w){const D=a.character.dims;let J=joints(a.character,b);const h=B_=>boneAt(b,B_),last=w.holes[w.holes.length-1];if(!last)return;
- const{R,t}=h(last.bone),p=add(add(rot(R,last.p),t),rot(R,last.n),.06),onArm=[3,4,6,7].includes(last.bone);
- let i=len(sub(p,J.arms[0][0]))<len(sub(p,J.arms[1][0]))?0:1;if(onArm)i=[3,4].includes(last.bone)?1:0;
- const[sh,el,wr]=J.arms[i],side=J.arms[i][0],o=J.arms[1-i][0],out=norm(sub(side,o));
- const[e2,w2]=ik(sh,p,D.upper,D.fore,add(mul(out,.8),[0,-.6,0])),k=i?6:3;
- turn(b,align(norm(sub(el,sh)),norm(sub(e2,sh))),sh,[0,0,0],k,k+1);
- turn(b,align(norm(sub(wr,el)),norm(sub(w2,e2))),el,sub(e2,el),k+1,k+3)}
+// wounded: both hands to the face or the stomach, whichever was hit last, and twitching
+function hold(a,b,B){const D=a.character.dims,k=D.k,face=B.spot=='face',Y=basis(a.yaw),fwd=rot(Y,[0,0,1]),side=rot(Y,[1,0,0]);
+ turn(b,axisAngle(side,face?.12:.38),joints(a.character,b).pelvis,[0,0,0],1,9);
+ const J=joints(a.character,b),mid=face?add(J.head,fwd,.13*k):add(mix3(J.pelvis,J.chest,.35),fwd,.17*k);
+ [0,1].forEach(i=>{const[sh,el,wr]=J.arms[i],out=norm(sub(sh,J.arms[1-i][0])),p=add(add(mid,out,.06*k),[0,i*.04*k,0]),
+   [e2,w2]=ik(sh,p,D.upper,D.fore,add(mul(out,.8),[0,-.6,0])),n=i?6:3;
+  turn(b,align(norm(sub(el,sh)),norm(sub(e2,sh))),sh,[0,0,0],n,n+1);
+  turn(b,align(norm(sub(wr,el)),norm(sub(w2,e2))),el,sub(e2,el),n+1,n+3)});
+ const t=performance.now()/1000,s=(B.dead?1.6:.8)*sin(t*37)*max(0,sin(t*9));
+ turn(b,axisAngle(fwd,.05*s),J.pelvis,[0,0,0],1,9);turn(b,axisAngle(side,.08*s),joints(a.character,b).neck,[0,0,0],2,3)}
 // one sharp jolt in the part that was hit, dying out fast
 function jolt(b,J,k){const e=k.amp*Math.exp(-k.t*9)*sin(min(k.t*22,PI*3));if(abs(e)<.004)return;const n=k.bone;
  if(n==2)turn(b,axisAngle(k.axis,e*.9),J.neck,[0,0,0],2,3);
  else if(n<2){turn(b,axisAngle(k.axis,e*.45),J.pelvis,[0,0,0],1,9);turn(b,axisAngle(k.axis,-e*.25),boneAt(b,2).t&&J.neck,[0,0,0],2,3)}
  else if(n<9){const i=n<6?0:1;turn(b,axisAngle(k.axis,e),J.arms[i][0],[0,0,0],n<6?3:6,n<6?6:9)}
  else{const i=n<12?0:1;turn(b,axisAngle(k.axis,e*.5),J.legs[i][0],[0,0,0],n<12?9:12,n<12?12:15)}}
-function body(a,base){const B=state(a),J=B.dead?deadJ(a,B):joints(a.character,base),b=new Float32Array(J.bones);
- if(!B.dead&&B.hits){const r=rot(basis(a.yaw),[1,0,0]);turn(b,axisAngle(r,.22),J.pelvis,[0,0,0],1,9);hold(a,b,B)}
+function body(a,base){const B=state(a);
+ if(B.dead&&B.t<0&&!B.base)B.t=0;
+ if(B.dead&&B.t>=0&&B.skip){B.t+=B.skip;B.skip=0}
+ const up=!B.dead||B.t<0;if(!B.dead)B.base=new Float32Array(base);
+ const J=up?joints(a.character,B.dead?B.base:base):deadJ(a,B),b=new Float32Array(J.bones);
+ if(up&&B.hits)hold(a,b,B);
  if(B.kick)jolt(b,joints(a.character,b),B.kick);
- if(B.head>=3){const{R,t}=boneAt(b,2),hb=[0,a.character.dims.top+.06,0],neck=add(rot(R,hb),t),R2=R.map(c=>mul(c,.001));b.set([...R2[0],0,...R2[1],0,...R2[2],0,...sub(neck,rot(R2,hb)),1],32)}
  const out=joints(a.character,b);B.J=out;B.shown=b;return out}
 window.npcPose=(a,walk)=>{if(a.gs?.dead){a.vx=a.vz=0;return body(a).bones}return body(a,walk()).bones};
 function revive(a){if(a.gs?.dead){a.bones=null}a.gs=null}
@@ -171,7 +177,7 @@ aim.onpointerup=e=>{if(drag&&hypot(e.clientX-start[0],e.clientY-start[1])<8)shoo
 // what a shot at x,y will hit: first a direct hit, then the closest head, then the closest body
 function pick(x,y){const cam=G.cam;let direct=null,head=null,near=null,bd=1e9,bh=55,bn=120;
  for(const T of targets()){const B=state(T),J=B.J||T.J;if(!J?.head)continue;const k=T.character.dims.k,caps=[[J.head,J.head,.15,2],[J.chest,J.pelvis,.22,1],...J.arms.flatMap((a,i)=>[[a[0],a[1],.09,i?6:3],[a[1],a[2],.08,i?7:4]]),...J.legs.flatMap((l,i)=>[[l[0],l[1],.12,i?12:9],[l[1],l[2],.09,i?13:10]])];
-  for(const[a,b,r,bone]of caps){if(bone==2&&B.head>=3)continue;for(let i=0;i<=8;i++){const p=mix3(a,b,i/8),s=cam.project(p),e=cam.project(add(p,cam.R,r*k));if(!s||!e)continue;
+  for(const[a,b,r,bone]of caps){for(let i=0;i<=8;i++){const p=mix3(a,b,i/8),s=cam.project(p),e=cam.project(add(p,cam.R,r*k));if(!s||!e)continue;
     const d=hypot(s[0]-x,s[1]-y),depth=len(sub(p,cam.eye)),h={T,p,bone,r:r*k,s};
     if(d<max(12,hypot(e[0]-s[0],e[1]-s[1]))&&depth<bd){bd=depth;direct=h}
     if(bone==2&&d<bh){bh=d;head=h}if(bone==1&&d<bn){bn=d;near=h}}}}
@@ -194,10 +200,18 @@ function addGrip(J){if(!J||J.grip)return;const D=me.character.dims,{limbs}=D.par
 const animating=()=>!!((game.shot&&game.shot.u<1)||(game.drive&&game.drive.u<1)||game.celebrate||window.flipping?.()||game.phase=='pass'||(game.phase=='flight'&&game.ball.age<3)||rival.rag||rival.ankle||me.ankle);
 // aim lock follows one body; aim assist eases the crosshair onto a nearby one (standing or down)
 const onScreen=T=>{const J=T.gs?.J||T.J;return J&&G.cam?.project(mix3(J.chest,J.pelvis,.4))};
-function assist(dt){let best=null,bd=G.lock?1e9:90;const x=at.x*innerWidth,y=at.y*innerHeight;
- for(const T of targets()){const s=onScreen(T);if(!s)continue;const d=hypot(s[0]-x,s[1]-y);if(d<bd){bd=d;best=[T,s]}}
- if(G.lock){if(!G.target||!targets().includes(G.target)||!onScreen(G.target))G.target=best?.[0];const s=G.target&&onScreen(G.target);if(s){at.x=s[0]/innerWidth;at.y=s[1]/innerHeight}}
- else if(best&&!drag&&game.mode!='mypark'){const k=min(1,dt*6);at.x+=(best[1][0]/innerWidth-at.x)*k;at.y+=(best[1][1]/innerHeight-at.y)*k}}
+// always-on auto aim: follows one body, a different spot each shot, sagging a little while you move
+const spot=T=>{const J=T.gs?.J||T.J;if(!J?.head)return null;const p=G.part|0;
+ return[J.head,J.chest,J.pelvis,mix3(J.chest,J.pelvis,.5),J.arms[0][1],J.arms[1][1],J.legs[0][1],J.legs[1][1]][p]};
+const seen=T=>{const p=spot(T),s=p&&G.cam?.project(p);return s&&s[0]>0&&s[0]<innerWidth&&s[1]>0&&s[1]<innerHeight?s:null};
+function assist(dt){const moving=hypot(me.vx,me.vz)>.25;G.drop=clamp((G.drop||0)+(moving?dt*.7:-dt*2),0,1);
+ if(drag){G.target=null;return}
+ const list=targets(),T0=G.target;
+ if(!T0||!list.includes(T0)||!seen(T0)||(G.alive&&T0.gs?.dead&&T0.gs.t>1.5)){const x=at.x*innerWidth,y=at.y*innerHeight;let bd=1e9;G.target=null;
+  for(const T of list){const s=seen(T);if(!s)continue;const d=hypot(s[0]-x,s[1]-y)+(T.gs?.dead?1e4:0);if(d<bd){bd=d;G.target=T}}
+  G.alive=!!G.target&&!G.target.gs?.dead}
+ const s=G.target&&seen(G.target);if(!s)return;const k=min(1,dt*12);
+ at.x+=(s[0]/innerWidth-at.x)*k;at.y+=(s[1]/innerHeight+.07*G.drop-at.y)*k}
 function shoot(x,y){if(G.busy||!G.on||G.t<READY||me.gs?.dead||G.shotT<(S.auto?1/S.rate:.18)-1e-3||!G.cam)return;
  const cam=G.cam;if(x==null){x=at.x*innerWidth;y=at.y*innerHeight}const hit=pick(x,y);
  let to=hit&&hit.p;
@@ -210,7 +224,12 @@ function shoot(x,y){if(G.busy||!G.on||G.t<READY||me.gs?.dead||G.shotT<(S.auto?1/
  const T=hit?.T;
  if(fighting||window.v1v1?.())window.net.send({t:'r',d:{gun:{shot:{m,F}}}});
  if(!hit)return;thud();
- const J=state(T).J||T.J,n=norm(sub(cam.eye,hit.p)),surf=add(hit.p,n,hit.r*.75),{R,t}=boneAt(J.bones,hit.bone),Ri=transpose(R);
+ const J=state(T).J||T.J,n=norm(sub(cam.eye,hit.p)),asp=innerWidth/innerHeight,
+  ray=norm(add(add(cam.F,cam.R,(2*x/innerWidth-1-cam.shift[0])*cam.tn*asp),cam.U,(1-2*y/innerHeight-cam.shift[1])*cam.tn));
+ let lat=sub(add(cam.eye,ray,len(sub(hit.p,cam.eye))),hit.p);lat=add(lat,n,-dot(lat,n));if(hit.bone==2)lat=add(add(lat,cam.R,rnd(.09)),cam.U,rnd(.09));
+ const off=min(len(lat),hit.r*.6);if(len(lat)>1e-4)lat=mul(norm(lat),off);
+ G.part=random()*8|0; // next shot goes for a different spot
+ const surf=add(add(hit.p,lat),n,Math.sqrt(hit.r*hit.r-off*off)*.95),{R,t}=boneAt(J.bones,hit.bone),Ri=transpose(R);
  const w={bone:hit.bone,p:rot(Ri,sub(surf,t)),n:rot(Ri,n),r:.022+random()*.008,dir:norm([hit.p[0]-me.x,0,hit.p[2]-me.z])};
  if(window.v1v1?.())window.net.send({t:'r',d:{gun:{hit:w}}});
  wound(T,w)}
@@ -219,8 +238,9 @@ function wound(T,w){const B=state(T),J=B.J||T.J,{bone,dir}=w,{R,t}=boneAt(J.bone
  for(let i=0;i<40;i++){const back=i<24?-1:.8;part(surf,add(mul(n,back*(.5+random()*2.2)),[rnd(1.4),random()*1.6,rnd(1.4)]),[.5,0,.01],.007+random()*.017,.35+random()*.6,{stain:i%9==0})}
  const amp=B.dead?(B.done?.15:.4):1;B.kick={t:0,amp,bone,axis:norm(cross([0,1,0],dir))};B.hits++;B.since=0;
  const p=J.pelvis,pool=()=>G.stains.push({p:[p[0]+rnd(.8),.012+random()*.004,p[2]+rnd(.8)],r:.08+random()*.18});
- if(bone==2&&++B.head==3){burst(J.head,dir);B.spurt=3}
- if(B.dead){pool();floorHit(B)}else if(bone==2||B.hits>=4){const fwd=[sin(T.yaw),0,cos(T.yaw)];Object.assign(B,{dead:true,t:bone==2?.3:0,fall:null,mode:null,done:false,down:0,alt:random()<.5,flip:dot(fwd,dir)>0,x:T.x,z:T.z,yaw:T.yaw});for(let i=0;i<5;i++)pool()}
+ B.spot=bone==2?'face':'gut';if(bone==2&&++B.head==3){burst(J.head,dir);B.spurt=3}
+ if(!B.dead)B.dmg=(B.dmg||0)+(bone==2?2:1); // 6 body shots or 3 head shots
+ if(B.dead){pool();floorHit(B)}else if(B.dmg>=6){const fwd=[sin(T.yaw),0,cos(T.yaw)];Object.assign(B,{dead:true,t:-1.1,skip:bone==2?.3:0,fall:null,mode:null,done:false,down:0,alt:random()<.5,flip:dot(fwd,dir)>0,x:T.x,z:T.z,yaw:T.yaw});for(let i=0;i<5;i++)pool()}
  G.stains=G.stains.slice(-80)}
 // wounded and still up: limp away from you
 function flee(T,dt){const away=Math.atan2(T.x-me.x,T.z-me.z),walk=game.mode=='mypark';
@@ -231,11 +251,11 @@ function flee(T,dt){const away=Math.atan2(T.x-me.x,T.z-me.z),walk=game.mode=='my
 function drawFx(cam){const solid=[],glow=[];
  for(const s of G.stains)disc(solid,s.p,[1,0,0],[0,0,1],s.r,[.28,0,.01],.85,.6,.35);
  for(const T of targets()){const B=T.gs;if(!B?.J)continue;
-  for(const h of B.holes){if(h.bone==2&&B.head>=4)continue;const{R,t}=boneAt(B.J.bones,h.bone),p=add(rot(R,h.p),t),n=norm(rot(R,h.n)),u=norm(cross(n,[0,1,.01])),v=cross(n,u),r=h.r;
+  for(const h of B.holes){const{R,t}=boneAt(B.J.bones,h.bone),p=add(rot(R,h.p),t),n=norm(rot(R,h.n)),u=norm(cross(n,[0,1,.01])),v=cross(n,u),r=h.r;
    // stain, torn rim, then a black pit set back inside it
    disc(solid,p,u,v,r*2.3,[.33,0,.01],.9,0,.45);disc(solid,add(p,n,.004),u,v,r*1.35,[.55,.08,.06],1,1,.35);disc(solid,add(p,n,.007),u,v,r*.95,[.2,0,0],1,1,.2);disc(solid,add(add(p,n,.01),v,r*.1),u,v,r*.68,[0,0,0],1,1,.12);
    disc(solid,add(p,[0,-r*2.5,0]),u,mul(v,2.6),r*.4,[.38,0,.01],.85,.5)}
-  if(B.head>=3)disc(solid,add(B.J.neck,[0,.02,0]),[1,0,0],[0,0,1],.013*B.head+.02,[.4,0,.02],1,1,.4)}
+  }
  for(const p of G.parts){const a=1-p.t/p.life;disc(p.glow?glow:solid,p.p,cam.R,cam.U,p.r+p.grow*p.t,p.col,a*p.al,p.soft?0:a*p.al,p.jag||0)}
  drawStrips(cam,solid,gl.TRIANGLES,false);drawStrips(cam,glow,gl.TRIANGLES,true);drawChunks(cam)}
 // ---------- buttons and gun editor
@@ -320,7 +340,7 @@ startMode=m=>{off();revive(me);chunks.length=0;oldStart(m)};enterMenu=()=>{off()
 endPossession=(...a)=>{if(!rival.gs?.dead){if(window.v1v1?.())return oldEnd(...a);if(G.on&&game.mode!='mypark'){G.pending=true;return}return oldEnd(...a)}G.floor=null;game.phase='dribble';game.shot=game.drive=null;game.ball=createBall();game.handler.reset(1)};
 update=dt=>{
  const live=game.mode!='menu',walk=game.mode=='mypark';toggle.style.display=live?'block':'none';
- lock.style.display=fire.style.display=gear.style.display=aim.style.display=live&&G.on?'block':'none';if(!G.on)ring.style.display='none';
+ fire.style.display=gear.style.display=aim.style.display=live&&G.on?'block':'none';if(!G.on)ring.style.display='none';
  $('pad').style.visibility=G.on?'hidden':'';
  if(!live)return oldUpdate(dt);
  G.t+=dt;G.shotT+=dt;const online=window.duel1v1?.();

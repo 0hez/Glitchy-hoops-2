@@ -19,5 +19,5 @@ const NAMES_={LeftArm:3,LeftForeArm:4,RightArm:6,RightForeArm:7,LeftUpLeg:9,Left
 let bag=[];
 window.floorPick=a=>{if(a===(cpu?rival:me))return null;if(!bag.length)bag=[...POSES.clips,null].sort(()=>random()-.5);return bag.pop()};
 window.floorPose=(a,B,t)=>{const D=a.character.dims;B.fall.at||(B.fall.at=akRead(D,B.from));
- return joints(a.character,akSkeleton(D,lieState(D,B.rest,t,B.fall.at)).bones)};
+ return akSkeleton(D,lieState(D,B.rest,t,B.fall.at)).bones};
 })();
