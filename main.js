@@ -40,7 +40,7 @@ function frame(t){
  // green-release hitstop slows the simulation, not the UI
  game.hitstop=max(0,game.hitstop-dt);game.pulse=max(0,game.pulse-dt*2.6);
  const d=game.drive,slowmo=d&&d.kind=='dunk'&&d.u>.55&&d.u<SLAM?.8:1;
- acc+=dt*(game.hitstop>0?.08:slowmo);while(acc>=1/120){update(1/120);acc-=1/120}
+ acc+=dt*(game.hitstop>0?.08:slowmo)*(window.mpSlow||1);while(acc>=1/120){update(1/120);acc-=1/120}
  if(game.messageT>0&&(game.messageT-=dt)<=0)$('msg').textContent='';
  if(game.mode!='menu'){$('score').textContent=game.score;
   $('info').textContent=game.mode=='career'?'To 21':game.mode=='park'?`Rival ${game.oppScore}\nTo ${capOf()}`:`Streak ${game.streak}`;
