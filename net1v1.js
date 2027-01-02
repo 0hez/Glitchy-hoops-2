@@ -4,7 +4,7 @@
 let v=null,starting=false;
 // on defence show only Steal and Block
 document.head.insertAdjacentHTML('beforeend','<style>html body #hud.def #pad{display:none!important}body.match #dpad [data-d=auto]{display:none}</style>');
-window.v1v1=()=>!!v;
+window.v1v1=()=>!!v;window.duel1v1=()=>v;
 const blank=()=>({x:0,y:0,shoot:false,dunk:false,queue:null,sizeUp:false,block:false,steal:false});
 const tell=d=>window.net.send({t:'r',d});
 window.start1v1=(host,opp)=>{
