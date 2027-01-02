@@ -46,6 +46,10 @@ function whole(J,q,e){if(!e)return J;const c=J.pelvis,R=actorRight(q.yaw),F=acto
  for(let i=0;i<b.length;i+=16){for(let k=0;k<12;k+=4)b.set(rot(M,[b[i+k],b[i+k+1],b[i+k+2]]),i+k);b.set(move([b[i+12],b[i+13],b[i+14]]),i+12)}
  for(const k of['neck','head','chest','pelvis'])J[k]=move(J[k]);for(const k of['hands','arms','legs'])J[k]=J[k].map(v=>Array.isArray(v[0])?v.map(move):move(v));return J}
 const pose=(D,q,E)=>whole(solve(D,apply(q,E)),q,E.all);
+// the ball is edited like a body part. Only where it is drawn moves, never the shot or dribble physics
+let ballAt=null,hist=[],grab=false,bi=null,live=null;
+window.mpBall=p=>{const b=ballAt,e=b&&(b.held??!/^(flight|loose|pass)$/.test(game.phase))&&game.mode!='menu'&&editsFor(b.move,b.u).ball;if(!e)return p;
+ const o=add(add(p,actorRight(b.yaw),e.x||0),actorFwd(b.yaw),e.z||0);o[1]=Math.max(BR,p[1]+(e.y||0));return o};
 // remember each of my moves as it plays, so Preview can loop it
 const clips={};let cur=null,show_=null,waiting=null;
 function record_(q,move,u){const t=performance.now()/1000,last=cur?.frames.at(-1);
@@ -53,23 +57,26 @@ function record_(q,move,u){const t=performance.now()/1000,last=cur?.frames.at(-1
  cur.frames.push({q:structuredClone(q),u,t,ball:[game.ball.p[0]-me.x,game.ball.p[1],game.ball.p[2]-me.z]});if(cur.frames.length>300)cur.frames.shift()}
 // switch the sliders to the frame the preview is frozen on
 function pick(at){commit();if(!timed(draft.move))return;const old=poses[draft.move]?.k?.find(near(draft.move,at))?.parts;draft.at=at;draft.parts=structuredClone(old||{});past=[];future=[];last=JSON.stringify(draft.parts);show()}
-function stop(){if(!show_)return;cancelAnimationFrame(show_.id);me.J=show_.J;game.ball.p=show_.ball;window.mpAim=null;show_=null}
+function stop(){if(!show_)return;cancelAnimationFrame(show_.id);me.J=show_.J;game.ball.p=show_.ball;ballAt=show_.at;window.mpAim=null;show_=null}
 function play(){const m=draft.move,loop=!timed(m)||m.startsWith('running with'),frames=loop?(cur?.move==m?cur.frames:clips[m]):clips[m];
  // a move paused halfway has to finish once before it can be replayed
  if(!frames||frames.length<4){if(loop)return flash('Resume, do it for a second, then pause again','#ffd23f');commit();waiting=m;draft=null;panel.hidden=true;window.GP=false;flash('Finishing the move, then previewing','#ffd23f');return}
  const F=frames.slice(loop?-150:0),a=F[0],z=F.at(-1),dur=Math.max(.2,z.t-a.t),speed=m.startsWith('running')?2.5:m.startsWith('walking')?1.2:0,home=[me.x,me.z];let start=performance.now()/1000;
- show_={J:me.J,ball:game.ball.p,id:0,paused:false,now:0,u:0,
+ show_={J:me.J,ball:game.ball.p,at:ballAt,id:0,paused:false,now:0,u:0,
   hold(){if(this.paused)return;this.paused=true;this.t=this.now;pick(this.u)},
   go(){commit();this.paused=false;start=performance.now()/1000-this.t},
-  nudge(){this.hold();this.t+=1/30;const at=a.t+this.t%(loop?dur:dur+.4),f=F.find(x=>x.t>=at)||z;pick(f.u)}};window.mpAim=[...me.J.pelvis];
+  nudge(dir=1){this.hold();const P=loop?dur:dur+.4;this.t=((this.t+dir/30)%P+P)%P;const at=a.t+this.t,f=F.find(x=>x.t>=at)||z;pick(f.u)}};window.mpAim=[...me.J.pelvis];
  const tick=()=>{if(!draft)return stop();const now=show_.paused?show_.t:performance.now()/1000-start;show_.now=now;const at=a.t+now%(loop?dur:dur+.4);let f=F.find(x=>x.t>=at)||z;
   // running and walking travel a line of about 3.5 feet, then start over
   const line=loop&&speed?(now*speed)%1.07-.53:0,base=loop?f.q:a.q,dx=home[0]+Math.sin(f.q.yaw)*line-base.x,dz=home[1]+Math.cos(f.q.yaw)*line-base.z,q=structuredClone(f.q);
   q.x+=dx;q.z+=dz;for(const p of[...q.arms.map(x=>x.wrist),...q.feet.map(x=>x.p)]){p[0]+=dx;p[2]+=dz}
-  show_.u=f.u;me.J=pose(me.character.dims,q,editsFor(m,f.u));game.ball.p=[f.ball[0]+f.q.x+dx,f.ball[1],f.ball[2]+f.q.z+dz];show_.id=requestAnimationFrame(tick)};tick()}
+  show_.u=f.u;ballAt={move:m,u:f.u,yaw:q.yaw,held:true};me.J=pose(me.character.dims,q,editsFor(m,f.u));game.ball.p=[f.ball[0]+f.q.x+dx,f.ball[1],f.ball[2]+f.q.z+dz];show_.id=requestAnimationFrame(tick)};tick()}
 const rig=toRigPose;toRigPose=(A,...r)=>{const q=rig(A,...r);actors.set(q,A);return q};
 const solve=solveSkeleton;solveSkeleton=(D,q)=>{const A=actors.get(q);if(!A)return solve(D,q);
- const move=moveOf(A),u=timeOf(A,move);if(A===me&&!window.GP)record_(q,move,u);const J=pose(D,q,editsFor(move,u));meta.set(J.bones,{D,q,move,u});return J};
+ const move=moveOf(A),u=timeOf(A,move);if(A===me){ballAt={move,u,yaw:q.yaw};if(!window.GP)record_(q,move,u);
+  if(!window.GP||grab){const f={q:structuredClone(q),move,u,t:grab?(hist.at(-1)?.t||0)+1/30:performance.now()/1000,ball:[...game.ball.p],held:!/^(flight|loose|pass)$/.test(game.phase)};
+   grab=false;hist.push(f);if(hist.length>300)hist.shift();queueMicrotask(()=>{f.ball=[...game.ball.p];f.held=!/^(flight|loose|pass)$/.test(game.phase)})}}
+ const J=pose(D,q,editsFor(move,u));meta.set(J.bones,{D,q,move,u});return J};
 // while paused, redraw from the untouched pose so slider changes show instantly
 const hook=c=>{if(c.mp)return;c.mp=1;const draw=c.draw;c.draw=function(cam,bones,tint){const m=window.GP&&meta.get(bones);
  if(m){m.out??={};const E=editsFor(m.move,m.u),s=JSON.stringify(E);if(m.out.s!==s)m.out={s,b:pose(m.D,m.q,E).bones};return draw.call(this,cam,m.out.b,tint)}
@@ -77,9 +84,9 @@ const hook=c=>{if(c.mp)return;c.mp=1;const draw=c.draw;c.draw=function(cam,bones
 document.head.insertAdjacentHTML('beforeend','<style>#mpb{position:fixed;top:calc(env(safe-area-inset-top) + 64px);right:8px;z-index:2147483600;touch-action:none}#mpp{position:fixed;left:0;right:0;bottom:0;z-index:2147483600;background:#111e;color:#fff;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);max-height:33%;overflow:auto;font:14px sans-serif;touch-action:pan-y}#mpb button,#mpp button{padding:7px 10px;margin:2px;border:0;border-radius:8px;background:#333;color:#fff;font-weight:700}#mpb button,#mpp button.on{background:#e8760c}#mpp input{width:100%;margin:2px 0}#mpp .row{display:flex;overflow-x:auto;white-space:nowrap;flex-shrink:0}#mpp .g{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}</style>');
 document.body.insertAdjacentHTML('beforeend','<div id="mpb"><button>⏸ motionPause</button></div><div id="mpp" hidden></div>');
 const bar=$('mpb'),panel=$('mpp');
-const parts={all:'Whole body',body:'Torso',head:'Head',rHand:'R hand',lHand:'L hand',rArm:'R arm',lArm:'L arm',rLeg:'R leg',lLeg:'L leg',rFoot:'R foot',lFoot:'L foot'};
+const parts={all:'Whole body',body:'Torso',head:'Head',rHand:'R hand',lHand:'L hand',rArm:'R arm',lArm:'L arm',rLeg:'R leg',lLeg:'L leg',rFoot:'R foot',lFoot:'L foot',ball:'Ball'};
 const move3={x:'Side',y:'Down / up',z:'Back / front'},turn3={rx:'Tip up / down',ry:'Turn',rz:'Roll'};
-const labels=p=>p=='all'?{...move3,...turn3}:p=='head'?{x:'Turn',y:'Nod',rz:'Tilt'}:p=='body'?{x:'Side tilt',y:'Crouch',z:'Lean',turn:'Twist',sx:'Slide side',sz:'Slide front'}:
+const labels=p=>p=='ball'?move3:p=='all'?{...move3,...turn3}:p=='head'?{x:'Turn',y:'Nod',rz:'Tilt'}:p=='body'?{x:'Side tilt',y:'Crouch',z:'Lean',turn:'Twist',sx:'Slide side',sz:'Slide front'}:
  /Hand|Foot/.test(p)?{...move3,...turn3}:p.endsWith('Arm')?{...move3,ex:'Elbow out',bend:'Elbow up',ez:'Elbow front',turn:'Forearm twist'}:{...move3,kx:'Knee out',ky:'Knee up',kz:'Knee front',bend:'Toe'};
 let past=[],future=[],last='{}';
 const record=()=>{past.push(last);last=JSON.stringify(draft.parts);future=[];dirty=true};
@@ -96,10 +103,20 @@ async function publish(){if(!Object.keys(mine).length)return;key||=prompt('Admin
   delete mine[m];keep()}
  flash('Live for everyone','#7CFC00')}
 // play forward a few ticks, then freeze again
-function step(){stop();commit();draft=null;for(let i=0;i<4;i++){Object.assign(input,held);update(1/120)}open()}
-function close(){stop();waiting=null;commit();window.GP=false;draft=null;panel.hidden=true;input.x=input.y=0;input.shoot=false}
+function step(){stop();commit();draft=null;for(let i=0;i<4;i++){Object.assign(input,held);grab=i==3;update(1/120)}grab=false;open()}
+// back frame / next frame through the frames already played
+function edit(m,at){const old=timed(m)?poses[m]?.k?.find(near(m,at))?.parts:poses[m];draft={move:m,at,parts:structuredClone(old||{})};dirty=false;past=[];future=[];last=JSON.stringify(draft.parts);show()}
+function leave(){if(bi===null)return;me.J=live.J;game.ball.p=live.ball;ballAt=live.at;bi=null}
+function scrub(dir){if(!hist.length||(bi===null&&dir>0))return;commit();
+ if(bi===null){live={J:me.J,ball:game.ball.p,at:ballAt,move:draft.move,u:draft.at};bi=hist.length-1}
+ const t=hist[bi].t+dir/30;do bi+=dir;while(hist[bi]&&(hist[bi].t-t)*dir<-.004);
+ if(bi>=hist.length-1){const{move,u}=live;leave();return edit(move,u)}
+ bi=Math.max(0,bi);const f=hist[bi],E=(edit(f.move,f.u),editsFor(f.move,f.u));
+ me.J=pose(me.character.dims,f.q,E);meta.set(me.J.bones,{D:me.character.dims,q:f.q,move:f.move,u:f.u});
+ game.ball.p=[...f.ball];ballAt={move:f.move,u:f.u,yaw:f.q.yaw,held:f.held}}
+function close(){stop();leave();waiting=null;commit();window.GP=false;draft=null;panel.hidden=true;input.x=input.y=0;input.shoot=false}
 function show(){panel.hidden=false;const e=draft.parts[part]||{},top=panel.scrollTop;
- panel.innerHTML=`<b>Editing: ${draft.move}${timed(draft.move)?' (this frame)':''}</b><div class="row"><button data-a="undo">↶ Undo</button><button data-a="redo">↷ Redo</button><button data-a="play">${show_?'■ Stop':'▶ Preview'}</button>${show_?`<button data-a="hold">${show_.paused?'▶ Play':'⏸ Hold frame'}</button>`:''}<button data-a="step">Next frame ▶</button><button data-a="close">Resume</button><button data-a="live">✅ Go live</button></div><div class="row">${Object.entries(parts).map(([k,n])=>`<button data-p="${k}" class="${k==part?'on':''}">${n}</button>`).join('')}</div><div class="g">`+
+ panel.innerHTML=`<b>Editing: ${draft.move}${timed(draft.move)?' (this frame)':''}</b><div class="row"><button data-a="undo">↶ Undo</button><button data-a="redo">↷ Redo</button><button data-a="play">${show_?'■ Stop':'▶ Preview'}</button>${show_?`<button data-a="hold">${show_.paused?'▶ Play':'⏸ Hold frame'}</button>`:''}<button data-a="back">◀ Back frame</button><button data-a="step">Next frame ▶</button><button data-a="close">Resume</button><button data-a="live">✅ Go live</button></div><div class="row">${Object.entries(parts).map(([k,n])=>`<button data-p="${k}" class="${k==part?'on':''}">${n}</button>`).join('')}</div><div class="g">`+
  Object.entries(labels(part)).map(([k,n])=>{const max=/^(r[xyz]|turn)$/.test(k)?3.14:k[0]=='k'||k[0]=='e'?1.5:.6;return`<label>${n}<input type="range" data-k="${k}" min="${-max}" max="${max}" step=".02" value="${e[k]||0}"></label>`}).join('')+'</div><button data-a="reset">Reset this part</button>';panel.scrollTop=top}
 // pointerdown, so it works while another finger is still on the stick
 bar.firstChild.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(draft)return close();held={x:input.x,y:input.y};window.GP=true;open()};
@@ -110,9 +127,10 @@ panel.onclick=e=>{const{p,a}=e.target.dataset;
  if(a=='reset'){delete draft.parts[part];record();show()}
  if(a=='undo')travel(past,future);
  if(a=='redo')travel(future,past);
- if(a=='step'){if(show_){show_.nudge();show()}else step()}
+ if(a=='back'){if(show_){show_.nudge(-1);show()}else scrub(-1)}
+ if(a=='step'){if(show_){show_.nudge();show()}else if(bi!==null)scrub(1);else step()}
  if(a=='hold'){show_.paused?show_.go():show_.hold();show()}
- if(a=='play'){if(show_)stop();else play();if(draft)show()}
+ if(a=='play'){if(show_)stop();else{leave();play()}if(draft)show()}
  if(a=='close')close();
  if(a=='live'){commit();publish()}};
 // the game's own II Pause button freezes play while its buttons or settings are open
