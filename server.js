@@ -3,6 +3,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServe
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg'};
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://x');
  if(u.pathname=='/api/song'&&req.method=='POST')return upload(req,res,u);
+ if(u.pathname=='/api/poses')return posesApi(req,res);
  const song=/^\/songs\/([a-f0-9]{16})$/.exec(u.pathname);if(song)return play(req,res,song[1]);let f;try{f=path.join(__dirname,path.normalize(decodeURIComponent(req.url.split('?')[0])))}catch{f=''}
  if(f.endsWith(path.sep))f+='index.html';
  fs.stat(f,(err,st)=>{if(err||!st.isFile()||!f.startsWith(__dirname)||/node_modules|[\\/]\./.test(f.slice(__dirname.length))){res.writeHead(404);return res.end('Not found')}
@@ -127,3 +128,12 @@ setInterval(()=>{const all=[...players.values()],list=all.filter(p=>p.s).map(p=>
  for(const p of all)send(p,{t:'all',list:list.filter(([id])=>id!=p.id),busy,pos:p.spot?line(p.spot).indexOf(p)+1:0})},100);
 process.on('SIGTERM',()=>flush().finally(()=>process.exit(0)));
 load().finally(()=>server.listen(process.env.PORT||8000));
+
+// ---------- Motion Pause poses: anyone can read, only the admin key can publish
+async function posesApi(req,res){const done=(c,o)=>{res.writeHead(c,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))};
+ try{if(req.method!='POST')return done(200,await read('poses')||{});
+  let key='';try{key=decodeURIComponent(req.headers['x-admin-key']||'')}catch{}
+  if(!process.env.ADMIN_KEY||key!==process.env.ADMIN_KEY){req.resume();return done(403,{})}
+  let body='';for await(const c of req){body+=c;if(body.length>20000)return done(413,{})}
+  const d=JSON.parse(body),all=await read('poses')||{};all[String(d.move).slice(0,60)]=d.parts;await write('poses',all);done(200,{ok:true})
+ }catch{done(500,{})}}

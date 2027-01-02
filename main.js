@@ -34,7 +34,7 @@ function render(dt){
 let last=0,acc=0,failed=false,quality=1,slow=16,checked=0;
 function frame(t){
  requestAnimationFrame(frame); // booked first, so one error can't freeze the game for good
- const ms=t-last,dt=clamp(ms/1000,0,.05);last=t;
+ const ms=t-last,dt=window.GP?0:clamp(ms/1000,0,.05);last=t;
  if(ms<200)slow+=(ms-slow)*.05;
  if(t-checked>2000){checked=t;if(slow>20)quality=max(.6,quality-.1);else if(slow<17.5)quality=min(1,quality+.05)}
  // green-release hitstop slows the simulation, not the UI
