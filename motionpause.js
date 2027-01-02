@@ -29,27 +29,41 @@ function editsFor(m,u){const mine=draft&&draft.move==m;
 function apply(q,E){
  const o={...q,arms:q.arms.map(a=>({...a})),feet:q.feet.map(f=>({...f}))},R=actorRight(q.yaw),F=actorFwd(q.yaw);
  const shift=(p,s,e)=>add(add(add(p,R,s*(e.x||0)),[0,e.y||0,0]),F,e.z||0);
- ['rArm','lArm'].forEach((n,i)=>{const e=E[n];if(!e)return;const a=o.arms[i],s=i?-1:1;a.wrist=shift(a.wrist,s,e);
-  if(e.bend){const p=a.pole||[i?1:-1,-.45,-.6];a.pole=[p[0],p[1]+e.bend,p[2]]}
-  if(e.turn){const M=axisAngle(norm(a.finger),e.turn*s);a.palm=rot(M,a.palm)}});
- ['rLeg','lLeg'].forEach((n,i)=>{const e=E[n];if(!e)return;const f=o.feet[i];f.p=shift(f.p,i?-1:1,e);f.pitch=(f.pitch||0)+(e.bend||0)});
+ ['rArm','lArm'].forEach((n,i)=>{const e=E[n]||{},h=E[n[0]+'Hand']||{},a=o.arms[i],s=i?-1:1;if(!E[n]&&!E[n[0]+'Hand'])return;
+  a.wrist=shift(shift(a.wrist,s,e),s,h);
+  if(e.bend||e.ex||e.ez){const p=a.pole||[i?1:-1,-.45,-.6];a.pole=[p[0]-s*(e.ex||0),p[1]+(e.bend||0),p[2]+(e.ez||0)]}
+  const turn=(axis,ang)=>{if(!ang)return;const M=axisAngle(axis,ang);a.finger=rot(M,a.finger);a.palm=rot(M,a.palm)};
+  turn(R,h.rx);turn([0,1,0],(h.ry||0)*s);turn(norm(a.finger),((h.rz||0)+(e.turn||0))*s)});
+ ['rLeg','lLeg'].forEach((n,i)=>{const e=E[n],t=E[n[0]+'Foot'],f=o.feet[i],s=i?-1:1;if(e){f.p=shift(f.p,s,e);f.kx=-s*(e.kx||0);f.ky=e.ky||0;f.kz=e.kz||0;f.pitch=(f.pitch||0)+(e.bend||0)}
+  if(t){f.p=shift(f.p,s,t);f.pitch=(f.pitch||0)+(t.rx||0);f.yaw=-s*(t.ry||0);f.roll=s*(t.rz||0)}});
  const h=E.head,t=E.body;
- if(h){o.headYaw+=h.x||0;o.headPitch+=h.y||0}
- if(t){o.roll+=t.x||0;o.hip-=t.y||0;o.lean+=t.z||0;o.twist+=t.turn||0}
+ if(h){o.headYaw+=h.x||0;o.headPitch+=h.y||0;o.headRoll=h.rz||0}
+ if(t){o.roll+=t.x||0;o.hip-=t.y||0;o.lean+=t.z||0;o.twist+=t.turn||0;o.shift-=t.sx||0;o.fz+=t.sz||0}
  return o}
+// whole body: move or tip the finished skeleton as one piece around the hips
+function whole(J,q,e){if(!e)return J;const c=J.pelvis,R=actorRight(q.yaw),F=actorFwd(q.yaw),U=[0,1,0],M=mmul(axisAngle(U,e.ry||0),mmul(axisAngle(R,e.rx||0),axisAngle(F,e.rz||0)));
+ const off=add(add(add([0,0,0],R,e.x||0),U,e.y||0),F,e.z||0),move=p=>add(add(c,rot(M,sub(p,c))),off),b=J.bones;
+ for(let i=0;i<b.length;i+=16){for(let k=0;k<12;k+=4)b.set(rot(M,[b[i+k],b[i+k+1],b[i+k+2]]),i+k);b.set(move([b[i+12],b[i+13],b[i+14]]),i+12)}
+ for(const k of['neck','head','chest','pelvis'])J[k]=move(J[k]);for(const k of['hands','arms','legs'])J[k]=J[k].map(v=>Array.isArray(v[0])?v.map(move):move(v));return J}
+const pose=(D,q,E)=>whole(solve(D,apply(q,E)),q,E.all);
 const rig=toRigPose;toRigPose=(A,...r)=>{const q=rig(A,...r);actors.set(q,A);return q};
 const solve=solveSkeleton;solveSkeleton=(D,q)=>{const A=actors.get(q);if(!A)return solve(D,q);
- const move=moveOf(A),u=timeOf(A,move),J=solve(D,apply(q,editsFor(move,u)));meta.set(J.bones,{D,q,move,u});return J};
+ const move=moveOf(A),u=timeOf(A,move),J=pose(D,q,editsFor(move,u));meta.set(J.bones,{D,q,move,u});return J};
 // while paused, redraw from the untouched pose so slider changes show instantly
 const hook=c=>{if(c.mp)return;c.mp=1;const draw=c.draw;c.draw=function(cam,bones,tint){const m=window.GP&&meta.get(bones);
- if(m){m.out??={};const E=editsFor(m.move,m.u),s=JSON.stringify(E);if(m.out.s!==s)m.out={s,b:solve(m.D,apply(m.q,E)).bones};return draw.call(this,cam,m.out.b,tint)}
+ if(m){m.out??={};const E=editsFor(m.move,m.u),s=JSON.stringify(E);if(m.out.s!==s)m.out={s,b:pose(m.D,m.q,E).bones};return draw.call(this,cam,m.out.b,tint)}
  return draw.call(this,cam,bones,tint)}};
-document.head.insertAdjacentHTML('beforeend','<style>#mpb{position:fixed;top:calc(env(safe-area-inset-top) + 64px);right:8px;z-index:2147483600;touch-action:none}#mpp{position:fixed;left:0;right:0;bottom:0;z-index:2147483600;background:#111e;color:#fff;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);max-height:48%;overflow:auto;font:14px sans-serif;touch-action:pan-y}#mpb button,#mpp button{padding:10px 12px;margin:2px;border:0;border-radius:8px;background:#333;color:#fff;font-weight:700}#mpb button,#mpp button.on{background:#e8760c}#mpp input{width:100%}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>#mpb{position:fixed;top:calc(env(safe-area-inset-top) + 64px);right:8px;z-index:2147483600;touch-action:none}#mpp{position:fixed;left:0;right:0;bottom:0;z-index:2147483600;background:#111e;color:#fff;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);max-height:33%;overflow:auto;font:14px sans-serif;touch-action:pan-y}#mpb button,#mpp button{padding:7px 10px;margin:2px;border:0;border-radius:8px;background:#333;color:#fff;font-weight:700}#mpb button,#mpp button.on{background:#e8760c}#mpp input{width:100%;margin:2px 0}#mpp .row{display:flex;overflow-x:auto;white-space:nowrap;flex-shrink:0}#mpp .g{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}</style>');
 document.body.insertAdjacentHTML('beforeend','<div id="mpb"><button>⏸ motionPause</button></div><div id="mpp" hidden></div>');
 const bar=$('mpb'),panel=$('mpp');
-const parts={rArm:'Right arm',lArm:'Left arm',rLeg:'Right leg',lLeg:'Left leg',head:'Head',body:'Body'};
-const labels=p=>p=='head'?{x:'Turn',y:'Nod'}:p=='body'?{x:'Side tilt',y:'Crouch',z:'Lean',turn:'Twist'}:{x:'In / out',y:'Down / up',z:'Back / front',bend:p.endsWith('Arm')?'Elbow':'Toe',...(p.endsWith('Arm')&&{turn:'Wrist'})};
-function open(){const m=moveOf(me),at=timeOf(me,m),old=timed(m)?poses[m]?.k?.find(near(m,at))?.parts:poses[m];draft={move:m,at,parts:structuredClone(old||{})};dirty=false;show()}
+const parts={all:'Whole body',body:'Torso',head:'Head',rHand:'R hand',lHand:'L hand',rArm:'R arm',lArm:'L arm',rLeg:'R leg',lLeg:'L leg',rFoot:'R foot',lFoot:'L foot'};
+const move3={x:'Side',y:'Down / up',z:'Back / front'},turn3={rx:'Tip up / down',ry:'Turn',rz:'Roll'};
+const labels=p=>p=='all'?{...move3,...turn3}:p=='head'?{x:'Turn',y:'Nod',rz:'Tilt'}:p=='body'?{x:'Side tilt',y:'Crouch',z:'Lean',turn:'Twist',sx:'Slide side',sz:'Slide front'}:
+ /Hand|Foot/.test(p)?{...move3,...turn3}:p.endsWith('Arm')?{...move3,ex:'Elbow out',bend:'Elbow up',ez:'Elbow front',turn:'Forearm twist'}:{...move3,kx:'Knee out',ky:'Knee up',kz:'Knee front',bend:'Toe'};
+let past=[],future=[],last='{}';
+const record=()=>{past.push(last);last=JSON.stringify(draft.parts);future=[];dirty=true};
+function travel(from,to){if(!from.length)return;to.push(last);last=from.pop();draft.parts=JSON.parse(last);dirty=true;show()}
+function open(){const m=moveOf(me),at=timeOf(me,m),old=timed(m)?poses[m]?.k?.find(near(m,at))?.parts:poses[m];draft={move:m,at,parts:structuredClone(old||{})};dirty=false;past=[];future=[];last=JSON.stringify(draft.parts);show()}
 // keep the sliders' result on this move
 function commit(){if(!draft||!dirty)return;const m=draft.move,has=Object.keys(draft.parts).length;
  const entry=timed(m)?{k:[...(poses[m]?.k||[]).filter(k=>!near(m,draft.at)(k)),...(has?[{at:draft.at,parts:draft.parts}]:[])]}:draft.parts;
@@ -63,15 +77,18 @@ async function publish(){if(!Object.keys(mine).length)return;key||=prompt('Admin
 // play forward a few ticks, then freeze again
 function step(){commit();draft=null;for(let i=0;i<4;i++){Object.assign(input,held);update(1/120)}open()}
 function close(){commit();window.GP=false;draft=null;panel.hidden=true;input.x=input.y=0;input.shoot=false}
-function show(){panel.hidden=false;const e=draft.parts[part]||{};
- panel.innerHTML=`<b>Editing: ${draft.move}${timed(draft.move)?' (this frame)':''}</b><div><button data-a="step">Next frame ▶</button><button data-a="close">Resume</button><button data-a="live">✅ Go live</button></div><div>${Object.entries(parts).map(([k,n])=>`<button data-p="${k}" class="${k==part?'on':''}">${n}</button>`).join('')}</div>`+
- Object.entries(labels(part)).map(([k,n])=>`<label>${n}<input type="range" data-k="${k}" min="-.6" max=".6" step=".02" value="${e[k]||0}"></label>`).join('')+'<button data-a="reset">Reset this part</button>'}
+function show(){panel.hidden=false;const e=draft.parts[part]||{},top=panel.scrollTop;
+ panel.innerHTML=`<b>Editing: ${draft.move}${timed(draft.move)?' (this frame)':''}</b><div class="row"><button data-a="undo">↶ Undo</button><button data-a="redo">↷ Redo</button><button data-a="step">Next frame ▶</button><button data-a="close">Resume</button><button data-a="live">✅ Go live</button></div><div class="row">${Object.entries(parts).map(([k,n])=>`<button data-p="${k}" class="${k==part?'on':''}">${n}</button>`).join('')}</div><div class="g">`+
+ Object.entries(labels(part)).map(([k,n])=>{const max=/^(r[xyz]|turn)$/.test(k)?3.14:k[0]=='k'||k[0]=='e'?1.5:.6;return`<label>${n}<input type="range" data-k="${k}" min="${-max}" max="${max}" step=".02" value="${e[k]||0}"></label>`}).join('')+'</div><button data-a="reset">Reset this part</button>';panel.scrollTop=top}
 // pointerdown, so it works while another finger is still on the stick
 bar.firstChild.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(draft)return close();held={x:input.x,y:input.y};window.GP=true;open()};
+panel.onchange=record;
 panel.oninput=e=>{const k=e.target.dataset.k;if(k){(draft.parts[part]??={})[k]=+e.target.value;dirty=true}};
 panel.onclick=e=>{const{p,a}=e.target.dataset;
  if(p){part=p;show()}
- if(a=='reset'){delete draft.parts[part];dirty=true;show()}
+ if(a=='reset'){delete draft.parts[part];record();show()}
+ if(a=='undo')travel(past,future);
+ if(a=='redo')travel(future,past);
  if(a=='step')step();
  if(a=='close')close();
  if(a=='live'){commit();publish()}};

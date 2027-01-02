@@ -448,7 +448,7 @@ function solveSkeleton(D,q){
  const pelvis=toWorld(q,[q.shift,P-q.hip+q.jump,q.fz]),pb=[0,P,0],wb=[0,P+D.waist,0],waist=add(pelvis,rot(Rp,sub(wb,pb)));
  set(0,Rp,pelvis,pb);set(1,Rc,waist,wb);
  const onChest=b=>add(waist,rot(Rc,sub(b,wb)));
- const hb=[0,D.top+.06,0],neck=onChest(hb),Rh=mmul(Rc,mmul(axisAngle(Yv,q.headYaw),axisAngle(X,q.headPitch-q.lean*.65)));
+ const hb=[0,D.top+.06,0],neck=onChest(hb),Rh=mmul(Rc,mmul(axisAngle(Yv,q.headYaw),mmul(axisAngle(X,q.headPitch-q.lean*.65),axisAngle(Z,q.headRoll||0))));
  set(2,Rh,neck,hb);J.pelvis=pelvis;J.neck=neck;J.head=add(neck,rot(Rh,[0,D.head-D.top-.06,0]));J.chest=onChest([0,D.top-.12,0]);J.hands=[];J.arms=[];
  [1,-1].forEach((s,i)=>{const L=limbs[s],a=s>0?3:6,arm=q.arms[i],sh=onChest(L.sh),mx=-s;
   const pole=rot(Rc,arm.pole||[mx*1,-.45,-.6]);
@@ -462,7 +462,7 @@ function solveSkeleton(D,q){
   set(a,Ru,sh,L.sh);set(a+1,Rf,el,L.el);set(a+2,Rw,wr,L.wr);J.arms[i]=[sh,el,wr];J.hands[i]=add(wr,f,.08)});
  J.legs=[];
  [1,-1].forEach((s,i)=>{const L=limbs[s],l=s>0?9:12,foot=q.feet[i],hip=add(pelvis,rot(Rp,sub(L.hip,pb))),mx=-s;
-  const[kn,an]=ik(hip,foot.p,D.legU,D.legL,rot(Y,[mx*.28,0,1]));
+  const[kn,an]=ik(hip,foot.p,D.legU,D.legL,rot(Y,[mx*.28+(foot.kx||0),foot.ky||0,1+(foot.kz||0)]));
   const Rt=mmul(align(rot(Y,sub(L.kn,L.hip)),sub(kn,hip)),Y),Rs=mmul(align(rot(Rt,sub(L.an,L.kn)),sub(an,kn)),Rt);
-  set(l,Rt,hip,L.hip);set(l+1,Rs,kn,L.kn);set(l+2,mmul(Y,mmul(axisAngle(Yv,mx*.12),axisAngle(X,foot.pitch||0))),an,L.an);J.legs[i]=[hip,kn,an]});
+  set(l,Rt,hip,L.hip);set(l+1,Rs,kn,L.kn);set(l+2,mmul(Y,mmul(axisAngle(Yv,mx*.12+(foot.yaw||0)),mmul(axisAngle(X,foot.pitch||0),axisAngle(Z,foot.roll||0)))),an,L.an);J.legs[i]=[hip,kn,an]});
  J.bones=out;return J}
