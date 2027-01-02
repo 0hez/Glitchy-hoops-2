@@ -46,9 +46,25 @@ function whole(J,q,e){if(!e)return J;const c=J.pelvis,R=actorRight(q.yaw),F=acto
  for(let i=0;i<b.length;i+=16){for(let k=0;k<12;k+=4)b.set(rot(M,[b[i+k],b[i+k+1],b[i+k+2]]),i+k);b.set(move([b[i+12],b[i+13],b[i+14]]),i+12)}
  for(const k of['neck','head','chest','pelvis'])J[k]=move(J[k]);for(const k of['hands','arms','legs'])J[k]=J[k].map(v=>Array.isArray(v[0])?v.map(move):move(v));return J}
 const pose=(D,q,E)=>whole(solve(D,apply(q,E)),q,E.all);
+// remember each of my moves as it plays, so Preview can loop it
+const clips={};let cur=null,show_=null,waiting=null;
+function record_(q,move,u){const t=performance.now()/1000,last=cur?.frames.at(-1);
+ if(!cur||cur.move!=move||t-last.t>1.5){if(cur&&cur.frames.length>3){clips[cur.move]=cur.frames;if(waiting==cur.move){waiting=null;setTimeout(()=>{window.GP=true;show();play()},0)}}cur={move,frames:[]}}
+ cur.frames.push({q:structuredClone(q),u,t,ball:[game.ball.p[0]-me.x,game.ball.p[1],game.ball.p[2]-me.z]});if(cur.frames.length>300)cur.frames.shift()}
+function stop(){if(!show_)return;cancelAnimationFrame(show_.id);me.J=show_.J;game.ball.p=show_.ball;window.mpAim=null;show_=null}
+function play(){const m=draft.move,loop=!timed(m)||m.startsWith('running with'),frames=loop?(cur?.move==m?cur.frames:clips[m]):clips[m];
+ // a move paused halfway has to finish once before it can be replayed
+ if(!frames||frames.length<4){if(loop)return flash('Resume, do it for a second, then pause again','#ffd23f');commit();waiting=m;draft=null;panel.hidden=true;window.GP=false;flash('Finishing the move, then previewing','#ffd23f');return}
+ const F=frames.slice(loop?-150:0),a=F[0],z=F.at(-1),dur=Math.max(.2,z.t-a.t),speed=m.startsWith('running')?2.5:m.startsWith('walking')?1.2:0,home=[me.x,me.z],start=performance.now()/1000;
+ show_={J:me.J,ball:game.ball.p,id:0};window.mpAim=[...me.J.pelvis];
+ const tick=()=>{if(!draft)return stop();const now=performance.now()/1000-start,at=a.t+now%(loop?dur:dur+.4);let f=F.find(x=>x.t>=at)||z;
+  // running and walking travel a line of about 3.5 feet, then start over
+  const line=loop&&speed?(now*speed)%1.07-.53:0,base=loop?f.q:a.q,dx=home[0]+Math.sin(f.q.yaw)*line-base.x,dz=home[1]+Math.cos(f.q.yaw)*line-base.z,q=structuredClone(f.q);
+  q.x+=dx;q.z+=dz;for(const p of[...q.arms.map(x=>x.wrist),...q.feet.map(x=>x.p)]){p[0]+=dx;p[2]+=dz}
+  me.J=pose(me.character.dims,q,editsFor(m,f.u));game.ball.p=[f.ball[0]+f.q.x+dx,f.ball[1],f.ball[2]+f.q.z+dz];show_.id=requestAnimationFrame(tick)};tick()}
 const rig=toRigPose;toRigPose=(A,...r)=>{const q=rig(A,...r);actors.set(q,A);return q};
 const solve=solveSkeleton;solveSkeleton=(D,q)=>{const A=actors.get(q);if(!A)return solve(D,q);
- const move=moveOf(A),u=timeOf(A,move),J=pose(D,q,editsFor(move,u));meta.set(J.bones,{D,q,move,u});return J};
+ const move=moveOf(A),u=timeOf(A,move);if(A===me&&!window.GP)record_(q,move,u);const J=pose(D,q,editsFor(move,u));meta.set(J.bones,{D,q,move,u});return J};
 // while paused, redraw from the untouched pose so slider changes show instantly
 const hook=c=>{if(c.mp)return;c.mp=1;const draw=c.draw;c.draw=function(cam,bones,tint){const m=window.GP&&meta.get(bones);
  if(m){m.out??={};const E=editsFor(m.move,m.u),s=JSON.stringify(E);if(m.out.s!==s)m.out={s,b:pose(m.D,m.q,E).bones};return draw.call(this,cam,m.out.b,tint)}
@@ -75,10 +91,10 @@ async function publish(){if(!Object.keys(mine).length)return;key||=prompt('Admin
   delete mine[m];keep()}
  flash('Live for everyone','#7CFC00')}
 // play forward a few ticks, then freeze again
-function step(){commit();draft=null;for(let i=0;i<4;i++){Object.assign(input,held);update(1/120)}open()}
-function close(){commit();window.GP=false;draft=null;panel.hidden=true;input.x=input.y=0;input.shoot=false}
+function step(){stop();commit();draft=null;for(let i=0;i<4;i++){Object.assign(input,held);update(1/120)}open()}
+function close(){stop();waiting=null;commit();window.GP=false;draft=null;panel.hidden=true;input.x=input.y=0;input.shoot=false}
 function show(){panel.hidden=false;const e=draft.parts[part]||{},top=panel.scrollTop;
- panel.innerHTML=`<b>Editing: ${draft.move}${timed(draft.move)?' (this frame)':''}</b><div class="row"><button data-a="undo">↶ Undo</button><button data-a="redo">↷ Redo</button><button data-a="step">Next frame ▶</button><button data-a="close">Resume</button><button data-a="live">✅ Go live</button></div><div class="row">${Object.entries(parts).map(([k,n])=>`<button data-p="${k}" class="${k==part?'on':''}">${n}</button>`).join('')}</div><div class="g">`+
+ panel.innerHTML=`<b>Editing: ${draft.move}${timed(draft.move)?' (this frame)':''}</b><div class="row"><button data-a="undo">↶ Undo</button><button data-a="redo">↷ Redo</button><button data-a="play">${show_?'■ Stop':'▶ Preview'}</button><button data-a="step">Next frame ▶</button><button data-a="close">Resume</button><button data-a="live">✅ Go live</button></div><div class="row">${Object.entries(parts).map(([k,n])=>`<button data-p="${k}" class="${k==part?'on':''}">${n}</button>`).join('')}</div><div class="g">`+
  Object.entries(labels(part)).map(([k,n])=>{const max=/^(r[xyz]|turn)$/.test(k)?3.14:k[0]=='k'||k[0]=='e'?1.5:.6;return`<label>${n}<input type="range" data-k="${k}" min="${-max}" max="${max}" step=".02" value="${e[k]||0}"></label>`}).join('')+'</div><button data-a="reset">Reset this part</button>';panel.scrollTop=top}
 // pointerdown, so it works while another finger is still on the stick
 bar.firstChild.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(draft)return close();held={x:input.x,y:input.y};window.GP=true;open()};
@@ -90,6 +106,7 @@ panel.onclick=e=>{const{p,a}=e.target.dataset;
  if(a=='undo')travel(past,future);
  if(a=='redo')travel(future,past);
  if(a=='step')step();
+ if(a=='play'){if(show_)stop();else play();if(draft)show()}
  if(a=='close')close();
  if(a=='live'){commit();publish()}};
 // the game's own II Pause button freezes play while its buttons or settings are open
@@ -104,4 +121,24 @@ async function unlock(){if(location.hash!='#admin')return;history.replaceState(n
  key=k;try{localStorage.setItem('ghh.adminKey',k)}catch{}alert('motionPause unlocked on this phone')}
 addEventListener('hashchange',unlock);unlock();
 setInterval(()=>{const menu=game.mode=='menu';bar.style.display=menu||!key?'none':'';if(menu&&draft)close();hook(me.character);hook(rival.character)},300);
+})();
+
+// ---------- editor camera: drag to turn, pinch to zoom. The page itself never zooms.
+(()=>{
+const stop=e=>e.preventDefault();for(const n of['gesturestart','gesturechange','dblclick'])document.addEventListener(n,stop,{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.documentElement.style.touchAction='manipulation';
+const view=document.createElement('div'),panel=$('mpp'),fingers=new Map();view.hidden=true;
+view.style.cssText='position:fixed;inset:0;z-index:2147483500;touch-action:none';document.body.append(view);
+let az=0,el=.15,dist=4.2;
+const spread=()=>{const[a,b]=[...fingers.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY])};
+view.onpointermove=e=>{const p=fingers.get(e.pointerId);if(!p)return;
+ if(fingers.size>1){const was=spread();fingers.set(e.pointerId,[e.clientX,e.clientY]);dist=clamp(dist*was/Math.max(1,spread()),1.4,9)}
+ else{az-=(e.clientX-p[0])*.012;el=clamp(el+(e.clientY-p[1])*.008,-.15,1.3);fingers.set(e.pointerId,[e.clientX,e.clientY])}};
+view.onpointerup=view.onpointercancel=e=>fingers.delete(e.pointerId);
+new MutationObserver(()=>{if(panel.hidden){fingers.clear();view.hidden=true}else if(view.hidden){view.hidden=false;az=me.yaw;el=.15;dist=4.2}}).observe(panel,{attributes:true,attributeFilter:['hidden']});
+const make=makeCamera;makeCamera=(eye,look,tn,as,shift)=>{if(view.hidden||!me.J)return make(eye,look,tn,as,shift);
+ const c=window.mpAim||me.J.pelvis,aim=[c[0],c[1]-dist*.16,c[2]]; // aim low so the player sits above the panel
+ return make([c[0]+Math.sin(az)*Math.cos(el)*dist,c[1]+Math.sin(el)*dist,c[2]+Math.cos(az)*Math.cos(el)*dist],aim,tn,as,[0,0])};
 })();
